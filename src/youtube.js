@@ -60,11 +60,19 @@ export function rankResults(lists, limit = 30) {
     .slice(0, limit);
 }
 
-async function rawSearch(text) {
+async function rawSearch(text, retry = true) {
   const yt = await client();
   const res = await yt.search(text, { type: 'video' });
-  return (res.videos || [])
-    .filter((v) => v.type === 'Video')
+  const videos = (res.videos || []).filter((v) => v.type === 'Video');
+  if (!videos.length && retry) {
+    // Às vezes a sessão do YouTube passa a devolver um formato que o parser não entende
+    // (lista vazia). Uma sessão nova resolve: descarta o cliente e tenta de novo.
+    const types = [...new Set((res.results || []).map((v) => v.type))].join(', ') || 'nenhum';
+    console.warn(`Busca "${text}" veio vazia (tipos: ${types}); recriando a sessão do YouTube.`);
+    clientPromise = null;
+    return rawSearch(text, false);
+  }
+  return videos
     .map(toResult)
     .filter((r) => r && !r.isLive && r.duration > 0 && r.duration < 20 * 60);
 }
