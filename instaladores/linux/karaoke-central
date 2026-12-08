@@ -1,0 +1,9 @@
+#!/bin/sh
+# Iniciador do Karaokê Central no Linux (spec 008).
+DIR="$(cd "$(dirname "$0")" && pwd)"
+cd "$DIR/app" || exit 1
+export KARAOKE_PACKAGED=1
+if [ "$1" = "--separacao" ]; then
+  exec "$DIR/node/bin/node" scripts/separacao-app.js
+fi
+exec "$DIR/node/bin/node" scripts/iniciar.js

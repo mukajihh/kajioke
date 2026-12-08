@@ -1,0 +1,6 @@
+*.sh text eol=lf
+*.command text eol=lf
+instaladores/macos/karaoke-central text eol=lf
+instaladores/linux/karaoke-central text eol=lf
+*.png binary
+*.ico binary

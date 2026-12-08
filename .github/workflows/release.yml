@@ -1,0 +1,66 @@
+name: Instaladores
+# Gera os instaladores (spec 008). Numa tag v* publica tudo na página da versão;
+# em PRs que mexem no empacotamento, só gera os arquivos para conferir.
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths: ['instaladores/**', 'scripts/empacotar.js', 'scripts/iniciar.js', '.github/workflows/release.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: windows-latest, os: win, arch: x64, files: 'dist/*.exe' }
+          - { runner: macos-latest, os: mac, arch: arm64, files: 'dist/*.dmg' }
+          - { runner: macos-latest, os: mac, arch: x64, files: 'dist/*.dmg' }
+          - { runner: ubuntu-latest, os: linux, arch: x64, files: 'dist/*.tar.gz' }
+          - { runner: ubuntu-latest, os: linux, arch: arm64, files: 'dist/*.tar.gz' }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - name: Inno Setup
+        if: matrix.os == 'win'
+        run: choco install innosetup --no-progress -y
+      - run: npm run empacotar -- --os ${{ matrix.os }} --arch ${{ matrix.arch }} --instalador
+      - name: Teste rápido do pacote (sobe o servidor e consulta /api/info)
+        if: matrix.arch == 'x64' && matrix.os != 'mac'
+        shell: bash
+        run: |
+          if [ "${{ matrix.os }}" = "win" ]; then BASE="dist/win-x64/Karaoke Central"; NODE="$BASE/node/node.exe";
+          else BASE="dist/linux-x64/Karaoke Central"; NODE="$BASE/node/bin/node"; fi
+          KARAOKE_HOME="$RUNNER_TEMP/karaoke" KARAOKE_ABRIR_TV=0 PORT=3123 "$NODE" "$BASE/app/scripts/iniciar.js" &
+          for i in $(seq 1 40); do curl -fs http://127.0.0.1:3123/api/info && break; sleep 0.5; done
+          curl -fs http://127.0.0.1:3123/tv > /dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: karaoke-${{ matrix.os }}-${{ matrix.arch }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          body_path: CHANGELOG.md
+          generate_release_notes: false

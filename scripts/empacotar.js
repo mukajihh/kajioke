@@ -1,0 +1,185 @@
+#!/usr/bin/env node
+// Gera o app instalável (spec 008): Node.js oficial + o karaokê, sem compilar nada.
+//
+//   npm run empacotar -- --os win   --arch x64   [--instalador]   → dist/KaraokeCentral-Setup-<v>-x64.exe (Inno Setup)
+//   npm run empacotar -- --os mac   --arch arm64 [--instalador]   → dist/KaraokeCentral-<v>-mac-arm64.dmg (só no macOS)
+//   npm run empacotar -- --os linux --arch x64                    → dist/KaraokeCentral-<v>-linux-x64.tar.gz
+//
+// Sem --os/--arch, usa o sistema atual. --node <versão> fixa o Node (padrão: LTS mais recente).
+// Sem --instalador, deixa só a pasta montada em dist/<os>-<arch>/ (e o .tar.gz no Linux).
+import { spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DIST = path.join(ROOT, 'dist');
+const CACHE = path.join(DIST, 'cache');
+const INST = path.join(ROOT, 'instaladores');
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+const VERSION = pkg.version;
+const APP_FILES = ['package.json', 'package-lock.json', 'LICENSE', 'README.md', 'src', 'public', 'scripts'];
+
+function arg(name, def) {
+  const i = process.argv.indexOf(`--${name}`);
+  return i > 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : def;
+}
+const flag = (name) => process.argv.includes(`--${name}`);
+
+const OS = arg('os', { win32: 'win', darwin: 'mac', linux: 'linux' }[process.platform]);
+const ARCH = arg('arch', process.arch === 'arm64' ? 'arm64' : 'x64');
+if (!['win', 'mac', 'linux'].includes(OS) || !['x64', 'arm64'].includes(ARCH)) {
+  console.error('Uso: npm run empacotar -- --os win|mac|linux --arch x64|arm64 [--instalador]');
+  process.exit(2);
+}
+
+function run(cmd, args, opts = {}) {
+  const r = spawnSync(cmd, args, { stdio: 'inherit', shell: process.platform === 'win32' && /^(npm|npx)$/.test(cmd), ...opts });
+  if (r.error) throw r.error;
+  if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')} saiu com código ${r.status}`);
+}
+const step = (m) => console.log(`\n▸ ${m}`);
+
+async function download(url, dest) {
+  if (fs.existsSync(dest)) return dest;
+  console.log(`  baixando ${url}`);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`download falhou (${res.status}): ${url}`);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.writeFileSync(`${dest}.part`, Buffer.from(await res.arrayBuffer()));
+  fs.renameSync(`${dest}.part`, dest);
+  return dest;
+}
+
+async function nodeVersion() {
+  const fixed = arg('node');
+  if (fixed) return fixed.startsWith('v') ? fixed : `v${fixed}`;
+  const index = await (await fetch('https://nodejs.org/dist/index.json')).json();
+  return index.find((r) => r.lts).version;
+}
+
+/** Baixa e confere (SHA-256) o Node oficial; devolve a pasta extraída. */
+async function getNode(version) {
+  const plat = { win: 'win', mac: 'darwin', linux: 'linux' }[OS];
+  const ext = OS === 'win' ? 'zip' : OS === 'mac' ? 'tar.gz' : 'tar.xz';
+  const name = `node-${version}-${plat}-${ARCH}`;
+  if (ext === 'tar.xz' && process.platform === 'win32') throw new Error('o pacote Linux precisa ser gerado no Linux ou no macOS (o tar do Windows não abre .tar.xz); o GitHub Actions faz isso');
+  const base = `https://nodejs.org/dist/${version}`;
+  const file = await download(`${base}/${name}.${ext}`, path.join(CACHE, `${name}.${ext}`));
+  const sums = await (await fetch(`${base}/SHASUMS256.txt`)).text();
+  const want = sums.split('\n').find((l) => l.endsWith(`  ${name}.${ext}`))?.split(' ')[0];
+  const got = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+  if (!want || want !== got) { fs.rmSync(file); throw new Error(`SHA-256 do Node não confere (${name}.${ext})`); }
+  const out = path.join(CACHE, name);
+  // Extrai só o executável e a licença (o resto traz symlinks que o tar do Windows não cria).
+  const bin = OS === 'win' ? `${name}/node.exe` : `${name}/bin/node`;
+  if (!fs.existsSync(path.join(CACHE, bin))) run('tar', ['-xf', file, '-C', CACHE, bin, `${name}/LICENSE`]);
+  return out;
+}
+
+function copy(src, dest) {
+  fs.cpSync(src, dest, { recursive: true, filter: (p) => !/[\\/](\.DS_Store|node_modules)$/.test(p) });
+}
+
+async function main() {
+  console.log(`🎤 Empacotando Karaokê Central ${VERSION} para ${OS}-${ARCH}`);
+  const version = await nodeVersion();
+  step(`Node.js ${version}`);
+  const nodeDir = await getNode(version);
+
+  const stage = path.join(DIST, `${OS}-${ARCH}`);
+  fs.rmSync(stage, { recursive: true, force: true });
+  // Layout comum: <base>/node e <base>/app. No macOS, <base> é o Resources do .app.
+  const appBundle = path.join(stage, 'Karaoke Central.app');
+  const base = OS === 'mac' ? path.join(appBundle, 'Contents', 'Resources') : path.join(stage, 'Karaoke Central');
+  fs.mkdirSync(path.join(base, 'node'), { recursive: true });
+
+  step('Copiando o Node');
+  if (OS === 'win') {
+    fs.copyFileSync(path.join(nodeDir, 'node.exe'), path.join(base, 'node', 'node.exe'));
+  } else {
+    fs.mkdirSync(path.join(base, 'node', 'bin'), { recursive: true });
+    fs.copyFileSync(path.join(nodeDir, 'bin', 'node'), path.join(base, 'node', 'bin', 'node'));
+    fs.chmodSync(path.join(base, 'node', 'bin', 'node'), 0o755);
+  }
+  fs.copyFileSync(path.join(nodeDir, 'LICENSE'), path.join(base, 'node', 'LICENSE'));
+
+  step('Copiando o app e as dependências de produção');
+  const app = path.join(base, 'app');
+  for (const f of APP_FILES) copy(path.join(ROOT, f), path.join(app, f));
+  const npmArgs = ['ci', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund'];
+  // Via "npm run", usa o npm-cli.js direto (evita shell no Windows); senão o npm do PATH.
+  if (process.env.npm_execpath?.endsWith('.js')) run(process.execPath, [process.env.npm_execpath, ...npmArgs], { cwd: app });
+  else run('npm', npmArgs, { cwd: app });
+
+  if (OS === 'win') await packWindows(base);
+  if (OS === 'mac') await packMac(appBundle, base, stage);
+  if (OS === 'linux') await packLinux(base, stage);
+}
+
+async function packWindows(base) {
+  fs.copyFileSync(path.join(INST, 'icone.ico'), path.join(base, 'icone.ico'));
+  if (!flag('instalador')) return console.log(`\n✅ Pasta pronta: ${base}`);
+  const candidates = [process.env.ISCC, 'C:\\Program Files (x86)\\Inno Setup 6\\ISCC.exe', 'C:\\Program Files\\Inno Setup 6\\ISCC.exe',
+    path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Inno Setup 6', 'ISCC.exe')].filter(Boolean);
+  const iscc = candidates.find((p) => fs.existsSync(p));
+  if (!iscc) throw new Error('Inno Setup 6 não encontrado. Instale com: winget install JRSoftware.InnoSetup');
+  step('Gerando o instalador com o Inno Setup');
+  // O Inno Setup só entende acentos em UTF-8 com BOM.
+  const iss = path.join(DIST, 'karaoke.iss');
+  fs.writeFileSync(iss, `\uFEFF${fs.readFileSync(path.join(INST, 'windows', 'karaoke.iss'), 'utf8')}`);
+  run(iscc, [`/DAppVersion=${VERSION}`, `/DSourceDir=${base}`, `/DOutputDir=${DIST}`, `/DIconFile=${path.join(INST, 'icone.ico')}`, '/Qp', iss]);
+  console.log(`\n✅ ${path.join(DIST, `KaraokeCentral-Setup-${VERSION}-x64.exe`)}`);
+}
+
+async function packMac(appBundle, base, stage) {
+  const contents = path.join(appBundle, 'Contents');
+  fs.mkdirSync(path.join(contents, 'MacOS'), { recursive: true });
+  fs.writeFileSync(path.join(contents, 'Info.plist'), fs.readFileSync(path.join(INST, 'macos', 'Info.plist'), 'utf8').replaceAll('__VERSION__', VERSION));
+  for (const [src, dest] of [['karaoke-central', path.join(contents, 'MacOS', 'karaoke-central')], ['iniciar.command', path.join(base, 'iniciar.command')]]) {
+    fs.copyFileSync(path.join(INST, 'macos', src), dest);
+    fs.chmodSync(dest, 0o755);
+  }
+  const extra = path.join(stage, 'Instalar separação de voz.command');
+  fs.copyFileSync(path.join(INST, 'macos', 'Instalar separação de voz.command'), extra);
+  fs.chmodSync(extra, 0o755);
+  if (process.platform !== 'darwin') {
+    fs.copyFileSync(path.join(INST, 'icone.png'), path.join(base, 'AppIcon.png'));
+    return console.log(`\n✅ .app montado (sem ícone .icns nem .dmg: isso só no macOS): ${appBundle}`);
+  }
+  step('Ícone e assinatura ad-hoc');
+  const iconset = path.join(DIST, 'AppIcon.iconset');
+  fs.rmSync(iconset, { recursive: true, force: true });
+  fs.mkdirSync(iconset);
+  for (const s of [16, 32, 128, 256, 512]) {
+    run('sips', ['-z', String(s), String(s), path.join(INST, 'icone.png'), '--out', path.join(iconset, `icon_${s}x${s}.png`)], { stdio: 'ignore' });
+    run('sips', ['-z', String(s * 2), String(s * 2), path.join(INST, 'icone.png'), '--out', path.join(iconset, `icon_${s}x${s}@2x.png`)], { stdio: 'ignore' });
+  }
+  run('iconutil', ['-c', 'icns', iconset, '-o', path.join(base, 'AppIcon.icns')]);
+  run('codesign', ['--force', '--deep', '--sign', '-', appBundle]);
+  if (!flag('instalador')) return console.log(`\n✅ ${appBundle}`);
+  step('Gerando o .dmg');
+  fs.symlinkSync('/Applications', path.join(stage, 'Applications'));
+  const dmg = path.join(DIST, `KaraokeCentral-${VERSION}-mac-${ARCH}.dmg`);
+  fs.rmSync(dmg, { force: true });
+  run('hdiutil', ['create', '-volname', 'Karaokê Central', '-srcfolder', stage, '-ov', '-format', 'UDZO', dmg]);
+  console.log(`\n✅ ${dmg}`);
+}
+
+async function packLinux(base, stage) {
+  for (const f of ['karaoke-central', 'instalar.sh']) {
+    fs.copyFileSync(path.join(INST, 'linux', f), path.join(base, f));
+    fs.chmodSync(path.join(base, f), 0o755);
+  }
+  fs.copyFileSync(path.join(INST, 'icone.png'), path.join(base, 'icone.png'));
+  step('Gerando o .tar.gz');
+  const out = path.join(DIST, `KaraokeCentral-${VERSION}-linux-${ARCH}.tar.gz`);
+  run('tar', ['-czf', out, '-C', stage, 'Karaoke Central']);
+  console.log(`\n✅ ${out}`);
+}
+
+main().catch((err) => {
+  console.error(`\n❌ ${err.message}\n`);
+  process.exit(1);
+});

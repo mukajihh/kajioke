@@ -13,9 +13,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { which } from '../src/stems.js';
+import { appHome } from '../src/paths.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SEP = path.join(ROOT, '.separador');
+const SEP = path.join(appHome(ROOT), '.separador'); // no app instalado, fica na pasta do usuário (spec 008)
 const IS_WIN = process.platform === 'win32';
 const IS_MAC = process.platform === 'darwin';
 const TORCH_CUDA_INDEX = 'https://download.pytorch.org/whl/cu128';
@@ -79,6 +80,8 @@ function ensureTool(key) {
 
 function main() {
   console.log('🎤 Karaokê Central: preparando a separação de voz e banda (opcional)');
+  console.log(`   Pasta: ${SEP}`);
+  fs.mkdirSync(SEP, { recursive: true });
   log('Conferindo ferramentas');
   const ytdlp = ensureTool('ytdlp');
   const ffmpeg = ensureTool('ffmpeg');
@@ -106,7 +109,7 @@ function main() {
   run(python, ['-I', '-c', 'import torch, audio_separator; print("  PyTorch", torch.__version__, "| GPU:", "sim" if torch.cuda.is_available() else "não")']);
 
   fs.writeFileSync(path.join(SEP, 'config.json'), JSON.stringify({ ytdlp, ffmpeg, python }, null, 2));
-  console.log('\n✅ Pronto! Reinicie o karaokê (npm start). O terminal deve mostrar "Voz e banda: separação ligada".');
+  console.log('\n✅ Pronto! Feche e abra o karaokê de novo (ou npm start). O terminal deve mostrar "Voz e banda: separação ligada".');
   console.log('   O modelo de separação (~640 MB) é baixado na primeira música.\n');
 }
 
@@ -114,5 +117,5 @@ try {
   main();
 } catch (err) {
   console.error(`\n❌ ${err.message}\n`);
-  process.exit(1);
+  process.exitCode = 1;
 }

@@ -1,6 +1,6 @@
 {
   "name": "karaoke-central",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Central de karaokê local: YouTube na TV, letras sincronizadas e fila pelo celular",
   "type": "module",
   "main": "src/server.js",
@@ -12,7 +12,8 @@
     "dev": "node --watch src/server.js",
     "test": "node --test",
     "liberar-rede": "node scripts/liberar-rede.js",
-    "instalar-separacao": "node scripts/instalar-separacao.js"
+    "instalar-separacao": "node scripts/instalar-separacao.js",
+    "empacotar": "node scripts/empacotar.js"
   },
   "engines": {
     "node": ">=20"

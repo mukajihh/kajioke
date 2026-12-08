@@ -1,0 +1,5 @@
+#!/bin/bash
+# Executável do Karaokê Central.app (spec 008): abre o Terminal com o iniciador,
+# para mostrar o endereço e o QR code. Fechar a janela do Terminal encerra o karaokê.
+RES="$(cd "$(dirname "$0")/../Resources" && pwd)"
+open -a Terminal "$RES/iniciar.command"

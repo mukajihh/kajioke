@@ -22,6 +22,7 @@ export function which(name) {
 }
 
 /** Descobre as ferramentas: variáveis de ambiente > .separador/config.json > padrões. */
+/** @param {string} root pasta base do .separador (KARAOKE_HOME ou a do projeto) */
 export function detectTools(root) {
   let cfg = {};
   try { cfg = JSON.parse(fs.readFileSync(path.join(root, '.separador', 'config.json'), 'utf8')); } catch { /* sem config */ }
@@ -36,7 +37,9 @@ export function detectTools(root) {
   return {
     tools,
     enabled: missing.length === 0,
-    reason: missing.length ? `Falta instalar: ${missing.map((k) => names[k]).join(', ')}. Rode "npm run instalar-separacao".` : undefined,
+    reason: missing.length
+      ? `Falta instalar: ${missing.map((k) => names[k]).join(', ')}. ${process.env.KARAOKE_PACKAGED === '1' ? 'Abra o atalho "Instalar separação de voz".' : 'Rode "npm run instalar-separacao".'}`
+      : undefined,
   };
 }
 
@@ -50,18 +53,18 @@ function dirSize(dir) {
 }
 
 export class StemsService {
-  /** @param {{root: string, dir: string, onChange?: () => void, maxBytes?: number, log?: Console}} opts */
-  constructor({ root, dir, onChange, maxBytes, log = console }) {
-    this.root = root;
+  /** @param {{root: string, home?: string, dir: string, onChange?: () => void, maxBytes?: number, log?: Console}} opts */
+  constructor({ root, home = root, dir, onChange, maxBytes, log = console }) {
+    this.root = root; // pasta do app (scripts/separar.py)
     this.dir = dir;
-    this.modelsDir = path.join(root, '.separador', 'models');
+    this.modelsDir = path.join(home, '.separador', 'models');
     this.onChange = onChange || (() => {});
     this.maxBytes = maxBytes ?? (Number(process.env.KARAOKE_STEMS_MAX_GB) || 5) * GB;
     this.log = log;
     this.statuses = {};  // videoId -> { status, progress?, error? }
     this.wanted = [];
     this.running = null; // { id, child }
-    Object.assign(this, detectTools(root));
+    Object.assign(this, detectTools(home));
     if (this.enabled) this._scanCache();
   }
 

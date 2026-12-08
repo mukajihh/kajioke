@@ -11,11 +11,15 @@ import { findLyrics, searchLyrics, getLyricsById } from './lyrics.js';
 import { urlsFor, qrDataUrl, qrTerminal, localAddresses } from './network.js';
 import { checkNetwork } from './netcheck.js';
 import { StemsService } from './stems.js';
+import { appHome } from './paths.js';
+import fs from 'node:fs';
 import { wantedVideoIds, isVideoId, STEM_NAMES } from './stems-plan.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT) || 3000;
-const DATA_FILE = process.env.KARAOKE_DATA || path.join(ROOT, 'data', 'state.json');
+const HOME = appHome(ROOT); // dados: pasta do projeto em desenvolvimento, pasta do usuário no app instalado (spec 008)
+const DATA_FILE = process.env.KARAOKE_DATA || path.join(HOME, 'data', 'state.json');
+const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 
 const app = express();
 const http = createServer(app);
@@ -24,7 +28,7 @@ const io = new Server(http, { serveClient: true });
 let networkWarnings = [];
 const store = new Store({ file: DATA_FILE, onChange: () => broadcast() });
 // Separação de voz e banda (spec 007): opcional, desligada se faltar alguma ferramenta.
-const stems = new StemsService({ root: ROOT, dir: path.join(path.dirname(DATA_FILE), 'stems'), onChange: () => broadcast() });
+const stems = new StemsService({ root: ROOT, home: HOME, dir: path.join(path.dirname(DATA_FILE), 'stems'), onChange: () => broadcast() });
 
 function fullState() {
   return { ...store.state, stems: stems.publicState() };
@@ -211,7 +215,7 @@ store.advanceIfIdle();
 
 http.listen(PORT, '0.0.0.0', async () => {
   const urls = urlsFor(PORT);
-  console.log('\n🎤  Karaokê Central rodando!\n');
+  console.log(`\n🎤  Karaokê Central ${VERSION} rodando!\n`);
   console.log(`   TV (neste computador): http://localhost:${PORT}/tv`);
   console.log(`   Celulares:             ${urls[0]}`);
   for (const u of urls.slice(1)) console.log(`                          ${u}`);
