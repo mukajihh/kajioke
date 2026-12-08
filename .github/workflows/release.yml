@@ -1,39 +1,41 @@
 name: Instaladores
 # Gera os instaladores (spec 008). Numa tag v* publica tudo na página da versão;
 # em PRs que mexem no empacotamento, só gera os arquivos para conferir.
+#
+# macOS: o .zip com o "Karaoke Central.app" é montado num runner Linux, então a versão
+# não depende dos runners de macOS (que no repositório privado muitas vezes nem pegam o job).
+# O .dmg é opcional: rode este workflow manualmente com "dmg" marcado e a tag da versão
+# para gerá-lo num Mac e anexá-lo à versão já publicada.
 on:
   push:
     tags: ['v*']
   pull_request:
     paths: ['instaladores/**', 'scripts/empacotar.js', 'scripts/iniciar.js', '.github/workflows/release.yml']
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Versão a que os .dmg serão anexados (ex.: v1.0.0). Vazio = só gerar para baixar.'
+        required: false
+      dmg:
+        description: 'Gerar também os .dmg num runner de macOS'
+        type: boolean
+        default: true
 
 permissions:
   contents: write
 
 jobs:
-  plan:
-    # macOS só em tag ou execução manual: em PR, os runners de macOS do repositório privado
-    # às vezes nem pegam o job ("The job was not acquired by Runner") e gastam 10x os minutos.
-    runs-on: ubuntu-latest
-    outputs:
-      matrix: ${{ steps.m.outputs.matrix }}
-    steps:
-      - id: m
-        shell: bash
-        run: |
-          WIN='{"runner":"windows-latest","os":"win","arch":"x64","files":"dist/*.exe"}'
-          LIN='{"runner":"ubuntu-latest","os":"linux","arch":"x64","files":"dist/*.tar.gz"},{"runner":"ubuntu-latest","os":"linux","arch":"arm64","files":"dist/*.tar.gz"}'
-          MAC='{"runner":"macos-latest","os":"mac","arch":"arm64","files":"dist/*.dmg"},{"runner":"macos-latest","os":"mac","arch":"x64","files":"dist/*.dmg"}'
-          if [ "${{ github.event_name }}" = "pull_request" ]; then ALL="$WIN,$LIN"; else ALL="$WIN,$MAC,$LIN"; fi
-          echo "matrix={\"include\":[$ALL]}" >> "$GITHUB_OUTPUT"
-
   build:
-    needs: plan
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+      matrix:
+        include:
+          - { runner: windows-latest, os: win, arch: x64, files: 'dist/*.exe' }
+          - { runner: ubuntu-latest, os: linux, arch: x64, files: 'dist/*.tar.gz' }
+          - { runner: ubuntu-latest, os: linux, arch: arm64, files: 'dist/*.tar.gz' }
+          - { runner: ubuntu-latest, os: mac, arch: arm64, files: 'dist/*.zip' }
+          - { runner: ubuntu-latest, os: mac, arch: x64, files: 'dist/*.zip' }
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -55,6 +57,13 @@ jobs:
           KARAOKE_HOME="$RUNNER_TEMP/karaoke" KARAOKE_ABRIR_TV=0 PORT=3123 "$NODE" "$BASE/app/scripts/iniciar.js" &
           for i in $(seq 1 40); do curl -fs http://127.0.0.1:3123/api/info && break; sleep 0.5; done
           curl -fs http://127.0.0.1:3123/tv > /dev/null
+      - name: Confere o .zip do macOS (app, executável e permissões)
+        if: matrix.os == 'mac'
+        run: |
+          ZIP=$(ls dist/*.zip)
+          zipinfo "$ZIP" | grep -E '^-rwx.*Karaoke Central.app/Contents/MacOS/karaoke-central$'
+          zipinfo "$ZIP" | grep -E '^-rwx.*Contents/Resources/node/bin/node$'
+          zipinfo "$ZIP" | grep -q 'Contents/Info.plist'
       - uses: actions/upload-artifact@v4
         with:
           name: karaoke-${{ matrix.os }}-${{ matrix.arch }}
@@ -76,3 +85,32 @@ jobs:
           files: dist/*
           body_path: CHANGELOG.md
           generate_release_notes: false
+
+  # Opcional e só manual: se o runner de macOS não aparecer, nada mais é afetado.
+  dmg:
+    if: github.event_name == 'workflow_dispatch' && inputs.dmg
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, x64]
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run empacotar -- --os mac --arch ${{ matrix.arch }} --instalador
+      - uses: actions/upload-artifact@v4
+        with:
+          name: karaoke-mac-${{ matrix.arch }}-dmg
+          path: dist/*.dmg
+          if-no-files-found: error
+      - name: Anexa à versão
+        if: inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.tag }}" dist/*.dmg --clobber --repo "${{ github.repository }}"

@@ -145,8 +145,15 @@ async function packMac(appBundle, base, stage) {
   fs.copyFileSync(path.join(INST, 'macos', 'Instalar separação de voz.command'), extra);
   fs.chmodSync(extra, 0o755);
   if (process.platform !== 'darwin') {
-    fs.copyFileSync(path.join(INST, 'icone.png'), path.join(base, 'AppIcon.png'));
-    return console.log(`\n✅ .app montado (sem ícone .icns nem .dmg: isso só no macOS): ${appBundle}`);
+    // Fora do Mac não há iconutil/codesign/hdiutil: monta o .icns na mão e entrega um .zip.
+    // O executável do .app é um script e o node oficial já vem assinado, então roda sem assinar.
+    fs.writeFileSync(path.join(base, 'AppIcon.icns'), pngToIcns(fs.readFileSync(path.join(INST, 'icone.png'))));
+    if (!flag('instalador')) return console.log(`\n✅ .app montado: ${appBundle}`);
+    step('Gerando o .zip (o .dmg só sai num Mac)');
+    const zip = path.join(DIST, `KaraokeCentral-${VERSION}-mac-${ARCH}.zip`);
+    fs.rmSync(zip, { force: true });
+    run('zip', ['-qry', zip, '.'], { cwd: stage }); // -y mantém links; o zip guarda as permissões de execução
+    return console.log(`\n✅ ${zip}`);
   }
   step('Ícone e assinatura ad-hoc');
   const iconset = path.join(DIST, 'AppIcon.iconset');
@@ -165,6 +172,17 @@ async function packMac(appBundle, base, stage) {
   fs.rmSync(dmg, { force: true });
   run('hdiutil', ['create', '-volname', 'Karaokê Central', '-srcfolder', stage, '-ov', '-format', 'UDZO', dmg]);
   console.log(`\n✅ ${dmg}`);
+}
+
+// .icns com uma única imagem PNG 512x512 (tipo ic09): cabeçalho 'icns' + tamanho total, depois tipo + tamanho + dados.
+function pngToIcns(png) {
+  const entry = Buffer.alloc(8);
+  entry.write('ic09', 0, 'ascii');
+  entry.writeUInt32BE(8 + png.length, 4);
+  const head = Buffer.alloc(8);
+  head.write('icns', 0, 'ascii');
+  head.writeUInt32BE(16 + png.length, 4);
+  return Buffer.concat([head, entry, png]);
 }
 
 async function packLinux(base, stage) {

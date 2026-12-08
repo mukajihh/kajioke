@@ -6,8 +6,8 @@ a TV abre no navegador e o terminal mostra o endereço e o QR code para os celul
 | Sistema | Arquivo |
 |---|---|
 | Windows 10/11 (64 bits) | `KaraokeCentral-Setup-1.0.0-x64.exe` |
-| macOS (Apple Silicon M1/M2/M3/M4) | `KaraokeCentral-1.0.0-mac-arm64.dmg` |
-| macOS (Intel) | `KaraokeCentral-1.0.0-mac-x64.dmg` |
+| macOS (Apple Silicon M1/M2/M3/M4) | `KaraokeCentral-1.0.0-mac-arm64.zip` |
+| macOS (Intel) | `KaraokeCentral-1.0.0-mac-x64.zip` |
 | Linux (64 bits) | `KaraokeCentral-1.0.0-linux-x64.tar.gz` (ou `-arm64`) |
 
 Os instaladores não são assinados digitalmente: na primeira vez, o Windows pode mostrar

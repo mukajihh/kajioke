@@ -15,7 +15,7 @@ Baixe o instalador do seu sistema na [página de versões](https://github.com/mu
 | Sistema | Arquivo | Como instalar |
 |---|---|---|
 | Windows 10/11 | `KaraokeCentral-Setup-<versão>-x64.exe` | Abra e avance. Não precisa ser administrador. Cria **Karaokê Central** no Menu Iniciar. |
-| macOS | `KaraokeCentral-<versão>-mac-arm64.dmg` (M1 em diante) ou `-mac-x64.dmg` (Intel) | Arraste **Karaoke Central** para Aplicativos. |
+| macOS | `KaraokeCentral-<versão>-mac-arm64.zip` (M1 em diante) ou `-mac-x64.zip` (Intel) | Abra o `.zip` e arraste **Karaoke Central** para Aplicativos. |
 | Linux | `KaraokeCentral-<versão>-linux-x64.tar.gz` | `tar -xzf KaraokeCentral-*.tar.gz && "Karaoke Central/instalar.sh"`. Aparece no menu de aplicativos. |
 
 Abra **Karaokê Central**: uma janela de terminal mostra o endereço e o QR code, e a TV abre no navegador.
@@ -24,7 +24,7 @@ Para encerrar, feche essa janela. Abrir de novo com o karaokê já aberto só ab
 - **Primeira vez no Windows**: se aparecer "O Windows protegeu o computador", clique em **Mais informações > Executar assim mesmo** (o instalador não é assinado).
 - **Primeira vez no macOS**: se o app for bloqueado, clique nele com o botão direito > **Abrir** > **Abrir**. Se disser que está "danificado", rode no Terminal: `xattr -dr com.apple.quarantine "/Applications/Karaoke Central.app"`.
 - **Celulares não conectam (Windows)**: Menu Iniciar > Karaokê Central > **Liberar no firewall**.
-- **Voz e banda separadas (opcional)**: Menu Iniciar > Karaokê Central > **Instalar separação de voz** (no macOS, o arquivo de mesmo nome dentro do `.dmg`; no Linux, o item "instalar separação de voz" do menu).
+- **Voz e banda separadas (opcional)**: Menu Iniciar > Karaokê Central > **Instalar separação de voz** (no macOS, o arquivo de mesmo nome dentro do `.zip`; no Linux, o item "instalar separação de voz" do menu).
 - Os dados (fila, histórico, faixas separadas) ficam em `%APPDATA%\Karaoke Central` (Windows), `~/Library/Application Support/Karaoke Central` (macOS) ou `~/.local/share/karaoke-central` (Linux). Atualizar ou desinstalar não apaga.
 
 ## Requisitos (para rodar pelo código)
