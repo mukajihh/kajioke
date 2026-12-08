@@ -22,24 +22,70 @@ export function toResult(v) {
     durationText: v.duration?.text || v.length_text?.toString?.() || '',
     thumbnail: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`,
     isLive: Boolean(v.is_live),
+    officialArtist: Boolean(v.author?.is_verified_artist),
   };
+}
+
+const KARAOKE_RE = /karaok|playback|instrumental|sing ?king|kara ?fun|singer!|backing track|sem voz|no vocals?/i;
+const OFFICIAL_TITLE_RE = /official (music )?(video|audio|clip)|clipe oficial|v[ií]deo ?clipe|videoclipe|(v[ií]deo|[aá]udio) oficial|\(official\)|\(oficial\)/i;
+const OFFICIAL_CHANNEL_RE = /\s-\s(topic|tópico)$|vevo$/i;
+
+/** Classifica um resultado: 'karaoke', 'oficial' ou 'outro'. Karaokê tem precedência. */
+export function classifyVideo(r) {
+  const title = String(r.title || ''); const channel = String(r.channel || '');
+  if (KARAOKE_RE.test(title) || KARAOKE_RE.test(channel)) return 'karaoke';
+  if (r.officialArtist || OFFICIAL_CHANNEL_RE.test(channel) || OFFICIAL_TITLE_RE.test(title)) return 'oficial';
+  return 'outro';
+}
+
+const KIND_ORDER = { oficial: 0, outro: 1, karaoke: 2 };
+
+/**
+ * Junta listas de resultados (em ordem de relevância), remove repetidos e ordena:
+ * oficiais, depois outros, depois karaokê. Dentro do grupo mantém a ordem do YouTube.
+ */
+export function rankResults(lists, limit = 30) {
+  const seen = new Set(); const all = [];
+  for (const list of lists) {
+    for (const r of list || []) {
+      if (!r || seen.has(r.videoId)) continue;
+      seen.add(r.videoId);
+      all.push({ ...r, kind: classifyVideo(r) });
+    }
+  }
+  return all
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => KIND_ORDER[a.r.kind] - KIND_ORDER[b.r.kind] || a.i - b.i)
+    .map(({ r }) => r)
+    .slice(0, limit);
+}
+
+async function rawSearch(text) {
+  const yt = await client();
+  const res = await yt.search(text, { type: 'video' });
+  return (res.videos || [])
+    .filter((v) => v.type === 'Video')
+    .map(toResult)
+    .filter((r) => r && !r.isLive && r.duration > 0 && r.duration < 20 * 60);
 }
 
 /**
  * @param {string} query
- * @param {{karaoke?: boolean}} opts  karaoke=true acrescenta "karaoke" à busca
+ * @param {{karaoke?: boolean}} opts  karaoke=true: só versões karaokê (comportamento antigo).
+ *   Padrão: clipes oficiais primeiro, depois outros vídeos e, por último, versões karaokê.
  */
-export async function searchVideos(query, { karaoke = true } = {}) {
+export async function searchVideos(query, { karaoke = false } = {}) {
   const q = query.trim();
   if (!q) return [];
-  const full = karaoke && !/karaok/i.test(q) ? `${q} karaoke` : q;
-  const yt = await client();
-  const res = await yt.search(full, { type: 'video' });
-  return (res.videos || [])
-    .filter((v) => v.type === 'Video')
-    .map(toResult)
-    .filter((r) => r && !r.isLive && r.duration > 0 && r.duration < 20 * 60)
-    .slice(0, 20);
+  if (karaoke) {
+    const full = /karaok/i.test(q) ? q : `${q} karaoke`;
+    return rankResults([await rawSearch(full)], 20);
+  }
+  const queries = /karaok/i.test(q) ? [q] : [q, `${q} karaoke`];
+  const settled = await Promise.allSettled(queries.map(rawSearch));
+  const ok = settled.filter((s) => s.status === 'fulfilled').map((s) => s.value);
+  if (!ok.length) throw settled[0].reason;
+  return rankResults(ok, 30);
 }
 
 /** Extrai o ID de um link do YouTube (watch, youtu.be, shorts, embed, music) ou de um ID puro. */

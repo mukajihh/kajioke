@@ -63,13 +63,18 @@ async function getJson(url) {
   return data;
 }
 
+const KIND_TAGS = {
+  oficial: '<span class="tag official">Oficial</span>',
+  karaoke: '<span class="tag">Karaokê</span>',
+};
+
 function renderResults(results) {
   const list = $('#results');
   list.innerHTML = results.map((v, i) => `
     <li>
       <img src="${esc(v.thumbnail)}" alt="" loading="lazy">
       <div class="meta">
-        <span class="title">${esc(v.title)}</span>
+        <span class="title">${esc(v.title)}${KIND_TAGS[v.kind] || ''}</span>
         <span class="sub">${esc(v.channel)}${v.durationText ? ` · ${esc(v.durationText)}` : ''}</span>
       </div>
       <button class="add ${added.has(v.videoId) ? 'done' : ''}" data-i="${i}" aria-label="Adicionar à fila">${added.has(v.videoId) ? '✓' : '+'}</button>

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseVideoId, toResult, resolveVideo } from '../src/youtube.js';
+import { parseVideoId, toResult, resolveVideo, classifyVideo, rankResults } from '../src/youtube.js';
 
 test('parseVideoId aceita os formatos comuns de link', () => {
   const id = 'dQw4w9WgXcQ';
@@ -26,6 +26,7 @@ test('toResult normaliza um nó de vídeo do youtubei.js', () => {
   assert.deepEqual(r, {
     videoId: 'abcdefghijk', title: 'Título', channel: 'Canal', duration: 125, durationText: '2:05',
     thumbnail: 'https://i.ytimg.com/vi/abcdefghijk/mqdefault.jpg', isLive: false,
+    officialArtist: false,
   });
 });
 
@@ -37,4 +38,26 @@ test('resolveVideo usa oEmbed e sobrevive a falhas', async () => {
   const offline = await resolveVideo('abcdefghijk', async () => { throw new Error('offline'); });
   assert.equal(offline.videoId, 'abcdefghijk');
   assert.equal(await resolveVideo('nada'), null);
+});
+
+test('classifyVideo separa oficial, karaokê e outros', () => {
+  const k = (title, channel, officialArtist = false) => classifyVideo({ title, channel, officialArtist });
+  assert.equal(k('Evidências', 'Chitãozinho & Xororó - Topic'), 'oficial');
+  assert.equal(k('Queen – Bohemian Rhapsody (Official Video Remastered)', 'Queen Official'), 'oficial');
+  assert.equal(k('Someone Like You', 'AdeleVEVO'), 'oficial');
+  assert.equal(k('Azul da Cor do Mar', 'Tim Maia', true), 'oficial');
+  assert.equal(k('Evidências - Chitãozinho e Xororó (Karaokê Version)', 'Singer! Karaokê'), 'karaoke');
+  assert.equal(k('Bohemian Rhapsody (Official Karaoke)', 'Sing King'), 'karaoke');
+  assert.equal(k('Bohemian Rhapsody', 'KaraFun Karaoke', true), 'karaoke');
+  assert.equal(k('Evidências (Ao Vivo)', 'fã clube'), 'outro');
+});
+
+test('rankResults põe oficiais primeiro, karaokê por último, sem repetir', () => {
+  const v = (videoId, title, channel) => ({ videoId, title, channel });
+  const plain = [v('a', 'Música (Ao Vivo)', 'Fã'), v('b', 'Música (Clipe Oficial)', 'Artista'), v('c', 'Música Karaokê', 'K')];
+  const kara = [v('c', 'Música Karaokê', 'K'), v('d', 'Música Playback', 'P'), v('e', 'Música', 'Artista - Topic')];
+  const r = rankResults([plain, kara]);
+  assert.deepEqual(r.map((x) => x.videoId), ['b', 'e', 'a', 'c', 'd']);
+  assert.deepEqual(r.map((x) => x.kind), ['oficial', 'oficial', 'outro', 'karaoke', 'karaoke']);
+  assert.equal(rankResults([plain, kara], 2).length, 2);
 });
