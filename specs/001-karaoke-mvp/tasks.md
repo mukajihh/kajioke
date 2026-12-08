@@ -2,7 +2,7 @@
 
 **Entrada**: [spec.md](./spec.md), [plan.md](./plan.md), [contracts/](./contracts/)
 
-Formato: `- [x] T001 (#15) [P] [H1] Descrição (arquivos)`. `[P]` = paralelizável.
+Formato: `- [ ] T001 [P] [H1] Descrição (arquivos)`. `[P]` = paralelizável; `(#N)` = issue no GitHub.
 Cada tarefa corresponde a uma issue no GitHub com o rótulo `spec:001`.
 
 ## Fase 1: Fundação
