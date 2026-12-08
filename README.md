@@ -46,10 +46,20 @@ O terminal mostra o endereço para os celulares e um QR code:
 | A busca falhou | Cole o link do vídeo do YouTube no campo de busca |
 | Mudar a porta | `PORT=8080 npm start` (Windows PowerShell: `$env:PORT=8080; npm start`) |
 
-### Primeira execução no Windows
+### O celular não conecta?
 
-O Windows pergunta se o Node.js pode se comunicar em redes. Marque **Redes privadas** e permita;
-sem isso os celulares não conseguem abrir a página. Garanta também que o Wi-Fi esteja como rede **Privada**.
+Não é preciso abrir portas no roteador: o celular e o computador estão na mesma rede, e quem
+bloqueia é o firewall do computador. Ao iniciar, o karaokê avisa no terminal e na TV quando
+detecta o problema mais comum.
+
+1. **Windows com o Wi-Fi como rede Pública** (causa mais comum). Na primeira execução o Windows
+   libera o Node só em redes Particulares. Resolva de um destes jeitos:
+   - Configurações > Rede e Internet > Wi-Fi > (sua rede) > Perfil de rede: **Particular**; ou
+   - `npm run liberar-rede`: cria uma regra só para a porta do karaokê e só para a rede local
+     (pede confirmação de administrador). Para desfazer: `npm run liberar-rede -- --remover`.
+2. **Endereço errado**: use o endereço do Wi-Fi (geralmente `192.168.x.x`), não o de VPNs como Radmin/Hamachi (`26.x.x.x`).
+3. **Wi-Fi de visitantes ou "isolamento de clientes"** ligado no roteador impede aparelhos de se verem. Use a rede principal.
+4. **macOS**: aceite o aviso "Permitir conexões de entrada" do Node. **Linux**: libere a porta no `ufw`/`firewalld` (`npm run liberar-rede` mostra o comando).
 
 ### Modo quiosque (sem clique para iniciar)
 

@@ -1,7 +1,7 @@
 import os from 'node:os';
 import QRCode from 'qrcode';
 
-/** Endereços IPv4 da rede local, os mais prováveis (Wi-Fi/Ethernet doméstica) primeiro. */
+/** Endereços IPv4 da rede local ({ name, address }),, os mais prováveis (Wi-Fi/Ethernet doméstica) primeiro. */
 export function localAddresses() {
   const list = [];
   for (const [name, addrs] of Object.entries(os.networkInterfaces())) {
@@ -19,11 +19,16 @@ export function localAddresses() {
     if (/vbox|vmnet|virtual|docker|veth|br-|utun|tailscale|zerotier|wsl|hyper-v/i.test(name)) r += 10;
     return r;
   };
-  return list.sort((a, b) => rank(a) - rank(b)).map((x) => x.address);
+  return list.sort((a, b) => rank(a) - rank(b));
+}
+
+/** Só os IPs, em ordem de preferência. */
+export function localIps() {
+  return localAddresses().map((x) => x.address);
 }
 
 export function urlsFor(port) {
-  const ips = localAddresses();
+  const ips = localIps();
   return (ips.length ? ips : ['localhost']).map((ip) => `http://${ip}:${port}`);
 }
 

@@ -87,3 +87,14 @@ test('cleanSinger corta e normaliza', () => {
   assert.equal(cleanSinger('  Ana   Paula '), 'Ana Paula');
   assert.equal(cleanSinger('x'.repeat(50)).length, 30);
 });
+
+test('modo do painel da fila alterna e sobrevive a reinício', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'karaoke-'));
+  const file = path.join(dir, 'state.json');
+  const s1 = new Store({ file });
+  assert.equal(s1.state.player.queuePanel, 'auto');
+  assert.equal(s1.cyclePanel(), 'pinned');
+  s1.saveNow();
+  assert.equal(new Store({ file }).state.player.queuePanel, 'pinned');
+  fs.rmSync(dir, { recursive: true });
+});

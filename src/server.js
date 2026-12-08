@@ -8,7 +8,8 @@ import { Server } from 'socket.io';
 import { Store } from './state.js';
 import { searchVideos, resolveVideo } from './youtube.js';
 import { findLyrics, searchLyrics, getLyricsById } from './lyrics.js';
-import { urlsFor, qrDataUrl, qrTerminal } from './network.js';
+import { urlsFor, qrDataUrl, qrTerminal, localAddresses } from './network.js';
+import { checkNetwork } from './netcheck.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT) || 3000;
@@ -18,6 +19,7 @@ const app = express();
 const http = createServer(app);
 const io = new Server(http, { serveClient: true });
 
+let networkWarnings = [];
 const store = new Store({ file: DATA_FILE, onChange: () => broadcast() });
 
 // ---------- TVs: a primeira conectada é a principal (controla o avanço) ----------
@@ -58,11 +60,12 @@ async function fetchLyricsFor(item) {
 // ---------- HTTP ----------
 app.disable('x-powered-by');
 app.use(express.static(path.join(ROOT, 'public'), { extensions: ['html'] }));
+app.get('/queue-eta.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'queue-eta.js')));
 app.get('/tv', (_req, res) => res.sendFile(path.join(ROOT, 'public', 'tv.html')));
 
 app.get('/api/info', async (_req, res) => {
   const urls = urlsFor(PORT);
-  res.json({ urls, qr: await qrDataUrl(urls[0]) });
+  res.json({ urls, qr: await qrDataUrl(urls[0]), warnings: networkWarnings });
 });
 
 app.get('/api/state', (_req, res) => res.json(store.state));
@@ -136,6 +139,7 @@ io.on('connection', (socket) => {
   socket.on('player:skip', safe(() => { store.next(); }));
 
   socket.on('lyrics:offset', safe(({ delta } = {}) => store.shiftLyrics(delta)));
+  socket.on('queuePanel:cycle', safe(() => ({ mode: store.cyclePanel() })));
   socket.on('lyrics:toggle', safe(() => store.toggleLyrics()));
   socket.on('lyrics:set', (payload = {}, ack) => {
     const { itemId, lyricsId } = payload;
@@ -177,6 +181,8 @@ http.listen(PORT, '0.0.0.0', async () => {
   for (const u of urls.slice(1)) console.log(`                          ${u}`);
   console.log('');
   try { console.log(await qrTerminal(urls[0])); } catch { /* terminal sem suporte */ }
+  networkWarnings = await checkNetwork({ iface: localAddresses()[0]?.name, port: PORT });
+  for (const w of networkWarnings) console.warn(`\n⚠️  ${w}\n`);
 });
 
 function shutdown() {
