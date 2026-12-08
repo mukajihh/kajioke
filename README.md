@@ -40,6 +40,7 @@ O terminal mostra o endereço para os celulares e um QR code:
 | Situação | O que fazer |
 |---|---|
 | A letra está adiantada/atrasada | No celular, use **−0,5s / +0,5s** |
+| Letra pequena, ilegível ou no lugar errado | No celular (Aparência) ou na TV (mexa o mouse): **A−/A+**, **Sombra**, **Centro/Embaixo**. Atalhos na TV: `+` `−` `S` `P` `F` |
 | O vídeo já tem letra na imagem | No celular, toque em **Ocultar** a letra |
 | A letra é de outra música | Toque em **Trocar** (ou ♪ na fila) e escolha outra |
 | "Pulei a música: o dono não permite tocar fora do YouTube" | Alguns vídeos bloqueiam incorporação. Escolha outra versão |

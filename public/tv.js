@@ -142,7 +142,41 @@ function show(which) {
   $('#next-screen').classList.toggle('hidden', which !== 'next');
 }
 
+// ---------- Aparência da letra (spec 005) ----------
+function applyLyricsStyle() {
+  const st = state?.player.lyricsStyle || { size: 1, shadow: false, position: 'bottom' };
+  document.documentElement.style.setProperty('--ly-scale', st.size);
+  document.body.classList.toggle('ly-center', st.position === 'center');
+  document.body.classList.toggle('ly-shadow', Boolean(st.shadow));
+  $('#tc-size').textContent = `${Math.round(st.size * 100)}%`;
+  $('#tc-shadow').classList.toggle('on', Boolean(st.shadow));
+  $('#tc-position').textContent = st.position === 'center' ? 'Centro' : 'Embaixo';
+  const panelLabels = { auto: 'Fila: auto', pinned: 'Fila: sempre', hidden: 'Fila: oculta' };
+  $('#tc-panel').textContent = panelLabels[state?.player.queuePanel] || 'Fila: auto';
+}
+const STYLE_ACTIONS = {
+  'size-down': () => socket.emit('lyrics:style', { size: -0.1 }),
+  'size-up': () => socket.emit('lyrics:style', { size: 0.1 }),
+  shadow: () => socket.emit('lyrics:style', { shadow: 'toggle' }),
+  position: () => socket.emit('lyrics:style', { position: 'toggle' }),
+  panel: () => socket.emit('queuePanel:cycle'),
+};
+document.querySelectorAll('#tv-controls [data-style]').forEach((b) => b.addEventListener('click', (e) => {
+  e.stopPropagation();
+  STYLE_ACTIONS[b.dataset.style]();
+}));
+
+// Barra de controle e cursor aparecem ao mexer o mouse e somem após 3 s.
+let mouseTimer;
+document.addEventListener('mousemove', () => {
+  if (!started) return;
+  document.body.classList.add('mouse-active');
+  clearTimeout(mouseTimer);
+  mouseTimer = setTimeout(() => document.body.classList.remove('mouse-active'), 3000);
+});
+
 function renderCorner() {
+  applyLyricsStyle();
   const cur = state.player.current;
   $('#corner').classList.toggle('hidden', !cur);
   if (cur) $("#now-singer").textContent = `Agora: 🎤 ${cur.singer}`;
@@ -255,7 +289,13 @@ setInterval(() => {
 
 // Tecla F alterna o modo do painel (automático → sempre → oculto).
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'f' || e.key === 'F') socket.emit('queuePanel:cycle');
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'f') STYLE_ACTIONS.panel();
+  else if (k === '+' || k === '=') STYLE_ACTIONS['size-up']();
+  else if (k === '-' || k === '_') STYLE_ACTIONS['size-down']();
+  else if (k === 's') STYLE_ACTIONS.shadow();
+  else if (k === 'p') STYLE_ACTIONS.position();
 });
 
 // ---------- Progresso (só a TV principal informa) ----------
@@ -274,10 +314,11 @@ function lyricsFrame() {
   const plain = $('#lyrics-plain');
   const cur = state?.player.current;
   const visible = started && playerReady && cur && loadedId === cur.id && state.player.showLyrics && cur.lyrics;
-  if (!visible) { box.classList.add('hidden'); plain.classList.add('hidden'); return; }
+  if (!visible) { box.classList.add('hidden'); plain.classList.add('hidden'); document.body.classList.remove('ly-visible'); return; }
 
   const t = (player.getCurrentTime() || 0) - state.player.lyricsOffset + LYRICS_LEAD;
   const lines = cur.lyrics.synced || [];
+  document.body.classList.toggle('ly-visible', lines.length > 0);
   if (lines.length) {
     plain.classList.add('hidden');
     box.classList.remove('hidden');
@@ -290,6 +331,10 @@ function lyricsFrame() {
     $('#ly-prev').textContent = text(i - 1);
     $('#ly-cur').textContent = i < 0 ? '' : text(i);
     $('#ly-next').textContent = text(i + 1);
+    // Reinicia a animação de transição entre frases.
+    box.classList.remove('roll');
+    void box.offsetWidth;
+    box.classList.add('roll');
   } else if (cur.lyrics.plain) {
     box.classList.add('hidden');
     plain.classList.remove('hidden');
