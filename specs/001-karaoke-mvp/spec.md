@@ -1,6 +1,6 @@
 # Especificação: Karaokê Central (MVP)
 
-**Branch**: `001-karaoke-mvp` · **Status**: Aprovada para implementação · **Criada em**: 2026-12-07
+**Branch**: `001-karaoke-mvp` · **Status**: Implementada (aguardando validação manual) · **Criada em**: 2026-12-07
 
 ## Contexto
 
