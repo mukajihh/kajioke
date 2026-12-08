@@ -16,3 +16,7 @@ Formato: `- [x] T001 (#26) [P] [H1] Descrição (arquivos)`. `[P]` = paralelizá
 
 ## Fase 4: História 3 — Escolher o modo (P2)
 - [x] T005 (#30) [H3] Evento `queuePanel:cycle`, botão no celular e tecla F na TV (`src/server.js`, `public/phone.js`, `public/tv.js`)
+
+## Fase 5: Ajuste pós-entrega
+- [x] T006 [H1] Cartão "A seguir" sempre visível no canto superior direito (`public/tv.*`) — RF-007
+- [x] T007 [H1] Histórico de músicas tocadas no painel da tela de espera (`public/tv.*`) — RF-008

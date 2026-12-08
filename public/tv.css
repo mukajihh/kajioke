@@ -67,3 +67,16 @@ body.sheet-open .corner { opacity:0; }
 .screen { transition:right .45s ease; }
 body.sheet-open .screen { right:var(--sheet-w); }
 .net-warning { margin-top:3vh !important; max-width:70vw; font-size:2.2vh !important; color:#ffd7a8 !important; background:rgba(122,31,61,.55); border:.2vh solid rgba(255,140,120,.5); border-radius:1.4vh; padding:1.4vh 2vh; }
+/* "A seguir" sempre visível no canto superior direito (spec 002, RF-007) */
+.corner-next { display:flex; flex-direction:column; align-items:flex-end; max-width:32vw; background:rgba(14,7,26,.82); border:.2vh solid rgba(255,225,77,.45); border-radius:1.4vh; padding:1vh 1.6vh; text-align:right; box-shadow:0 .6vh 2vh rgba(0,0,0,.45); }
+.corner-next small { font-size:1.6vh; text-transform:uppercase; letter-spacing:.18em; color:#d8ccf0; }
+.corner-next strong { font-size:3vh; color:var(--hi); line-height:1.15; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.corner-next span { font-size:2vh; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.corner-next.empty strong { font-size:2.2vh; color:#d8ccf0; }
+/* Histórico na tela de espera (spec 002, RF-008) */
+.hist-only { display:none !important; }
+body.sheet-history .hist-only { display:flex !important; }
+body.sheet-history .sheet > :not(.hist-only) { display:none !important; }
+#hist-list { flex-direction:column; }
+#hist-list li { grid-template-columns:10vh 1fr; opacity:.92; }
+#hist-list .who { font-size:2.4vh; }

@@ -129,7 +129,11 @@ function show(which) {
 function renderCorner() {
   const cur = state.player.current;
   $('#corner').classList.toggle('hidden', !cur);
-  if (cur) $('#now-singer').textContent = `🎤 ${cur.singer}`;
+  if (cur) $("#now-singer").textContent = `Agora: 🎤 ${cur.singer}`;
+  const next = state.queue[0];
+  $('#corner-next').classList.toggle('empty', !next);
+  $('#corner-next-singer').textContent = next ? `🎤 ${next.singer}` : 'Fila vazia';
+  $('#corner-next-title').textContent = next ? next.video.title : 'Adicione pelo celular';
   renderSheet();
 }
 
@@ -175,6 +179,7 @@ function renderSheet() {
   const more = queue.length - SHEET_MAX_ITEMS;
   $('#sheet-more').textContent = more > 0 ? `+${more} música${more > 1 ? 's' : ''}` : '';
   updateEtas();
+  renderHistory();
   updateSheetVisibility();
 }
 
@@ -194,13 +199,38 @@ window.addEventListener('queue-eta-ready', updateEtas);
 function updateSheetVisibility() {
   const mode = state?.player.queuePanel || 'auto';
   const hasSomething = Boolean(state?.player.current) && started;
-  const open = hasSomething && (mode === 'pinned' || (mode === 'auto' && (Date.now() < sheetAutoUntil || Boolean(transitionTimer))));
+  // Tela de espera (QR grande): o painel mostra o histórico, se houver e o modo não for "oculto".
+  const idleHistory = started && !state?.player.current && !transitionTimer && mode !== 'hidden' && (state?.history.length || 0) > 0;
+  const open = idleHistory || (hasSomething && (mode === 'pinned' || (mode === 'auto' && (Date.now() < sheetAutoUntil || Boolean(transitionTimer)))));
+  document.body.classList.toggle('sheet-history', idleHistory);
   document.body.classList.toggle('sheet-open', open);
+}
+
+const HIST_MAX_ITEMS = 8;
+function timeAgo(ts) {
+  const min = Math.round((Date.now() - ts) / 60000);
+  if (min < 1) return 'agora há pouco';
+  if (min < 60) return `há ${min} min`;
+  return `há ${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;
+}
+function renderHistory() {
+  const hist = state.history || [];
+  $('#hist-count').textContent = hist.length ? `${hist.length} música${hist.length > 1 ? 's' : ''}` : '';
+  $('#hist-list').innerHTML = hist.slice(0, HIST_MAX_ITEMS).map((i) => `
+    <li>
+      <img src="${K.esc(i.video.thumbnail)}" alt="">
+      <div class="meta">
+        <span class="who">${K.esc(i.singer)}</span>
+        <span class="title">${K.esc(i.video.title)}</span>
+        <span class="eta" data-played="${Number(i.playedAt) || 0}">${i.playedAt ? timeAgo(i.playedAt) : ''}</span>
+      </div>
+    </li>`).join('');
 }
 
 setInterval(() => {
   if (!state) return;
   updateEtas();
+  document.querySelectorAll('#hist-list [data-played]').forEach((el) => { const t = Number(el.dataset.played); if (t) el.textContent = timeAgo(t); });
   updateSheetVisibility();
   const cur = state.player.current;
   const d = cur?.video.duration || (playerReady && loadedId ? player.getDuration() : 0);
