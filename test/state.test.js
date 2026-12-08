@@ -98,3 +98,14 @@ test('modo do painel da fila alterna e sobrevive a reinício', () => {
   assert.equal(new Store({ file }).state.player.queuePanel, 'pinned');
   fs.rmSync(dir, { recursive: true });
 });
+
+test('aparência da letra é alterada e sobrevive a reinício', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'karaoke-'));
+  const file = path.join(dir, 'state.json');
+  const s1 = new Store({ file });
+  assert.deepEqual(s1.state.player.lyricsStyle, { size: 1, shadow: false, position: 'bottom' });
+  s1.updateLyricsStyle({ size: 0.2, shadow: 'toggle', position: 'center' });
+  s1.saveNow();
+  assert.deepEqual(new Store({ file }).state.player.lyricsStyle, { size: 1.2, shadow: true, position: 'center' });
+  fs.rmSync(dir, { recursive: true });
+});

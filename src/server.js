@@ -60,6 +60,7 @@ async function fetchLyricsFor(item) {
 // ---------- HTTP ----------
 app.disable('x-powered-by');
 app.use(express.static(path.join(ROOT, 'public'), { extensions: ['html'] }));
+app.get('/lyrics-style.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'lyrics-style.js')));
 app.get('/queue-eta.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'queue-eta.js')));
 app.get('/tv', (_req, res) => res.sendFile(path.join(ROOT, 'public', 'tv.html')));
 
@@ -139,6 +140,7 @@ io.on('connection', (socket) => {
   socket.on('player:skip', safe(() => { store.next(); }));
 
   socket.on('lyrics:offset', safe(({ delta } = {}) => store.shiftLyrics(delta)));
+  socket.on('lyrics:style', safe((change = {}) => ({ style: store.updateLyricsStyle(change) })));
   socket.on('queuePanel:cycle', safe(() => ({ mode: store.cyclePanel() })));
   socket.on('lyrics:toggle', safe(() => store.toggleLyrics()));
   socket.on('lyrics:set', (payload = {}, ack) => {

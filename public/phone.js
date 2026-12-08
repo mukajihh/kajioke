@@ -121,6 +121,10 @@ function render() {
     $('#lyrics-status').textContent = K.lyricsLabel(cur);
     $('#offset').textContent = K.fmtOffset(player.lyricsOffset);
     $('#btn-lyrics-toggle').textContent = player.showLyrics ? 'Ocultar' : 'Mostrar';
+    const st = player.lyricsStyle || { size: 1, shadow: false, position: 'bottom' };
+    $('#style-size').textContent = `${Math.round(st.size * 100)}%`;
+    $('#style-shadow').classList.toggle('on', Boolean(st.shadow));
+    $('#style-position').textContent = st.position === 'center' ? 'Centro' : 'Embaixo';
   }
   const panelLabels = { auto: '🔄 Automático', pinned: '📌 Sempre', hidden: '🚫 Oculto' };
   $('#btn-panel').textContent = panelLabels[player.queuePanel] || panelLabels.auto;
@@ -204,3 +208,7 @@ function setLyrics(lyricsId) {
 $('#btn-lyrics-none').addEventListener('click', () => setLyrics(null));
 
 $('#btn-panel').addEventListener('click', () => socket.emit('queuePanel:cycle'));
+
+// Aparência da letra na TV (spec 005)
+const STYLE_CHANGES = { 'size-down': { size: -0.1 }, 'size-up': { size: 0.1 }, shadow: { shadow: 'toggle' }, position: { position: 'toggle' } };
+document.querySelectorAll('.style-controls [data-style]').forEach((b) => b.addEventListener('click', () => socket.emit('lyrics:style', STYLE_CHANGES[b.dataset.style])));
