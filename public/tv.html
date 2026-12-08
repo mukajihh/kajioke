@@ -32,8 +32,29 @@
 
   <aside id="corner" class="corner hidden">
     <div class="corner-now"><span id="now-singer"></span></div>
-    <ol id="upnext"></ol>
     <div class="corner-qr"><img id="qr-small" alt=""><span id="url-small"></span></div>
+  </aside>
+
+  <aside id="sheet" class="sheet" aria-label="Fila">
+    <section class="sheet-now">
+      <small>Tocando agora</small>
+      <div class="sheet-now-row">
+        <img id="sheet-now-thumb" alt="">
+        <div class="meta">
+          <strong id="sheet-now-title"></strong>
+          <span class="who">🎤 <span id="sheet-now-singer"></span></span>
+        </div>
+      </div>
+      <div class="progress"><div id="sheet-progress"></div></div>
+    </section>
+    <header class="sheet-head"><span>Próximas</span><span id="sheet-count"></span></header>
+    <ol id="sheet-list" class="sheet-list"></ol>
+    <p id="sheet-more" class="sheet-more"></p>
+    <div id="sheet-empty" class="sheet-empty">
+      <p>Fila vazia, adicione pelo celular</p>
+      <img id="qr-sheet" alt="">
+      <span id="url-sheet"></span>
+    </div>
   </aside>
 
   <div id="secondary" class="badge-secondary hidden">TV secundária (espelho)</div>
@@ -46,6 +67,11 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="/shared.js"></script>
+  <script type="module">
+    import * as QueueEta from '/queue-eta.js';
+    window.QueueEta = QueueEta;
+    window.dispatchEvent(new Event('queue-eta-ready'));
+  </script>
   <script src="/tv.js"></script>
 </body>
 </html>

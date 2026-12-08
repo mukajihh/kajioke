@@ -15,6 +15,7 @@ um novo `state` para todos (o estado é pequeno, então enviamos tudo em vez de 
 | `player:restart` | — | celular |
 | `lyrics:offset` | `{ delta: number }` | celular |
 | `lyrics:toggle` | — | celular |
+| `queuePanel:cycle` | — → ack `{ ok, mode }` (spec 002) | celular, TV (tecla F) |
 | `lyrics:set` | `{ itemId, lyricsId \| null }` | celular |
 | `tv:ended` | `{ itemId }` | TV principal |
 | `tv:error` | `{ itemId, code }` | TV principal |

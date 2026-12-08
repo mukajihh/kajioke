@@ -39,6 +39,7 @@
 | position | number (s) | reportado pela TV ~1×/s |
 | lyricsOffset | number (s) | −10 a +10, passo 0,5; reinicia a cada música |
 | showLyrics | boolean | padrão `true` |
+| queuePanel | `auto` \| `pinned` \| `hidden` | painel da fila na TV, padrão `auto` (spec 002) |
 
 ## AppState (persistido)
 ```json
