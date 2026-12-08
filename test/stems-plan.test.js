@@ -4,7 +4,7 @@ import {
   DEFAULT_MIX, GUIDE_VOCALS, normalizeMix, applyMixChange, wantedVideoIds, pickNext, pruneList, parseProgress, publicStatuses, isVideoId,
 } from '../src/stems-plan.js';
 
-const item = (videoId) => ({ id: `i-${videoId}`, video: { videoId } });
+const item = (videoId, separate = true) => ({ id: `i-${videoId}`, video: { videoId }, separate });
 
 test('normalizeMix limita e arredonda; inválido volta ao padrão', () => {
   assert.deepEqual(normalizeMix(undefined), DEFAULT_MIX);
@@ -22,6 +22,8 @@ test('wantedVideoIds: atual primeiro, sem repetir, ignora ids inválidos', () =>
   const state = { player: { current: item('aaaaaaaaaaa') }, queue: [item('bbbbbbbbbbb'), item('aaaaaaaaaaa'), item('bad')] };
   assert.deepEqual(wantedVideoIds(state), ['aaaaaaaaaaa', 'bbbbbbbbbbb']);
   assert.deepEqual(wantedVideoIds({ player: { current: null }, queue: [] }), []);
+  // áudio original: não separa
+  assert.deepEqual(wantedVideoIds({ player: { current: item('aaaaaaaaaaa', false) }, queue: [item('bbbbbbbbbbb')] }), ['bbbbbbbbbbb']);
 });
 
 test('pickNext pega o primeiro sem status', () => {

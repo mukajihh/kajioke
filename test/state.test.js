@@ -145,3 +145,17 @@ test('volumes de voz e banda (spec 007) têm padrão, limites e sobrevivem a rei
   assert.deepEqual(new Store({ file }).state.player.mix, { vocals: 0.3, band: 1 });
   fs.rmSync(dir, { recursive: true });
 });
+
+test('modo de áudio por item (spec 007 RF-011): add, troca e readd mantém', () => {
+  const s = new Store();
+  const a = s.add(v('a'), 'Ana', { separate: true });
+  const b = s.add(v('b'), 'Bia');
+  assert.equal(a.separate, true);
+  assert.equal(b.separate, false);
+  s.setSeparate(b.id, true);
+  assert.equal(s.findItem(b.id).separate, true);
+  assert.throws(() => s.setSeparate('nada', true), /fila/);
+  s.next(); // a vai para o histórico
+  assert.equal(s.readd(a.id).separate, true);
+  assert.equal(s.readd(a.id, null, { separate: false }).separate, false);
+});

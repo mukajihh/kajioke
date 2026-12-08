@@ -11,4 +11,5 @@ Formato: `- [x] T001 (#N) [P] [H1] Descrição`. `(#N)` = issue no GitHub (rótu
 - [x] T007 (#56) Instalador `npm run instalar-separacao` e README (`scripts/instalar-separacao.js`, `package.json`, `README.md`)
 
 ## Ajustes após o primeiro uso
-- [x] T008 TV espera a separação na tela "Próxima música" e botão "Tocar já com áudio original" (`public/*`, `src/server.js`) — RF-010
+- [x] T008 (#59) TV espera a separação na tela "Próxima música" e botão "Tocar já com áudio original" (`public/*`, `src/server.js`) — RF-010
+- [x] T009 Duas formas de adicionar (Original e Separado), troca por item na fila e no "Tocando agora" (`src/state.js`, `src/server.js`, `public/*`) — RF-011

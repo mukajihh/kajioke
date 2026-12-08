@@ -26,11 +26,8 @@ const store = new Store({ file: DATA_FILE, onChange: () => broadcast() });
 // Separação de voz e banda (spec 007): opcional, desligada se faltar alguma ferramenta.
 const stems = new StemsService({ root: ROOT, dir: path.join(path.dirname(DATA_FILE), 'stems'), onChange: () => broadcast() });
 
-// Itens que vão tocar sem esperar a separação ("Tocar já"). Só em memória.
-const skipStemsWait = new Set();
-
 function fullState() {
-  return { ...store.state, stems: { ...stems.publicState(), skipWait: [...skipStemsWait] } };
+  return { ...store.state, stems: stems.publicState() };
 }
 
 // ---------- TVs: a primeira conectada é a principal (controla o avanço) ----------
@@ -148,14 +145,14 @@ io.on('connection', (socket) => {
     }
   };
 
-  socket.on('queue:add', safe(({ video, singer } = {}) => {
-    const item = store.add(video, singer);
+  socket.on('queue:add', safe(({ video, singer, separate } = {}) => {
+    const item = store.add(video, singer, { separate: Boolean(separate) && stems.enabled });
     stems.retry(item.video.videoId);
     fetchLyricsFor(item);
     return { item };
   }));
-  socket.on('queue:readd', safe(({ historyId, singer } = {}) => {
-    const item = store.readd(historyId, singer);
+  socket.on('queue:readd', safe(({ historyId, singer, separate } = {}) => {
+    const item = store.readd(historyId, singer, { separate: separate == null ? undefined : Boolean(separate) && stems.enabled });
     stems.retry(item.video.videoId);
     if (item.lyricsStatus === 'pending') fetchLyricsFor(item);
     return { item };
@@ -171,12 +168,12 @@ io.on('connection', (socket) => {
   socket.on('lyrics:offset', safe(({ delta } = {}) => store.shiftLyrics(delta)));
   socket.on('lyrics:style', safe((change = {}) => ({ style: store.updateLyricsStyle(change) })));
   socket.on('mix:set', safe((change = {}) => ({ mix: store.setMix(change) })));
-  socket.on('stems:skipWait', safe(({ itemId } = {}) => {
-    if (!store.findItem(itemId)) throw new Error('Essa música não está mais na fila');
-    skipStemsWait.add(itemId);
-    // Só interessam os itens ainda na fila.
-    for (const id of skipStemsWait) if (!store.findItem(id)) skipStemsWait.delete(id);
-    broadcast();
+  // Áudio original × voz e banda separadas, por item ("Tocar já" = passar para original).
+  socket.on('queue:audio', safe(({ id, separate } = {}) => {
+    if (separate && !stems.enabled) throw new Error('A separação de voz não está instalada neste computador');
+    const item = store.setSeparate(id, separate);
+    if (separate) stems.retry(item.video.videoId);
+    return { item };
   }));
   socket.on('queuePanel:cycle', safe(() => ({ mode: store.cyclePanel() })));
   socket.on('lyrics:toggle', safe(() => store.toggleLyrics()));

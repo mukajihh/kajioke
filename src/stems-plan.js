@@ -25,12 +25,13 @@ export function applyMixChange(mix, change = {}) {
   return normalizeMix({ vocals: change.vocals ?? cur.vocals, band: change.band ?? cur.band });
 }
 
-/** Ids de vídeo na ordem em que vão tocar (atual primeiro), sem repetição. */
+/** Ids de vídeo que pediram voz e banda separadas, na ordem em que vão tocar (atual primeiro), sem repetição. */
 export function wantedVideoIds(state) {
   const items = [state?.player?.current, ...(state?.queue || [])];
   const out = [];
   for (const it of items) {
-    const id = it?.video?.videoId;
+    if (!it?.separate) continue;
+    const id = it.video?.videoId;
     if (isVideoId(id) && !out.includes(id)) out.push(id);
   }
   return out;

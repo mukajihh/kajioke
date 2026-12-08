@@ -121,9 +121,14 @@ function renderResults(results) {
         <span class="title">${esc(v.title)}${KIND_TAGS[v.kind] || ''}</span>
         <span class="sub">${esc(v.channel)}${v.durationText ? ` · ${esc(v.durationText)}` : ''}</span>
       </div>
-      <button class="add ${added.has(v.videoId) ? 'done' : ''}" data-i="${i}" aria-label="Adicionar à fila">${added.has(v.videoId) ? '✓' : '+'}</button>
+      ${state?.stems?.enabled ? `
+      <div class="add-pair">
+        <button class="add add-mode" data-i="${i}" data-sep="0" aria-label="Adicionar com áudio original">+ Original</button>
+        <button class="add add-mode sep" data-i="${i}" data-sep="1" aria-label="Adicionar com voz e banda separadas">+ 🎚 Separado</button>
+      </div>` : `
+      <button class="add ${added.has(v.videoId) ? 'done' : ''}" data-i="${i}" aria-label="Adicionar à fila">${added.has(v.videoId) ? '✓' : '+'}</button>`}
     </li>`).join('');
-  list.querySelectorAll('.add').forEach((btn) => btn.addEventListener('click', () => addToQueue(results[btn.dataset.i], btn)));
+  list.querySelectorAll('.add').forEach((btn) => btn.addEventListener('click', () => addToQueue(results[btn.dataset.i], btn, btn.dataset.sep === '1')));
 }
 
 /** Nome de quem está cantando: usa o salvo no aparelho ou pede no modal (e salva). */
@@ -137,20 +142,21 @@ async function ensureSinger() {
   return singer;
 }
 
-async function addToQueue(video, btn) {
+async function addToQueue(video, btn, separate = false) {
   const singer = await ensureSinger();
   if (!singer) return;
   const already = state?.queue.some((i) => i.video.videoId === video.videoId);
   if (already && !(await ask({ title: 'Essa música já está na fila', text: 'Quer adicionar de novo mesmo assim?', ok: 'Adicionar' }))) return;
   btn.disabled = true;
-  socket.emit('queue:add', { video, singer }, (res) => {
+  socket.emit('queue:add', { video, singer, separate }, (res) => {
     btn.disabled = false;
     if (!res?.ok) return toast(res?.error || 'Não consegui adicionar', 'error');
     added.add(video.videoId);
     btn.classList.add('done');
-    btn.textContent = '✓';
+    btn.textContent = btn.classList.contains('add-mode') ? `✓ ${separate ? 'Separado' : 'Original'}` : '✓';
     const pos = state ? state.queue.findIndex((i) => i.id === res.item.id) + 1 : 0;
-    toast(pos > 0 ? `Adicionada! Você é o ${pos}º da fila.` : 'Adicionada! Já vai tocar.');
+    const how = res.item.separate ? ' Separando voz e banda…' : '';
+    toast((pos > 0 ? `Adicionada! Você é o ${pos}º da fila.` : 'Adicionada! Já vai tocar.') + how);
   });
 }
 
@@ -193,6 +199,7 @@ function render() {
       <div class="actions">
         <button data-act="up" aria-label="Subir" ${i === 0 ? 'disabled' : ''}>▲</button>
         <button data-act="lyrics" aria-label="Trocar letra">♪</button>
+        ${state.stems?.enabled ? `<button data-act="audio" aria-label="${item.separate ? 'Trocar para áudio original' : 'Trocar para voz e banda separadas'}" title="${item.separate ? 'Separado: toque para áudio original' : 'Original: toque para separar voz'}">${item.separate ? '🎚' : '🔊'}</button>` : ''}
         <button data-act="remove" aria-label="Remover">✕</button>
       </div>
     </li>`).join('');
@@ -200,8 +207,17 @@ function render() {
 
 // ---------- Voz e banda (spec 007) ----------
 function stemTag(item) {
+  if (!state.stems?.enabled) return '';
+  if (!item.separate) return '<span class="tag">🔊 original</span>';
   const info = K.stemInfo(state, item.video.videoId);
-  return info.icon ? `<span class="tag ${info.ready ? 'stem' : ''}" title="${esc(info.label)}">${info.icon}${info.ready ? '' : ` ${esc(info.label)}`}</span>` : '';
+  return `<span class="tag ${info.ready ? 'stem' : ''}" title="${esc(info.label)}">${info.icon} ${info.ready ? 'separado' : esc(info.label)}</span>`;
+}
+function setAudio(item, separate) {
+  if (!item) return;
+  socket.emit('queue:audio', { id: item.id, separate }, (res) => {
+    if (!res?.ok) return toast(res?.error || 'Não deu para trocar', 'error');
+    toast(separate ? 'Vai tocar com voz e banda separadas' : 'Vai tocar com o áudio original');
+  });
 }
 function renderSound(cur) {
   const enabled = Boolean(state.stems?.enabled);
@@ -212,8 +228,11 @@ function renderSound(cur) {
   document.querySelectorAll('#sound-controls .sound-only').forEach((el) => el.classList.toggle('hidden', !info.ready));
   $('#sound-off').classList.toggle('hidden', info.ready);
   const waiting = K.waitingStems(state, cur);
-  $('#sound-off').textContent = waiting ? `A TV espera: ${info.label}` : `Áudio original · ${info.label}`;
-  $('#btn-skip-wait').classList.toggle('hidden', !waiting);
+  $('#sound-off').textContent = waiting ? `A TV espera: ${info.label}` : cur.separate ? `Áudio original · ${info.label}` : 'Áudio original';
+  // Esperando: "Tocar já" passa para original. Original: oferece separar (troca sozinha quando ficar pronto).
+  const btn = $('#btn-skip-wait');
+  btn.classList.toggle('hidden', info.ready || (cur.separate && !waiting));
+  btn.textContent = waiting ? '▶ Tocar já com áudio original' : '🎚 Separar voz e banda';
   $('#mix-vocals').textContent = K.pct(mix.vocals);
   $('#mix-band').textContent = K.pct(mix.band);
   $('#mix-guide').classList.toggle('on', mix.vocals > 0);
@@ -227,7 +246,7 @@ document.querySelectorAll('#sound-controls [data-mix]').forEach((b) => b.addEven
 
 $('#btn-skip-wait').addEventListener('click', () => {
   const cur = state?.player.current;
-  if (cur) socket.emit('stems:skipWait', { itemId: cur.id }, (res) => { if (!res?.ok) toast(res?.error || 'Não deu', 'error'); });
+  if (cur) setAudio(cur, !cur.separate);
 });
 
 function timeAgo(ts) {
@@ -278,6 +297,7 @@ $('#queue').addEventListener('click', async (e) => {
     if (await ask({ title: 'Remover da fila?', text: `"${item.video.title}" · ${item.singer}`, ok: 'Remover', danger: true })) socket.emit('queue:remove', { id });
   }
   if (btn.dataset.act === 'lyrics') openLyricsPicker(state.queue[idx]);
+  if (btn.dataset.act === 'audio') setAudio(state.queue[idx], !state.queue[idx].separate);
 });
 
 // ---------- Controles ----------

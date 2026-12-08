@@ -30,7 +30,7 @@ window.K = {
   /** A música deve esperar a separação antes de começar? (spec 007, RF-010) */
   waitingStems(state, item) {
     const s = state?.stems;
-    if (!s?.enabled || !item || (s.skipWait || []).includes(item.id)) return false;
+    if (!s?.enabled || !item?.separate) return false;
     const st = s.items?.[item.video.videoId]?.status;
     return st !== 'ready' && st !== 'error';
   },

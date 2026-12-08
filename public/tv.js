@@ -170,7 +170,7 @@ function showStemsWait(item) {
 $('#btn-skip-wait').addEventListener('click', (e) => {
   e.stopPropagation();
   const cur = state?.player.current;
-  if (cur) socket.emit('stems:skipWait', { itemId: cur.id });
+  if (cur) socket.emit('queue:audio', { id: cur.id, separate: false });
 });
 
 function clearTimers() {
@@ -218,7 +218,7 @@ let stemsMuted = false;
 
 function stemsVideoId() {
   const cur = state?.player.current;
-  if (!started || !playerReady || !cur || loadedId !== cur.id) return null;
+  if (!started || !playerReady || !cur || !cur.separate || loadedId !== cur.id) return null;
   return K.stemInfo(state, cur.video.videoId).ready ? cur.video.videoId : null;
 }
 
@@ -267,12 +267,12 @@ setInterval(stemsTick, 200);
 
 function renderSound() {
   const cur = state?.player.current;
-  const info = cur ? K.stemInfo(state, cur.video.videoId) : { ready: false, label: '' };
+  const info = cur?.separate ? K.stemInfo(state, cur.video.videoId) : { ready: false, label: '' };
   const mix = state?.player.mix || { vocals: 0, band: 1 };
   $('#tc-sound').classList.toggle('hidden', !state?.stems?.enabled);
   $('#tc-sound-on').classList.toggle('hidden', !info.ready);
   $('#tc-sound-off').classList.toggle('hidden', info.ready);
-  $('#tc-sound-off').textContent = cur ? `Áudio original (${info.label})` : 'Áudio original';
+  $('#tc-sound-off').textContent = cur?.separate ? `Áudio original (${info.label})` : 'Áudio original';
   $('#tc-vocals').textContent = K.pct(mix.vocals);
   $('#tc-band').textContent = K.pct(mix.band);
   $('#tc-guide').classList.toggle('on', mix.vocals > 0);
@@ -356,6 +356,7 @@ function renderSheet() {
 }
 
 function stemTag(item) {
+  if (!item.separate) return '';
   const info = K.stemInfo(state, item.video.videoId);
   return info.icon ? ` <span class="stem-tag" title="${K.esc(info.label)}">${info.icon}</span>` : '';
 }

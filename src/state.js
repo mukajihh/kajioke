@@ -80,7 +80,8 @@ export class Store {
     return this.state.queue.find((i) => i.id === id) || null;
   }
 
-  add(video, singer) {
+  /** @param {{separate?: boolean}} [opts] separate: tocar com voz e banda separadas (spec 007) */
+  add(video, singer, { separate = false } = {}) {
     if (!video || !/^[\w-]{11}$/.test(video.videoId || '')) throw new Error('Vídeo inválido');
     const item = {
       id: randomUUID(),
@@ -96,6 +97,7 @@ export class Store {
       addedAt: Date.now(),
       lyricsStatus: 'pending',
       lyrics: null,
+      separate: Boolean(separate),
     };
     this.state.queue.push(item);
     this.advanceIfIdle(false);
@@ -104,7 +106,7 @@ export class Store {
   }
 
   /** Volta uma música do histórico para o fim da fila (spec 006). */
-  readd(historyId, singer) {
+  readd(historyId, singer, { separate } = {}) {
     const old = this.state.history.find((h) => h.id === historyId);
     if (!old) throw new Error('Essa música não está mais no histórico');
     const item = {
@@ -114,6 +116,7 @@ export class Store {
       addedAt: Date.now(),
       lyricsStatus: old.lyrics ? old.lyricsStatus : 'pending',
       lyrics: old.lyrics || null,
+      separate: Boolean(separate ?? old.separate),
     };
     this.state.queue.push(item);
     this.advanceIfIdle(false);
@@ -201,6 +204,14 @@ export class Store {
     this.state.player.lyricsStyle = applyStyleChange(this.state.player.lyricsStyle, change);
     this._changed();
     return this.state.player.lyricsStyle;
+  }
+
+  /** Troca entre áudio original e voz e banda separadas de um item da fila ou do atual (spec 007). */
+  setSeparate(itemId, separate) {
+    const item = this.findItem(itemId);
+    if (!item) throw new Error('Essa música não está mais na fila');
+    if (item.separate !== Boolean(separate)) { item.separate = Boolean(separate); this._changed(); }
+    return item;
   }
 
   /** Volumes de voz e banda (spec 007). */
