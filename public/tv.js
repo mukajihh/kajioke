@@ -14,11 +14,19 @@ let transitionTimer = null;
 let countdownTimer = null;
 
 // ---------- Endereço e QR ----------
-fetch('/api/info').then((r) => r.json()).then(({ urls, qr }) => {
-  $('#qr').src = qr; $('#qr-small').src = qr; $('#qr-sheet').src = qr;
-  const u = urls[0].replace(/^http:\/\//, '');
-  $('#url').textContent = u; $('#url-small').textContent = u; $('#url-sheet').textContent = u;
-}).catch(() => {});
+function loadInfo() {
+  fetch('/api/info').then((r) => r.json()).then(({ urls, qr, warnings = [] }) => {
+    $('#qr').src = qr; $('#qr-small').src = qr; $('#qr-sheet').src = qr;
+    const u = urls[0].replace(/^http:\/\//, '');
+    $('#url').textContent = u; $('#url-small').textContent = u; $('#url-sheet').textContent = u;
+    // Aviso de rede (spec 003): ex. Wi-Fi como Pública no Windows.
+    $('#net-warning').textContent = warnings.length ? `⚠️ Celular não conecta? ${warnings[0]}` : '';
+    $('#net-warning').classList.toggle('hidden', !warnings.length);
+  }).catch(() => {});
+}
+loadInfo();
+setTimeout(loadInfo, 6000);      // a checagem de rede termina logo depois do início
+setInterval(loadInfo, 60000);
 
 // ---------- YouTube IFrame API ----------
 const tag = document.createElement('script');

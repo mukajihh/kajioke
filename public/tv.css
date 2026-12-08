@@ -66,3 +66,4 @@ body.sheet-open .corner { opacity:0; }
 .sheet-empty span { font-weight:700; color:#fff; }
 .screen { transition:right .45s ease; }
 body.sheet-open .screen { right:var(--sheet-w); }
+.net-warning { margin-top:3vh !important; max-width:70vw; font-size:2.2vh !important; color:#ffd7a8 !important; background:rgba(122,31,61,.55); border:.2vh solid rgba(255,140,120,.5); border-radius:1.4vh; padding:1.4vh 2vh; }
