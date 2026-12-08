@@ -49,6 +49,22 @@ window.onYouTubeIframeAPIReady = () => {
   });
 };
 
+// ---------- Tela cheia ----------
+const FS_ENTER = 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5';
+const FS_EXIT = 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5';
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  else document.documentElement.requestFullscreen?.().catch(() => {});
+}
+function updateFsButton() {
+  const on = Boolean(document.fullscreenElement);
+  $('#fs-icon').setAttribute('d', on ? FS_EXIT : FS_ENTER);
+  $('#btn-fullscreen').setAttribute('aria-label', on ? 'Sair da tela cheia' : 'Entrar em tela cheia');
+  $('#btn-fullscreen').title = on ? 'Sair da tela cheia (Esc)' : 'Tela cheia (F11)';
+}
+$('#btn-fullscreen').addEventListener('click', toggleFullscreen);
+document.addEventListener('fullscreenchange', updateFsButton);
+
 $('#btn-start').addEventListener('click', () => {
   started = true;
   $('#start').classList.add('hidden');
