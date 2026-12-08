@@ -12,16 +12,28 @@ permissions:
   contents: write
 
 jobs:
+  plan:
+    # macOS só em tag ou execução manual: em PR, os runners de macOS do repositório privado
+    # às vezes nem pegam o job ("The job was not acquired by Runner") e gastam 10x os minutos.
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        shell: bash
+        run: |
+          WIN='{"runner":"windows-latest","os":"win","arch":"x64","files":"dist/*.exe"}'
+          LIN='{"runner":"ubuntu-latest","os":"linux","arch":"x64","files":"dist/*.tar.gz"},{"runner":"ubuntu-latest","os":"linux","arch":"arm64","files":"dist/*.tar.gz"}'
+          MAC='{"runner":"macos-latest","os":"mac","arch":"arm64","files":"dist/*.dmg"},{"runner":"macos-latest","os":"mac","arch":"x64","files":"dist/*.dmg"}'
+          if [ "${{ github.event_name }}" = "pull_request" ]; then ALL="$WIN,$LIN"; else ALL="$WIN,$MAC,$LIN"; fi
+          echo "matrix={\"include\":[$ALL]}" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: plan
+    timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - { runner: windows-latest, os: win, arch: x64, files: 'dist/*.exe' }
-          - { runner: macos-latest, os: mac, arch: arm64, files: 'dist/*.dmg' }
-          - { runner: macos-latest, os: mac, arch: x64, files: 'dist/*.dmg' }
-          - { runner: ubuntu-latest, os: linux, arch: x64, files: 'dist/*.tar.gz' }
-          - { runner: ubuntu-latest, os: linux, arch: arm64, files: 'dist/*.tar.gz' }
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
