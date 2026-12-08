@@ -129,6 +129,7 @@ function render() {
   const panelLabels = { auto: '🔄 Automático', pinned: '📌 Sempre', hidden: '🚫 Oculto' };
   $('#btn-panel').textContent = panelLabels[player.queuePanel] || panelLabels.auto;
   $('#queue-count').textContent = queue.length;
+  renderHistory();
   $('#queue-empty').classList.toggle('hidden', queue.length > 0);
   $('#queue').innerHTML = queue.map((item, i) => `
     <li data-id="${esc(item.id)}">
@@ -145,6 +146,42 @@ function render() {
       </div>
     </li>`).join('');
 }
+
+function timeAgo(ts) {
+  const min = Math.round((Date.now() - ts) / 60000);
+  if (!ts) return '';
+  if (min < 1) return 'agora há pouco';
+  if (min < 60) return `há ${min} min`;
+  return `há ${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;
+}
+
+function renderHistory() {
+  const hist = state.history || [];
+  $('#history-section').classList.toggle('hidden', !hist.length);
+  $('#history').innerHTML = hist.slice(0, 30).map((h) => `
+    <li data-id="${esc(h.id)}">
+      <img src="${esc(h.video.thumbnail)}" alt="" loading="lazy">
+      <div class="meta">
+        <span class="title">${esc(h.video.title)}</span>
+        <span class="sub">🎤 ${esc(h.singer)} · ${timeAgo(h.playedAt)}</span>
+      </div>
+      <button class="again" aria-label="Cantar de novo">↻ De novo</button>
+    </li>`).join('');
+}
+
+$('#history').addEventListener('click', (e) => {
+  const btn = e.target.closest('.again');
+  if (!btn) return;
+  const historyId = btn.closest('li').dataset.id;
+  const singer = singerInput.value.trim();
+  btn.disabled = true;
+  socket.emit('queue:readd', { historyId, singer }, (res) => {
+    btn.disabled = false;
+    if (!res?.ok) return toast(res?.error || 'Não consegui readicionar', 'error');
+    const pos = state ? state.queue.findIndex((i) => i.id === res.item.id) + 1 : 0;
+    toast(pos > 0 ? `De volta à fila! Posição ${pos}.` : 'De volta! Já vai tocar.');
+  });
+});
 
 $('#queue').addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-act]');

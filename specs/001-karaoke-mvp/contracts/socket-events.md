@@ -8,6 +8,7 @@ um novo `state` para todos (o estado é pequeno, então enviamos tudo em vez de 
 |---|---|---|
 | `hello` | `{ role: "tv" \| "phone" }` | todos |
 | `queue:add` | `{ video: Video, singer: string }` → ack `{ ok, item?, error? }` | celular |
+| `queue:readd` | `{ historyId, singer? }` → ack `{ ok, item?, error? }` (spec 006) | celular, TV |
 | `queue:remove` | `{ id }` | celular |
 | `queue:move` | `{ id, to: number }` | celular |
 | `player:play` / `player:pause` | — | celular |

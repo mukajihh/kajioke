@@ -274,8 +274,13 @@ function renderHistory() {
         <span class="title">${K.esc(i.video.title)}</span>
         <span class="eta" data-played="${Number(i.playedAt) || 0}">${i.playedAt ? timeAgo(i.playedAt) : ''}</span>
       </div>
+      <button class="again" data-id="${K.esc(i.id)}" title="Cantar de novo" aria-label="Cantar de novo">↻</button>
     </li>`).join('');
 }
+$('#hist-list').addEventListener('click', (e) => {
+  const btn = e.target.closest('.again');
+  if (btn) socket.emit('queue:readd', { historyId: btn.dataset.id });
+});
 
 setInterval(() => {
   if (!state) return;

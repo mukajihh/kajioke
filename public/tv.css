@@ -78,7 +78,7 @@ body.sheet-open .screen { right:var(--sheet-w); }
 body.sheet-history .hist-only { display:flex !important; }
 body.sheet-history .sheet > :not(.hist-only) { display:none !important; }
 #hist-list { flex-direction:column; }
-#hist-list li { grid-template-columns:10vh 1fr; opacity:.92; }
+#hist-list li { grid-template-columns:10vh 1fr auto; opacity:.92; }
 #hist-list .who { font-size:2.4vh; }
 /* Botão de tela cheia na tela de espera (spec 002, RF-009) */
 .fs-btn { position:absolute; top:2.5vh; left:2vw; width:7vh; height:7vh; padding:1.4vh; border:0; border-radius:1.6vh; background:rgba(255,255,255,.1); color:#fff; cursor:pointer; transition:background .2s, opacity .3s; }
@@ -113,3 +113,6 @@ body.mouse-active, body.mouse-active * { cursor:default; }
 .lyrics.roll .ly.prev { animation:ly-prev-in .38s cubic-bezier(.2,.8,.2,1); }
 .lyrics.roll .ly.next { animation:ly-next-in .38s cubic-bezier(.2,.8,.2,1) .05s backwards; }
 @media (prefers-reduced-motion: reduce) { .lyrics.roll .ly { animation:none !important; } }
+/* Readicionar do histórico (spec 006): o botão só aparece com o mouse ativo */
+#hist-list .again { visibility:hidden; font-size:2.6vh; width:5vh; height:5vh; border:0; border-radius:1vh; background:var(--accent); color:#fff; cursor:pointer; }
+body.mouse-active #hist-list .again { visibility:visible; }

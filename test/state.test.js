@@ -109,3 +109,27 @@ test('aparência da letra é alterada e sobrevive a reinício', () => {
   assert.deepEqual(new Store({ file }).state.player.lyricsStyle, { size: 1.2, shadow: true, position: 'center' });
   fs.rmSync(dir, { recursive: true });
 });
+
+test('readd volta música do histórico para a fila com id novo e mesma letra', () => {
+  const s = new Store();
+  const a = s.add(v('a'), 'Ana');
+  s.setLyrics(a.id, { synced: [{ t: 1, text: 'x' }], plain: 'x' });
+  s.add(v('b'), 'Bia');
+  s.next(); // a vai para o histórico, b toca
+  const r = s.readd(a.id, 'Carlos');
+  assert.notEqual(r.id, a.id);
+  assert.equal(r.singer, 'Carlos');
+  assert.equal(r.lyricsStatus, 'found');
+  assert.equal(r.video.videoId, a.video.videoId);
+  assert.equal(s.state.queue.at(-1).id, r.id);
+  assert.equal(s.readd(a.id).singer, 'Ana'); // sem nome, usa o original
+  assert.throws(() => s.readd('nada'), /histórico/);
+});
+
+test('readd com nada tocando começa a tocar', () => {
+  const s = new Store();
+  const a = s.add(v('a'), 'Ana');
+  s.next();
+  const r = s.readd(a.id);
+  assert.equal(s.state.player.current.id, r.id);
+});
