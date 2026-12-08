@@ -26,4 +26,19 @@ window.K = {
       default: return 'não encontrada';
     }
   },
+  pct(v) { return `${Math.round((Number(v) || 0) * 100)}%`; },
+  /** Status da separação de voz e banda de um vídeo (spec 007): { ready, icon, label }. */
+  stemInfo(state, videoId) {
+    const s = state?.stems;
+    if (!s?.enabled) return { ready: false, icon: '', label: s?.reason ? 'separação desligada' : '' };
+    const st = s.items?.[videoId];
+    const p = st?.progress ? ` ${st.progress}%` : '';
+    switch (st?.status) {
+      case 'ready': return { ready: true, icon: '🎚', label: 'voz e banda separadas' };
+      case 'downloading': return { ready: false, icon: '⏬', label: `baixando áudio${p}` };
+      case 'separating': return { ready: false, icon: '⚙', label: `separando voz${p}` };
+      case 'error': return { ready: false, icon: '⚠', label: 'não deu para separar' };
+      default: return { ready: false, icon: '⏳', label: 'aguardando separação' };
+    }
+  },
 };

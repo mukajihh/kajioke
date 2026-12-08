@@ -112,6 +112,13 @@ body.mouse-active, body.mouse-active * { cursor:default; }
 .tv-controls button.on { background:var(--accent); }
 .tc-label { font-size:1.8vh; text-transform:uppercase; letter-spacing:.15em; color:#d8ccf0; margin-right:.4vh; }
 .tc-value { font-size:2vh; min-width:6ch; text-align:center; color:#d8ccf0; }
+/* Voz e banda (spec 007) */
+.tc-sound, .tc-group { display:flex; align-items:center; gap:1vh; }
+.tv-controls button, .tv-controls .tc-value { white-space:nowrap; }
+.tc-sound .tc-value { min-width:4.5ch; }
+.tc-sep { margin-left:1.4vh; padding-left:1.4vh; border-left:.2vh solid rgba(255,255,255,.18); }
+.tc-note { min-width:0; white-space:nowrap; font-style:italic; }
+.stem-tag { font-size:2vh; margin-left:.6vh; opacity:.9; }
 /* Readicionar do histórico (spec 006): o botão só aparece com o mouse ativo */
 #hist-list .again { visibility:hidden; font-size:2.6vh; width:5vh; height:5vh; border:0; border-radius:1vh; background:var(--accent); color:#fff; cursor:pointer; }
 body.mouse-active #hist-list .again { visibility:visible; }

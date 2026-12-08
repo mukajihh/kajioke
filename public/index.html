@@ -41,6 +41,23 @@
       <button data-style="shadow" id="style-shadow">Sombra</button>
       <button data-style="position" id="style-position">Embaixo</button>
     </div>
+    <div id="sound-controls" class="lyrics-controls sound-controls hidden">
+      <span>Som</span>
+      <span id="sound-off" class="sound-note"></span>
+      <button data-mix="guide" id="mix-guide" class="sound-only">🎤 Voz guia</button>
+      <span id="sound-on" class="sound-on sound-only">
+        <span class="mix-pair">
+          <button data-mix="vocals" data-step="-0.1" aria-label="Menos voz">−</button>
+          <span class="mix-val">Voz <b id="mix-vocals">0%</b></span>
+          <button data-mix="vocals" data-step="0.1" aria-label="Mais voz">+</button>
+        </span>
+        <span class="mix-pair">
+          <button data-mix="band" data-step="-0.1" aria-label="Menos banda">−</button>
+          <span class="mix-val">Banda <b id="mix-band">100%</b></span>
+          <button data-mix="band" data-step="0.1" aria-label="Mais banda">+</button>
+        </span>
+      </span>
+    </div>
   </section>
 
   <nav class="tabs" role="tablist">

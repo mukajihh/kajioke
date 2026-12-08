@@ -78,3 +78,9 @@ dialog::backdrop { background:rgba(0,0,0,.6); }
 .ask .primary { background:linear-gradient(135deg,var(--accent2),var(--accent)); color:#fff; }
 .ask .primary.danger { background:#d6336c; }
 .ask .ghost-btn { background:transparent; border:1px solid var(--card2); color:var(--muted); }
+/* Voz e banda (spec 007) */
+.sound-on { flex-basis:100%; display:flex; justify-content:space-between; gap:6px; }
+.mix-pair { display:flex; align-items:center; gap:6px; }
+.sound-on .mix-val { min-width:5.5em; text-align:center; }
+.sound-note { font-style:italic; color:var(--muted); }
+.tag.stem { color:var(--ok); }

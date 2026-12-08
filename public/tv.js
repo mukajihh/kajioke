@@ -180,6 +180,86 @@ document.querySelectorAll('#tv-controls [data-style]').forEach((b) => b.addEvent
   STYLE_ACTIONS[b.dataset.style]();
 }));
 
+// ---------- Voz e banda (spec 007) ----------
+// Com as faixas prontas, o vídeo toca mudo e o som vem de dois <audio> presos ao tempo do player.
+const stemEls = { vocals: $('#stem-vocals'), band: $('#stem-band') };
+const STEM_FILES = { vocals: 'vocals', band: 'instrumental' };
+const SEEK_IF_OFF = 0.25;  // s: acima disso, pula direto para o tempo do vídeo
+const NUDGE_IF_OFF = 0.04; // s: acima disso, acelera/freia um pouco até alinhar
+let stemsFor = null;       // videoId carregado nos <audio>
+let stemsMuted = false;
+
+function stemsVideoId() {
+  const cur = state?.player.current;
+  if (!started || !playerReady || !cur || loadedId !== cur.id) return null;
+  return K.stemInfo(state, cur.video.videoId).ready ? cur.video.videoId : null;
+}
+
+function setYoutubeMuted(on) {
+  if (on === stemsMuted || !playerReady) return;
+  stemsMuted = on;
+  if (on) player.mute(); else player.unMute();
+}
+
+function stemsTick() {
+  const vid = stemsVideoId();
+  if (vid !== stemsFor) {
+    stemsFor = vid;
+    for (const [k, el] of Object.entries(stemEls)) {
+      el.pause();
+      el.playbackRate = 1;
+      if (vid) { el.src = `/stems/${vid}/${STEM_FILES[k]}.ogg`; el.load(); } else { el.removeAttribute('src'); el.load(); }
+    }
+  }
+  const loaded = Boolean(vid) && Object.values(stemEls).every((el) => el.readyState >= 2);
+  // Só tira o som do YouTube quando as faixas já podem tocar (sem buraco de silêncio).
+  setYoutubeMuted(loaded);
+  if (!loaded) return;
+
+  const mix = state.player.mix || { vocals: 0, band: 1 };
+  stemEls.vocals.volume = mix.vocals;
+  stemEls.band.volume = mix.band;
+  // Anúncio ou outro vídeo no player: as faixas esperam.
+  const sameVideo = (player.getVideoData?.().video_id || vid) === vid;
+  const playing = sameVideo && player.getPlayerState() === YT.PlayerState.PLAYING;
+  const t = player.getCurrentTime() || 0;
+  for (const el of Object.values(stemEls)) {
+    const off = el.currentTime - t;
+    if (!playing) {
+      if (!el.paused) el.pause();
+      if (Math.abs(off) > NUDGE_IF_OFF) el.currentTime = t;
+      continue;
+    }
+    // Ao voltar a tocar, alinha antes do play; depois, corrige desvios grandes com seek e pequenos com a velocidade.
+    if (el.paused || Math.abs(off) > SEEK_IF_OFF) { el.currentTime = t; el.playbackRate = 1; }
+    else el.playbackRate = Math.abs(off) > NUDGE_IF_OFF ? (off > 0 ? 0.96 : 1.04) : 1;
+    if (el.paused) el.play().catch(() => {});
+  }
+}
+setInterval(stemsTick, 200);
+
+function renderSound() {
+  const cur = state?.player.current;
+  const info = cur ? K.stemInfo(state, cur.video.videoId) : { ready: false, label: '' };
+  const mix = state?.player.mix || { vocals: 0, band: 1 };
+  $('#tc-sound').classList.toggle('hidden', !state?.stems?.enabled);
+  $('#tc-sound-on').classList.toggle('hidden', !info.ready);
+  $('#tc-sound-off').classList.toggle('hidden', info.ready);
+  $('#tc-sound-off').textContent = cur ? `Áudio original (${info.label})` : 'Áudio original';
+  $('#tc-vocals').textContent = K.pct(mix.vocals);
+  $('#tc-band').textContent = K.pct(mix.band);
+  $('#tc-guide').classList.toggle('on', mix.vocals > 0);
+}
+function changeMix(kind, step) {
+  const mix = state?.player.mix || { vocals: 0, band: 1 };
+  if (kind === 'guide') return socket.emit('mix:set', { guide: true });
+  socket.emit('mix:set', { [kind]: Math.round((mix[kind] + step) * 10) / 10 });
+}
+document.querySelectorAll('#tv-controls [data-mix]').forEach((b) => b.addEventListener('click', (e) => {
+  e.stopPropagation();
+  changeMix(b.dataset.mix, Number(b.dataset.step || 0));
+}));
+
 // Barra de controle e cursor aparecem ao mexer o mouse e somem após 3 s.
 let mouseTimer;
 document.addEventListener('mousemove', () => {
@@ -191,6 +271,7 @@ document.addEventListener('mousemove', () => {
 
 function renderCorner() {
   applyLyricsStyle();
+  renderSound();
   const cur = state.player.current;
   $('#corner').classList.toggle('hidden', !cur);
   if (cur) $("#now-singer").textContent = `Agora: 🎤 ${cur.singer}`;
@@ -237,7 +318,7 @@ function renderSheet() {
       <div class="meta">
         <span class="who">${K.esc(i.singer)}</span>
         <span class="title">${K.esc(i.video.title)}</span>
-        <span class="eta" data-eta="${n}"></span>
+        <span class="eta"><span data-eta="${n}"></span>${stemTag(i)}</span>
       </div>
     </li>`).join('');
   const more = queue.length - SHEET_MAX_ITEMS;
@@ -245,6 +326,11 @@ function renderSheet() {
   updateEtas();
   renderHistory();
   updateSheetVisibility();
+}
+
+function stemTag(item) {
+  const info = K.stemInfo(state, item.video.videoId);
+  return info.icon ? ` <span class="stem-tag" title="${K.esc(info.label)}">${info.icon}</span>` : '';
 }
 
 function currentPosition() {
@@ -315,6 +401,7 @@ document.addEventListener('keydown', (e) => {
   else if (k === '-' || k === '_') STYLE_ACTIONS['size-down']();
   else if (k === 's') STYLE_ACTIONS.shadow();
   else if (k === 'p') STYLE_ACTIONS.position();
+  else if (k === 'v' && state?.stems?.enabled) changeMix('guide');
 });
 
 // ---------- Fim do vídeo ----------

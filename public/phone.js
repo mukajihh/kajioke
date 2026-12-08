@@ -175,6 +175,7 @@ function render() {
     $('#style-size').textContent = `${Math.round(st.size * 100)}%`;
     $('#style-shadow').classList.toggle('on', Boolean(st.shadow));
     $('#style-position').textContent = st.position === 'center' ? 'Centro' : 'Embaixo';
+    renderSound(cur);
   }
   const panelLabels = { auto: '🔄 Automático', pinned: '📌 Sempre', hidden: '🚫 Oculto' };
   $('#btn-panel').textContent = panelLabels[player.queuePanel] || panelLabels.auto;
@@ -187,7 +188,7 @@ function render() {
       <img src="${esc(item.video.thumbnail)}" alt="" loading="lazy">
       <div class="meta">
         <span class="title">${esc(item.video.title)}</span>
-        <span class="sub">🎤 ${esc(item.singer)} <span class="tag ${item.lyricsStatus === 'found' ? 'found' : ''}">letra: ${K.lyricsLabel(item)}</span></span>
+        <span class="sub">🎤 ${esc(item.singer)} <span class="tag ${item.lyricsStatus === 'found' ? 'found' : ''}">letra: ${K.lyricsLabel(item)}</span>${stemTag(item)}</span>
       </div>
       <div class="actions">
         <button data-act="up" aria-label="Subir" ${i === 0 ? 'disabled' : ''}>▲</button>
@@ -196,6 +197,31 @@ function render() {
       </div>
     </li>`).join('');
 }
+
+// ---------- Voz e banda (spec 007) ----------
+function stemTag(item) {
+  const info = K.stemInfo(state, item.video.videoId);
+  return info.icon ? `<span class="tag ${info.ready ? 'stem' : ''}" title="${esc(info.label)}">${info.icon}${info.ready ? '' : ` ${esc(info.label)}`}</span>` : '';
+}
+function renderSound(cur) {
+  const enabled = Boolean(state.stems?.enabled);
+  $('#sound-controls').classList.toggle('hidden', !enabled);
+  if (!enabled) return;
+  const info = K.stemInfo(state, cur.video.videoId);
+  const mix = state.player.mix || { vocals: 0, band: 1 };
+  document.querySelectorAll('#sound-controls .sound-only').forEach((el) => el.classList.toggle('hidden', !info.ready));
+  $('#sound-off').classList.toggle('hidden', info.ready);
+  $('#sound-off').textContent = `Áudio original · ${info.label}`;
+  $('#mix-vocals').textContent = K.pct(mix.vocals);
+  $('#mix-band').textContent = K.pct(mix.band);
+  $('#mix-guide').classList.toggle('on', mix.vocals > 0);
+}
+document.querySelectorAll('#sound-controls [data-mix]').forEach((b) => b.addEventListener('click', () => {
+  const mix = state?.player.mix || { vocals: 0, band: 1 };
+  const kind = b.dataset.mix;
+  if (kind === 'guide') return socket.emit('mix:set', { guide: true });
+  socket.emit('mix:set', { [kind]: Math.round((mix[kind] + Number(b.dataset.step)) * 10) / 10 });
+}));
 
 function timeAgo(ts) {
   const min = Math.round((Date.now() - ts) / 60000);
