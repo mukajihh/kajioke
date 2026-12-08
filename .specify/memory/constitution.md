@@ -1,6 +1,6 @@
 # Constituição do Karaokê Central
 
-Versão 1.0.0 · Ratificada em 2026-12-07
+Versão 2.0.0 · Ratificada em 2026-12-07 · Emendada em 2026-12-08 (II e V: recursos opcionais e separação de voz)
 
 Princípios que toda especificação, plano e alteração de código deste projeto deve respeitar.
 Quando um plano violar um princípio, a violação precisa estar justificada na seção
@@ -15,9 +15,14 @@ continuam funcionando.
 
 ## II. Multiplataforma
 
-O computador central pode ser Windows, macOS ou Linux. Só usamos Node.js LTS e
-dependências JavaScript puras (sem binários nativos, sem ffmpeg, sem Python).
-A instalação é `npm install` + `npm start`.
+O computador central pode ser Windows, macOS ou Linux. O **núcleo** (fila, busca,
+player, letras) só usa Node.js LTS e dependências JavaScript puras (sem binários
+nativos, sem ffmpeg, sem Python). A instalação é `npm install` + `npm start`.
+
+**Recursos opcionais** podem usar ferramentas externas (ex.: ffmpeg, Python), desde que:
+(a) o app detecte em tempo de execução se elas existem; (b) sem elas, tudo funcione
+exatamente como antes, sem erro; (c) a instalação delas seja documentada e funcione
+nos três sistemas; (d) fiquem fora do `npm install` padrão.
 
 ## III. Zero atrito para quem canta
 
@@ -32,9 +37,14 @@ durante a festa além de um único clique inicial (exigência de autoplay dos na
 
 ## V. Respeito às plataformas de conteúdo
 
-Os vídeos tocam pelo player oficial incorporado do YouTube (IFrame API). Não baixamos,
-não extraímos áudio e não removemos anúncios. Letras vêm de fontes abertas (LRCLIB)
-e são exibidas, não redistribuídas.
+Os vídeos tocam pelo player oficial incorporado do YouTube (IFrame API) e não
+removemos anúncios. Letras vêm de fontes abertas (LRCLIB) e são exibidas, não
+redistribuídas.
+
+Um recurso opcional pode baixar o áudio de uma música **da fila** apenas para processá-lo
+no próprio computador (ex.: separar voz e banda). O áudio processado fica em cache
+local, só é servido para as telas da própria festa, nunca é redistribuído, e o vídeo
+continua tocando pelo player oficial.
 
 ## VI. Especificação antes de código
 
