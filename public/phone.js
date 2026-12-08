@@ -211,7 +211,9 @@ function renderSound(cur) {
   const mix = state.player.mix || { vocals: 0, band: 1 };
   document.querySelectorAll('#sound-controls .sound-only').forEach((el) => el.classList.toggle('hidden', !info.ready));
   $('#sound-off').classList.toggle('hidden', info.ready);
-  $('#sound-off').textContent = `Áudio original · ${info.label}`;
+  const waiting = K.waitingStems(state, cur);
+  $('#sound-off').textContent = waiting ? `A TV espera: ${info.label}` : `Áudio original · ${info.label}`;
+  $('#btn-skip-wait').classList.toggle('hidden', !waiting);
   $('#mix-vocals').textContent = K.pct(mix.vocals);
   $('#mix-band').textContent = K.pct(mix.band);
   $('#mix-guide').classList.toggle('on', mix.vocals > 0);
@@ -222,6 +224,11 @@ document.querySelectorAll('#sound-controls [data-mix]').forEach((b) => b.addEven
   if (kind === 'guide') return socket.emit('mix:set', { guide: true });
   socket.emit('mix:set', { [kind]: Math.round((mix[kind] + Number(b.dataset.step)) * 10) / 10 });
 }));
+
+$('#btn-skip-wait').addEventListener('click', () => {
+  const cur = state?.player.current;
+  if (cur) socket.emit('stems:skipWait', { itemId: cur.id }, (res) => { if (!res?.ok) toast(res?.error || 'Não deu', 'error'); });
+});
 
 function timeAgo(ts) {
   const min = Math.round((Date.now() - ts) / 60000);

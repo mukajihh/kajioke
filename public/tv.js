@@ -127,15 +127,25 @@ function startTransition(item) {
   loadedId = null;
   $('#next-title').textContent = item.video.title;
   $('#next-singer').textContent = item.singer;
+  $('#next-stems').classList.add('hidden');
+  $('#next-count').classList.remove('hidden');
+  const waitFrom = Date.now();
   show('next');
   updateSheetVisibility();
   let left = Math.round(NEXT_SCREEN_MS / 1000);
   $('#next-count').textContent = left;
   countdownTimer = setInterval(() => { left -= 1; $('#next-count').textContent = Math.max(left, 0); }, 1000);
-  transitionTimer = setTimeout(() => {
+  transitionTimer = setTimeout(function tryStart() {
     clearTimers();
     const now = state.player.current;
     if (!now) return sync();
+    // Voz e banda ainda separando: espera aqui, com o andamento (spec 007, RF-010).
+    if (now.id === item.id && K.waitingStems(state, now) && Date.now() - waitFrom < STEMS_MAX_WAIT_MS) {
+      showStemsWait(now);
+      transitionTimer = setTimeout(tryStart, 500);
+      return;
+    }
+    $('#next-stems').classList.add('hidden');
     loadedId = now.id;
     lastLine = null;
     player.loadVideoById({ videoId: now.video.videoId, startSeconds: 0 });
@@ -145,6 +155,23 @@ function startTransition(item) {
     bumpSheet(AUTO_ON_START_MS);
   }, NEXT_SCREEN_MS);
 }
+
+const STEMS_MAX_WAIT_MS = 4 * 60 * 1000; // depois disso toca com o áudio original
+function showStemsWait(item) {
+  const st = state.stems.items?.[item.video.videoId];
+  const info = K.stemInfo(state, item.video.videoId);
+  $('#next-count').classList.add('hidden');
+  $('#next-stems').classList.remove('hidden');
+  $('#next-stems-text').textContent = `${info.icon} Preparando voz e banda: ${info.label}`;
+  // download ≈ 15% do tempo, separação ≈ 85%
+  const p = st?.status === 'separating' ? 15 + 0.85 * (st.progress || 0) : st?.status === 'downloading' ? 0.15 * (st.progress || 0) : 0;
+  $('#next-stems-bar').style.width = `${Math.round(p)}%`;
+}
+$('#btn-skip-wait').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const cur = state?.player.current;
+  if (cur) socket.emit('stems:skipWait', { itemId: cur.id });
+});
 
 function clearTimers() {
   clearTimeout(transitionTimer); transitionTimer = null;

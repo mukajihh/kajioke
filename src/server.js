@@ -26,8 +26,11 @@ const store = new Store({ file: DATA_FILE, onChange: () => broadcast() });
 // Separação de voz e banda (spec 007): opcional, desligada se faltar alguma ferramenta.
 const stems = new StemsService({ root: ROOT, dir: path.join(path.dirname(DATA_FILE), 'stems'), onChange: () => broadcast() });
 
+// Itens que vão tocar sem esperar a separação ("Tocar já"). Só em memória.
+const skipStemsWait = new Set();
+
 function fullState() {
-  return { ...store.state, stems: stems.publicState() };
+  return { ...store.state, stems: { ...stems.publicState(), skipWait: [...skipStemsWait] } };
 }
 
 // ---------- TVs: a primeira conectada é a principal (controla o avanço) ----------
@@ -168,6 +171,13 @@ io.on('connection', (socket) => {
   socket.on('lyrics:offset', safe(({ delta } = {}) => store.shiftLyrics(delta)));
   socket.on('lyrics:style', safe((change = {}) => ({ style: store.updateLyricsStyle(change) })));
   socket.on('mix:set', safe((change = {}) => ({ mix: store.setMix(change) })));
+  socket.on('stems:skipWait', safe(({ itemId } = {}) => {
+    if (!store.findItem(itemId)) throw new Error('Essa música não está mais na fila');
+    skipStemsWait.add(itemId);
+    // Só interessam os itens ainda na fila.
+    for (const id of skipStemsWait) if (!store.findItem(id)) skipStemsWait.delete(id);
+    broadcast();
+  }));
   socket.on('queuePanel:cycle', safe(() => ({ mode: store.cyclePanel() })));
   socket.on('lyrics:toggle', safe(() => store.toggleLyrics()));
   socket.on('lyrics:set', (payload = {}, ack) => {
