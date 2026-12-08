@@ -131,6 +131,11 @@ io.on('connection', (socket) => {
     fetchLyricsFor(item);
     return { item };
   }));
+  socket.on('queue:readd', safe(({ historyId, singer } = {}) => {
+    const item = store.readd(historyId, singer);
+    if (item.lyricsStatus === 'pending') fetchLyricsFor(item);
+    return { item };
+  }));
   socket.on('queue:remove', safe(({ id } = {}) => store.remove(id)));
   socket.on('queue:move', safe(({ id, to } = {}) => store.move(id, to)));
 

@@ -101,6 +101,24 @@ export class Store {
     return item;
   }
 
+  /** Volta uma música do histórico para o fim da fila (spec 006). */
+  readd(historyId, singer) {
+    const old = this.state.history.find((h) => h.id === historyId);
+    if (!old) throw new Error('Essa música não está mais no histórico');
+    const item = {
+      id: randomUUID(),
+      video: { ...old.video },
+      singer: cleanSinger(singer || old.singer),
+      addedAt: Date.now(),
+      lyricsStatus: old.lyrics ? old.lyricsStatus : 'pending',
+      lyrics: old.lyrics || null,
+    };
+    this.state.queue.push(item);
+    this.advanceIfIdle(false);
+    this._changed();
+    return item;
+  }
+
   remove(id) {
     const before = this.state.queue.length;
     this.state.queue = this.state.queue.filter((i) => i.id !== id);

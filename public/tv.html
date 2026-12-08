@@ -10,6 +10,8 @@
   <div id="player-wrap"><div id="player"></div></div>
   <!-- Camada sobre o iframe: o mouse nunca chega ao YouTube, então ele não mostra título/botões (spec 005) -->
   <div id="player-shield"></div>
+  <!-- Cobre o vídeo no fim para não aparecer a tela de sugestões do YouTube (spec 005) -->
+  <div id="end-cover" class="end-cover"></div>
   <div id="lyrics-dim" class="lyrics-dim"></div>
 
   <section id="idle" class="screen">
@@ -31,9 +33,7 @@
   </section>
 
   <div id="lyrics" class="lyrics hidden" aria-live="off">
-    <div id="ly-prev" class="ly prev"></div>
-    <div id="ly-cur" class="ly cur"></div>
-    <div id="ly-next" class="ly next"></div>
+    <div id="ly-track" class="ly-track"></div>
   </div>
   <div id="lyrics-plain" class="lyrics-plain hidden"></div>
 

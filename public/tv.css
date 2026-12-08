@@ -13,14 +13,21 @@ html,body { margin:0; height:100%; background:#000; color:#fff; font-family:syst
 #next-screen h2 { font-size:6vh; margin:2vh 6vw; }
 .singer-big { font-size:7vh !important; color:var(--hi) !important; font-weight:800; }
 .count { font-size:12vh !important; font-weight:800; color:#fff !important; }
-.lyrics { position:fixed; left:0; right:0; transition:right .45s ease, bottom .4s ease, transform .4s ease; bottom:0; padding:3vh 4vw 5vh; text-align:center; z-index:3; pointer-events:none; display:flex; flex-direction:column; align-items:center; }
-.ly { font-weight:800; line-height:1.2; text-shadow:0 .3vh .8vh #000, 0 0 .3vh #000; transition:opacity .2s; min-height:1.2em; }
-.ly.prev { font-size:calc(2.5vh * var(--ly-scale, 1)); opacity:.4; } /* ~70% do tamanho anterior (3,6vh) */
-.ly.cur { font-size:calc(6.5vh * var(--ly-scale, 1)); color:var(--hi); }
-.ly.next { font-size:calc(4.4vh * var(--ly-scale, 1)); opacity:.85; }
+/* Letra em "trilho" (spec 005 RF-006): todas as linhas ficam no DOM e deslizam; nada é trocado no meio da animação */
+.lyrics { --ly-fs:calc(6.5vh * var(--ly-scale, 1)); position:fixed; left:0; right:0; bottom:5vh; height:calc(var(--ly-fs) * 3.6); z-index:3; pointer-events:none;
+  transition:right .45s ease, bottom .4s ease, transform .4s ease; }
+.ly-track { position:absolute; inset:0 4vw; }
+.ly-line { position:absolute; left:0; right:0; top:50%; display:flex; justify-content:center; text-align:center; font-size:var(--ly-fs); font-weight:800; line-height:1.2; white-space:nowrap;
+  text-shadow:0 .3vh .8vh #000, 0 0 .3vh #000; will-change:transform, opacity;
+  transform:translateY(calc(-50% + var(--y, 0em))) scale(calc(var(--s, 1) * var(--fit, 1))); opacity:var(--o, 0);
+  transition:transform .45s cubic-bezier(.25,.8,.25,1), opacity .45s ease, color .3s ease; }
+.ly-line > span { display:inline-block; padding:0 .3em; border-radius:.06em; }
+.ly-line.cur { color:var(--hi); }
+body.ly-shadow .ly-line > span { background:rgba(0,0,0,.82); padding:.05em .35em; }
+@media (prefers-reduced-motion: reduce) { .ly-line { transition:none; } }
 .lyrics-plain { position:fixed; right:2vw; top:12vh; bottom:4vh; width:34vw; overflow:hidden; font-size:3.2vh; line-height:1.4; white-space:pre-line; z-index:3; padding:2vh 2vw; background:rgba(0,0,0,.65); border-radius:2vh; }
 .corner { position:fixed; top:2vh; right:2vw; z-index:4; display:flex; flex-direction:column; gap:1vh; align-items:flex-end; pointer-events:none; }
-.corner-now { background:linear-gradient(135deg,var(--accent2),var(--accent)); padding:.8vh 1.6vh; border-radius:1.2vh; font-size:2.6vh; font-weight:700; }
+.corner-now { background:rgba(14,7,26,.6); border-left:.4vh solid var(--accent); padding:.4vh 1.1vh; border-radius:.8vh; font-size:1.7vh; font-weight:600; color:#d8ccf0; }
 .corner-qr { display:flex; align-items:center; gap:1vh; background:rgba(0,0,0,.55); padding:.6vh; border-radius:1.2vh; font-size:1.8vh; }
 .corner-qr img { width:9vh; height:9vh; background:#fff; border-radius:.6vh; padding:.3vh; }
 .start { position:fixed; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(18,9,31,.96); cursor:default; }
@@ -78,7 +85,7 @@ body.sheet-open .screen { right:var(--sheet-w); }
 body.sheet-history .hist-only { display:flex !important; }
 body.sheet-history .sheet > :not(.hist-only) { display:none !important; }
 #hist-list { flex-direction:column; }
-#hist-list li { grid-template-columns:10vh 1fr; opacity:.92; }
+#hist-list li { grid-template-columns:10vh 1fr auto; opacity:.92; }
 #hist-list .who { font-size:2.4vh; }
 /* Botão de tela cheia na tela de espera (spec 002, RF-009) */
 .fs-btn { position:absolute; top:2.5vh; left:2vw; width:7vh; height:7vh; padding:1.4vh; border:0; border-radius:1.6vh; background:rgba(255,255,255,.1); color:#fff; cursor:pointer; transition:background .2s, opacity .3s; }
@@ -89,13 +96,13 @@ body.sheet-history .sheet > :not(.hist-only) { display:none !important; }
 
 /* ---------- Spec 005: vídeo limpo, aparência da letra e controles ---------- */
 #player-shield { position:fixed; inset:0; z-index:1; background:transparent; }
+.end-cover { position:fixed; inset:0; z-index:1; pointer-events:none; background:radial-gradient(circle at 30% 20%,#3a1670,#12091f 70%); opacity:0; transition:opacity 1.2s ease; }
+body.video-ending .end-cover { opacity:1; }
 .lyrics-dim { position:fixed; inset:0; z-index:2; pointer-events:none; opacity:0; transition:opacity .4s ease, background .4s ease;
   background:linear-gradient(to top, rgba(0,0,0,.82) 0%, rgba(0,0,0,.45) 22%, rgba(0,0,0,0) 50%); }
 body.ly-center .lyrics-dim { background:linear-gradient(to bottom, rgba(0,0,0,.1) 0%, rgba(0,0,0,.5) 28%, rgba(0,0,0,.82) 50%, rgba(0,0,0,.5) 72%, rgba(0,0,0,.1) 100%); }
 body.ly-visible .lyrics-dim { opacity:1; }
-body.ly-center .lyrics { bottom:50%; transform:translateY(50%); padding-bottom:3vh; }
-.ly { padding:0 1.6vh; border-radius:.35vh; }
-body.ly-shadow .lyrics .ly:not(:empty) { background:rgba(0,0,0,.82); padding:.1em .35em; margin:.9vh 0; line-height:1.15; }
+body.ly-center .lyrics { bottom:50%; transform:translateY(50%); }
 .tv-controls { position:fixed; left:50%; top:2.5vh; transform:translate(-50%, -180%); z-index:15; display:flex; align-items:center; gap:1vh;
   padding:1vh 1.4vh; background:rgba(14,7,26,.9); border:.2vh solid rgba(255,255,255,.12); border-radius:1.8vh; transition:transform .3s ease; cursor:default; }
 body.mouse-active .tv-controls { transform:translate(-50%, 0); }
@@ -105,11 +112,6 @@ body.mouse-active, body.mouse-active * { cursor:default; }
 .tv-controls button.on { background:var(--accent); }
 .tc-label { font-size:1.8vh; text-transform:uppercase; letter-spacing:.15em; color:#d8ccf0; margin-right:.4vh; }
 .tc-value { font-size:2vh; min-width:6ch; text-align:center; color:#d8ccf0; }
-/* Transição entre frases (spec 005, RF-006): a linha nova sobe e aparece, a anterior encolhe */
-@keyframes ly-cur-in { from { opacity:0; transform:translateY(55%) scale(.92); } to { opacity:1; transform:none; } }
-@keyframes ly-prev-in { from { opacity:.9; transform:translateY(40%) scale(1.25); } to { opacity:.4; transform:none; } }
-@keyframes ly-next-in { from { opacity:0; transform:translateY(60%); } to { opacity:.85; transform:none; } }
-.lyrics.roll .ly.cur { animation:ly-cur-in .38s cubic-bezier(.2,.8,.2,1); }
-.lyrics.roll .ly.prev { animation:ly-prev-in .38s cubic-bezier(.2,.8,.2,1); }
-.lyrics.roll .ly.next { animation:ly-next-in .38s cubic-bezier(.2,.8,.2,1) .05s backwards; }
-@media (prefers-reduced-motion: reduce) { .lyrics.roll .ly { animation:none !important; } }
+/* Readicionar do histórico (spec 006): o botão só aparece com o mouse ativo */
+#hist-list .again { visibility:hidden; font-size:2.6vh; width:5vh; height:5vh; border:0; border-radius:1vh; background:var(--accent); color:#fff; cursor:pointer; }
+body.mouse-active #hist-list .again { visibility:visible; }

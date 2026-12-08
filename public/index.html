@@ -66,6 +66,10 @@
       </div>
       <p id="queue-empty" class="msg">A fila está vazia. Bora cantar!</p>
       <ol id="queue" class="list"></ol>
+      <section id="history-section" class="history hidden">
+        <h2>Já tocaram</h2>
+        <ul id="history" class="list"></ul>
+      </section>
     </section>
   </main>
 
@@ -80,6 +84,18 @@
     </form>
     <ul id="lyrics-results" class="list"></ul>
     <button id="btn-lyrics-none" class="ghost">Sem letra para esta música</button>
+  </dialog>
+
+  <dialog id="ask" class="ask" aria-labelledby="ask-title">
+    <form method="dialog" id="ask-form">
+      <h2 id="ask-title"></h2>
+      <p id="ask-text"></p>
+      <input id="ask-input" maxlength="30" autocomplete="nickname" class="hidden">
+      <div class="ask-actions">
+        <button type="button" id="ask-cancel" class="ghost-btn">Cancelar</button>
+        <button type="submit" id="ask-ok" class="primary">OK</button>
+      </div>
+    </form>
   </dialog>
 
   <div id="toast" class="toast" role="status"></div>

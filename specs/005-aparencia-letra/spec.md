@@ -34,10 +34,14 @@ Controles disponíveis na TV (barra que aparece ao mexer o mouse e atalhos de te
 
 ### Ajustes após o primeiro uso (2026-12-07)
 - **RF-005**: A barra de controle da TV DEVE surgir do topo da tela, para nunca cobrir a letra.
-- **RF-006**: A troca de frase DEVE ter uma animação curta (≈0,4 s): a nova linha sobe e aparece, a anterior encolhe; respeita `prefers-reduced-motion`.
+- **RF-006**: A troca de frase DEVE ser uma rolagem contínua (≈0,45 s): as linhas ficam num trilho e deslizam para cima, mudando tamanho e opacidade, sem trocar o texto no meio da animação (não pisca); respeita `prefers-reduced-motion`. *(revisado 2026-12-07)*
 - **RF-007**: A linha que já passou DEVE ter cerca de 70% do tamanho que tinha (3,6vh → 2,5vh) e ficar mais clara.
 - **RF-008**: A sombra atrás da letra DEVE ter cantos pouco arredondados e ser mais opaca (≈82%), com pouco espaço interno e uma margem entre as caixas de cada linha.
 - **RF-009**: Com a letra no centro, o escurecimento do vídeo DEVE ser mais forte (≈82% no meio).
+
+- **RF-010** *(2026-12-07)*: O player DEVE desligar as legendas do YouTube (`cc_load_policy: 0` e descarregar o módulo de legendas a cada vídeo), já que a letra do karaokê aparece por cima.
+- **RF-011** *(2026-12-07)*: Nos últimos 20 s do vídeo (ou no último quarto, se o vídeo for curto) e ao terminar, a TV DEVE cobrir o vídeo com o fundo dela, para não exibir as telas finais e os cards de sugestão do YouTube (a API não permite desligá-los). O áudio e a letra continuam.
+- **RF-012** *(2026-12-07)*: O selo "Agora: 🎤 cantor" no canto DEVE ser discreto (fundo escuro translúcido, fonte ≈1,7vh), menor que o cartão "A seguir" e a fila.
 
 ## Fora de escopo
 - Escolha de cores/fontes da letra.
