@@ -27,7 +27,7 @@ export function parseVideoTitle(title, channel = '') {
   if (parts.length >= 2) {
     artist = parts[0];
     track = parts.slice(1).join(' ');
-  } else if (channel && !/karaok|sing|cante|playback/i.test(channel)) {
+  } else if (channel && !/karaok|kara ?fun|sing|cante|playback/i.test(channel)) {
     artist = channel.replace(/\s*-\s*topic$/i, '').replace(/VEVO$/i, '').trim();
   }
   track = track.replace(/[-–—:]+\s*$/, '').trim();
@@ -68,8 +68,13 @@ export function scoreCandidate(c, { artist, track, duration }) {
   if (na && ca === na) s += 20; else if (na && (ca.includes(na) || na.includes(ca))) s += 10;
   if (duration && c.duration) {
     const diff = Math.abs(c.duration - duration);
-    // vídeos de karaokê costumam ter intro/outro diferentes; tolerância maior
-    s += diff <= 3 ? 15 : diff <= 10 ? 8 : diff <= 25 ? 2 : -10;
+    // vídeos de karaokê costumam ter intro/outro diferentes; tolerância maior.
+    // Acima de 30 s quase sempre é outra gravação (cover, versão editada etc.):
+    // a penalidade forte garante que nunca vença um candidato de duração próxima.
+    let d = diff <= 3 ? 15 : diff <= 10 ? 8 : diff <= 25 ? 2 : diff <= 30 ? -10 : -60;
+    // sem artista no título, a duração é a melhor pista de qual gravação é
+    if (!na && d > 0) d *= 2;
+    s += d;
   }
   return s;
 }
@@ -100,7 +105,7 @@ export async function findLyrics({ title, channel, duration, query }, fetchImpl 
     const list = await getJson(url, fetchImpl);
     for (const c of list || []) seen.set(c.id, c);
     const best = pickBest([...seen.values()], info);
-    if (best && best.syncedLyrics && scoreCandidate(best, info) >= 80) break;
+    if (best && best.syncedLyrics && matchScore(best, info) >= 80) break;
   }
   const best = pickBest([...seen.values()], info);
   if (!best || (!best.syncedLyrics && !best.plainLyrics)) return null;
@@ -121,10 +126,31 @@ export async function getLyricsById(id, fetchImpl = fetch) {
   return c ? toLyrics(c) : null;
 }
 
-function pickBest(list, info) {
+/** O nome da música do candidato precisa bater com o procurado (descarta outras músicas). */
+function titleMatches(c, track) {
+  const nt = normalize(track); const ct = normalize(c.trackName);
+  if (!nt) return true;
+  return Boolean(ct) && (ct.includes(nt) || nt.includes(ct));
+}
+
+/**
+ * Pontuação final de um candidato: só vale se o nome da música bater. Muitos vídeos
+ * usam "Música - Artista", então também testamos artista e música trocados.
+ */
+function matchScore(c, info) {
+  const options = [info];
+  if (info.artist && info.track) options.push({ ...info, artist: info.track, track: info.artist });
+  let best = -Infinity;
+  for (const o of options) {
+    if (titleMatches(c, o.track)) best = Math.max(best, scoreCandidate(c, o));
+  }
+  return best;
+}
+
+export function pickBest(list, info) {
   let best = null; let bestScore = -Infinity;
   for (const c of list) {
-    const s = scoreCandidate(c, info);
+    const s = matchScore(c, info);
     if (s > bestScore) { best = c; bestScore = s; }
   }
   return bestScore > 20 ? best : null;

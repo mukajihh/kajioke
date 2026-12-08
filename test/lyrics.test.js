@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseLrc, parseVideoTitle, scoreCandidate, findLyrics } from '../src/lyrics.js';
+import { parseLrc, parseVideoTitle, scoreCandidate, findLyrics, pickBest } from '../src/lyrics.js';
 
 test('parseLrc lê tempos, múltiplas tags e ignora metadados', () => {
   const lrc = '[ar:Artista]\n[00:12.34]Primeira linha\n[00:05.00][01:00.50]Refrão\n[00:20]\n';
@@ -57,4 +57,33 @@ test('findLyrics consulta o LRCLIB e devolve a melhor letra', async () => {
 test('findLyrics devolve null quando nada combina', async () => {
   const fakeFetch = async () => ({ ok: true, status: 200, json: async () => [] });
   assert.equal(await findLyrics({ title: 'xyz', duration: 10 }, fakeFetch), null);
+});
+
+test('Bohemian Rhapsody: descarta gravação com duração muito diferente do vídeo', async () => {
+  const candidates = [
+    { id: 1, trackName: 'Bohemian Rhapsody', artistName: 'Ke personajes', duration: 149, syncedLyrics: '[00:01.00]a' },
+    { id: 2, trackName: 'Bohemian Rhapsody', artistName: 'Queen', duration: 355, syncedLyrics: '[00:01.00]b' },
+  ];
+  const fakeFetch = async () => ({ ok: true, status: 200, json: async () => candidates });
+  for (const [title, channel] of [['Bohemian Rhapsody Karaoke', 'Sing King'], ['Bohemian Rhapsody | Karaoke Version | KaraFun', 'KaraFun']]) {
+    assert.equal(parseVideoTitle(title, channel).artist, '', `${channel} não é artista`);
+    const l = await findLyrics({ title, channel, duration: 360 }, fakeFetch);
+    assert.equal(l.artist, 'Queen');
+  }
+  const info = { artist: '', track: 'Bohemian Rhapsody', duration: 360 };
+  assert.ok(scoreCandidate(candidates[1], info) - scoreCandidate(candidates[0], info) >= 60);
+});
+
+test('pickBest aceita título no formato "Música - Artista"', () => {
+  const info = parseVideoTitle('Evidências - Chitãozinho e Xororó (Karaokê Version)', 'Singer! Karaokê');
+  const c = { id: 7, trackName: 'Evidências', artistName: 'Chitãozinho e Xororó', duration: 296, syncedLyrics: '[00:01]x' };
+  assert.equal(pickBest([c], { ...info, duration: 298 }).id, 7);
+});
+
+test('pickBest descarta candidatos de outra música', () => {
+  const info = { artist: 'Tim Maia', track: 'Azul da Cor do Mar', duration: 200 };
+  const other = { id: 1, trackName: 'Gostava Tanto de Você', artistName: 'Tim Maia', duration: 200, syncedLyrics: '[00:01]x' };
+  assert.equal(pickBest([other], info), null);
+  const right = { ...other, id: 2, trackName: 'Azul da Cor do Mar' };
+  assert.equal(pickBest([other, right], info).id, 2);
 });
