@@ -32,5 +32,12 @@ Controles disponíveis na TV (barra que aparece ao mexer o mouse e atalhos de te
 - **RF-003**: Evento `lyrics:style` com `{ size?: delta, shadow?: 'toggle', position?: 'bottom'|'center'|'toggle' }`, validado no servidor.
 - **RF-004**: A barra de controle da TV DEVE aparecer ao mexer o mouse e sumir após 3 s parado, junto com o cursor.
 
+### Ajustes após o primeiro uso (2026-12-07)
+- **RF-005**: A barra de controle da TV DEVE surgir do topo da tela, para nunca cobrir a letra.
+- **RF-006**: A troca de frase DEVE ter uma animação curta (≈0,4 s): a nova linha sobe e aparece, a anterior encolhe; respeita `prefers-reduced-motion`.
+- **RF-007**: A linha que já passou DEVE ter cerca de 70% do tamanho que tinha (3,6vh → 2,5vh) e ficar mais clara.
+- **RF-008**: A sombra atrás da letra DEVE ter cantos pouco arredondados e ser mais opaca (≈82%), com pouco espaço interno e uma margem entre as caixas de cada linha.
+- **RF-009**: Com a letra no centro, o escurecimento do vídeo DEVE ser mais forte (≈82% no meio).
+
 ## Fora de escopo
 - Escolha de cores/fontes da letra.

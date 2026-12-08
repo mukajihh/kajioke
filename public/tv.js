@@ -331,6 +331,10 @@ function lyricsFrame() {
     $('#ly-prev').textContent = text(i - 1);
     $('#ly-cur').textContent = i < 0 ? '' : text(i);
     $('#ly-next').textContent = text(i + 1);
+    // Reinicia a animação de transição entre frases.
+    box.classList.remove('roll');
+    void box.offsetWidth;
+    box.classList.add('roll');
   } else if (cur.lyrics.plain) {
     box.classList.add('hidden');
     plain.classList.remove('hidden');
