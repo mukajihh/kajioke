@@ -1,0 +1,187 @@
+#!/usr/bin/env node
+// Karaokê Central: servidor local (HTTP + Socket.IO).
+import express from 'express';
+import { createServer } from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Server } from 'socket.io';
+import { Store } from './state.js';
+import { searchVideos, resolveVideo } from './youtube.js';
+import { findLyrics, searchLyrics, getLyricsById } from './lyrics.js';
+import { urlsFor, qrDataUrl, qrTerminal } from './network.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PORT = Number(process.env.PORT) || 3000;
+const DATA_FILE = process.env.KARAOKE_DATA || path.join(ROOT, 'data', 'state.json');
+
+const app = express();
+const http = createServer(app);
+const io = new Server(http, { serveClient: true });
+
+const store = new Store({ file: DATA_FILE, onChange: () => broadcast() });
+
+// ---------- TVs: a primeira conectada é a principal (controla o avanço) ----------
+const tvs = []; // socket ids em ordem de chegada
+const isPrimaryTv = (socket) => tvs[0] === socket.id;
+
+function broadcast() {
+  const s = store.state;
+  io.to('phones').emit('state', s);
+  for (const id of tvs) io.to(id).emit('state', { ...s, tvPrimary: tvs[0] === id });
+}
+
+function tvCommand(action) {
+  // atenção: io.to([]) enviaria para todo mundo
+  if (tvs.length) io.to(tvs).emit('player:command', { action });
+}
+
+function toast(message, kind = 'info') {
+  io.emit('toast', { message, kind });
+}
+
+// ---------- Letras ----------
+const lyricsInFlight = new Set();
+async function fetchLyricsFor(item) {
+  if (!item || lyricsInFlight.has(item.id)) return;
+  lyricsInFlight.add(item.id);
+  try {
+    const lyrics = await findLyrics({ title: item.video.title, channel: item.video.channel, duration: item.video.duration });
+    store.setLyrics(item.id, lyrics);
+  } catch (err) {
+    console.warn(`Letra: falha ao buscar "${item.video.title}": ${err.message}`);
+    store.setLyrics(item.id, null, 'error');
+  } finally {
+    lyricsInFlight.delete(item.id);
+  }
+}
+
+// ---------- HTTP ----------
+app.disable('x-powered-by');
+app.use(express.static(path.join(ROOT, 'public'), { extensions: ['html'] }));
+app.get('/tv', (_req, res) => res.sendFile(path.join(ROOT, 'public', 'tv.html')));
+
+app.get('/api/info', async (_req, res) => {
+  const urls = urlsFor(PORT);
+  res.json({ urls, qr: await qrDataUrl(urls[0]) });
+});
+
+app.get('/api/state', (_req, res) => res.json(store.state));
+
+app.get('/api/search', async (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 200);
+  if (!q) return res.status(400).json({ error: 'Digite o nome de uma música' });
+  try {
+    const results = await searchVideos(q, { karaoke: req.query.karaoke !== '0' });
+    res.json({ results });
+  } catch (err) {
+    console.warn(`Busca falhou: ${err.message}`);
+    res.status(502).json({ error: 'Não consegui buscar no YouTube agora. Tente de novo ou cole o link do vídeo.' });
+  }
+});
+
+app.get('/api/video', async (req, res) => {
+  const video = await resolveVideo(String(req.query.url || ''));
+  if (!video) return res.status(400).json({ error: 'Link do YouTube inválido' });
+  res.json({ video });
+});
+
+app.get('/api/lyrics/search', async (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 200);
+  if (!q) return res.status(400).json({ error: 'Digite artista e música' });
+  try {
+    res.json({ results: await searchLyrics(q) });
+  } catch (err) {
+    res.status(502).json({ error: 'Não consegui buscar letras agora.' });
+  }
+});
+
+// ---------- Socket.IO ----------
+io.on('connection', (socket) => {
+  socket.on('hello', ({ role } = {}) => {
+    if (role === 'tv') {
+      if (!tvs.includes(socket.id)) tvs.push(socket.id);
+      broadcast();
+    } else {
+      socket.join('phones');
+      socket.emit('state', store.state);
+    }
+  });
+
+  socket.on('disconnect', () => {
+    const i = tvs.indexOf(socket.id);
+    if (i >= 0) { tvs.splice(i, 1); broadcast(); }
+  });
+
+  const safe = (fn) => (...args) => {
+    const ack = typeof args.at(-1) === 'function' ? args.pop() : null;
+    try {
+      const out = fn(...args);
+      ack?.({ ok: true, ...(out || {}) });
+    } catch (err) {
+      ack?.({ ok: false, error: err.message });
+    }
+  };
+
+  socket.on('queue:add', safe(({ video, singer } = {}) => {
+    const item = store.add(video, singer);
+    fetchLyricsFor(item);
+    return { item };
+  }));
+  socket.on('queue:remove', safe(({ id } = {}) => store.remove(id)));
+  socket.on('queue:move', safe(({ id, to } = {}) => store.move(id, to)));
+
+  socket.on('player:play', safe(() => { store.setStatus('playing'); tvCommand('play'); }));
+  socket.on('player:pause', safe(() => { store.setStatus('paused'); tvCommand('pause'); }));
+  socket.on('player:restart', safe(() => tvCommand('restart')));
+  socket.on('player:skip', safe(() => { store.next(); }));
+
+  socket.on('lyrics:offset', safe(({ delta } = {}) => store.shiftLyrics(delta)));
+  socket.on('lyrics:toggle', safe(() => store.toggleLyrics()));
+  socket.on('lyrics:set', (payload = {}, ack) => {
+    const { itemId, lyricsId } = payload;
+    const done = (r) => typeof ack === 'function' && ack(r);
+    if (lyricsId == null) { store.setLyrics(itemId, null, 'none'); return done({ ok: true }); }
+    getLyricsById(lyricsId)
+      .then((lyrics) => done({ ok: store.setLyrics(itemId, lyrics) }))
+      .catch((err) => done({ ok: false, error: err.message }));
+  });
+
+  // Somente a TV principal informa o andamento do vídeo.
+  socket.on('tv:ended', ({ itemId } = {}) => { if (isPrimaryTv(socket)) store.finish(itemId); });
+  socket.on('tv:error', ({ itemId, code } = {}) => {
+    if (!isPrimaryTv(socket)) return;
+    const title = store.state.player.current?.video.title;
+    if (store.finish(itemId)) {
+      const why = code === 101 || code === 150 ? 'o dono não permite tocar fora do YouTube' : `erro ${code}`;
+      toast(`Pulei "${title}": ${why}. Escolha outra versão.`, 'error');
+    }
+  });
+  socket.on('tv:progress', ({ itemId, position, status } = {}) => {
+    if (!isPrimaryTv(socket)) return;
+    store.progress(itemId, Number(position));
+    if (status === 'playing' || status === 'paused') store.setStatus(status);
+  });
+});
+
+// ---------- Início ----------
+for (const item of [store.state.player.current, ...store.state.queue]) {
+  if (item && (item.lyricsStatus === 'retry' || item.lyricsStatus === 'error')) fetchLyricsFor(item);
+}
+store.advanceIfIdle();
+
+http.listen(PORT, '0.0.0.0', async () => {
+  const urls = urlsFor(PORT);
+  console.log('\n🎤  Karaokê Central rodando!\n');
+  console.log(`   TV (neste computador): http://localhost:${PORT}/tv`);
+  console.log(`   Celulares:             ${urls[0]}`);
+  for (const u of urls.slice(1)) console.log(`                          ${u}`);
+  console.log('');
+  try { console.log(await qrTerminal(urls[0])); } catch { /* terminal sem suporte */ }
+});
+
+function shutdown() {
+  try { store.saveNow(); } catch { /* ignora */ }
+  process.exit(0);
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

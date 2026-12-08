@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12091f">
+  <title>Karaokê Central</title>
+  <link rel="stylesheet" href="/phone.css">
+</head>
+<body>
+  <header class="top">
+    <h1>🎤 Karaokê</h1>
+    <label class="singer">Seu nome <input id="singer" maxlength="30" placeholder="Como te chamam?" autocomplete="nickname"></label>
+  </header>
+
+  <section id="now" class="now hidden" aria-live="polite">
+    <img id="now-thumb" alt="">
+    <div class="now-info">
+      <small>Tocando agora</small>
+      <strong id="now-title"></strong>
+      <span id="now-singer"></span>
+    </div>
+    <div class="controls">
+      <button id="btn-restart" title="Recomeçar" aria-label="Recomeçar">⏮</button>
+      <button id="btn-play" title="Pausar/continuar" aria-label="Pausar ou continuar">⏸</button>
+      <button id="btn-skip" title="Pular" aria-label="Pular">⏭</button>
+    </div>
+    <div class="lyrics-controls">
+      <span>Letra <b id="lyrics-status"></b></span>
+      <button data-offset="-0.5" aria-label="Letra mais cedo">−0,5s</button>
+      <span id="offset">0,0s</span>
+      <button data-offset="0.5" aria-label="Letra mais tarde">+0,5s</button>
+      <button id="btn-lyrics-toggle"></button>
+      <button id="btn-lyrics-change">Trocar</button>
+    </div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="search" class="active">Buscar</button>
+    <button role="tab" data-tab="queue">Fila <span id="queue-count" class="badge">0</span></button>
+  </nav>
+
+  <main>
+    <section id="tab-search" class="tab">
+      <form id="search-form" class="search">
+        <input id="q" type="search" placeholder="Música, artista ou link do YouTube" enterkeyhint="search" autocomplete="off">
+        <button type="submit">Buscar</button>
+      </form>
+      <label class="check"><input type="checkbox" id="karaoke" checked> Só versões karaokê</label>
+      <p id="search-msg" class="msg"></p>
+      <ul id="results" class="list"></ul>
+    </section>
+
+    <section id="tab-queue" class="tab hidden">
+      <p id="queue-empty" class="msg">A fila está vazia. Bora cantar!</p>
+      <ol id="queue" class="list"></ol>
+    </section>
+  </main>
+
+  <dialog id="lyrics-dialog">
+    <form method="dialog" class="dialog-head">
+      <strong>Escolher letra</strong>
+      <button aria-label="Fechar">✕</button>
+    </form>
+    <form id="lyrics-form" class="search">
+      <input id="lq" type="search" placeholder="Artista e música" enterkeyhint="search">
+      <button type="submit">Buscar</button>
+    </form>
+    <ul id="lyrics-results" class="list"></ul>
+    <button id="btn-lyrics-none" class="ghost">Sem letra para esta música</button>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/shared.js"></script>
+  <script src="/phone.js"></script>
+</body>
+</html>

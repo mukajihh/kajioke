@@ -1,0 +1,181 @@
+// Estado da festa: fila, player e histórico. Lógica pura + persistência opcional em JSON.
+import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const HISTORY_MAX = 50;
+const OFFSET_LIMIT = 10;
+
+export function emptyState() {
+  return {
+    queue: [],
+    player: { current: null, status: 'idle', position: 0, lyricsOffset: 0, showLyrics: true },
+    history: [],
+  };
+}
+
+export function cleanSinger(name) {
+  const s = String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 30);
+  return s || 'Alguém';
+}
+
+export class Store {
+  /** @param {{file?: string, onChange?: (state) => void, saveDelay?: number}} opts */
+  constructor({ file, onChange, saveDelay = 500 } = {}) {
+    this.file = file;
+    this.onChange = onChange || (() => {});
+    this.saveDelay = saveDelay;
+    this.state = emptyState();
+    this._timer = null;
+    if (file) this.load();
+  }
+
+  load() {
+    try {
+      const raw = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+      const base = emptyState();
+      this.state = {
+        queue: Array.isArray(raw.queue) ? raw.queue : [],
+        history: Array.isArray(raw.history) ? raw.history.slice(0, HISTORY_MAX) : [],
+        player: { ...base.player, ...(raw.player || {}) },
+      };
+      // Depois de reiniciar, a música atual volta para o início da fila em pausa.
+      const cur = this.state.player.current;
+      if (cur) this.state.queue.unshift(cur);
+      this.state.player = { ...base.player, showLyrics: this.state.player.showLyrics };
+      // Letras que estavam sendo buscadas precisam ser buscadas de novo.
+      for (const item of this.state.queue) if (item.lyricsStatus === 'pending') item.lyricsStatus = 'retry';
+    } catch (err) {
+      if (err.code !== 'ENOENT') console.warn(`Não consegui ler ${this.file}: ${err.message}`);
+    }
+  }
+
+  _changed() {
+    this.onChange(this.state);
+    if (!this.file) return;
+    clearTimeout(this._timer);
+    this._timer = setTimeout(() => this.saveNow(), this.saveDelay);
+  }
+
+  saveNow() {
+    if (!this.file) return;
+    clearTimeout(this._timer);
+    fs.mkdirSync(path.dirname(this.file), { recursive: true });
+    const tmp = `${this.file}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(this.state));
+    fs.renameSync(tmp, this.file);
+  }
+
+  findItem(id) {
+    if (this.state.player.current?.id === id) return this.state.player.current;
+    return this.state.queue.find((i) => i.id === id) || null;
+  }
+
+  add(video, singer) {
+    if (!video || !/^[\w-]{11}$/.test(video.videoId || '')) throw new Error('Vídeo inválido');
+    const item = {
+      id: randomUUID(),
+      video: {
+        videoId: video.videoId,
+        title: String(video.title || '').slice(0, 200),
+        channel: String(video.channel || '').slice(0, 100),
+        duration: Number(video.duration) || 0,
+        durationText: String(video.durationText || ''),
+        thumbnail: `https://i.ytimg.com/vi/${video.videoId}/mqdefault.jpg`,
+      },
+      singer: cleanSinger(singer),
+      addedAt: Date.now(),
+      lyricsStatus: 'pending',
+      lyrics: null,
+    };
+    this.state.queue.push(item);
+    this.advanceIfIdle(false);
+    this._changed();
+    return item;
+  }
+
+  remove(id) {
+    const before = this.state.queue.length;
+    this.state.queue = this.state.queue.filter((i) => i.id !== id);
+    if (this.state.queue.length !== before) this._changed();
+  }
+
+  move(id, to) {
+    const q = this.state.queue;
+    const from = q.findIndex((i) => i.id === id);
+    if (from < 0) return;
+    const dest = Math.max(0, Math.min(q.length - 1, Math.trunc(Number(to) || 0)));
+    if (dest === from) return;
+    const [item] = q.splice(from, 1);
+    q.splice(dest, 0, item);
+    this._changed();
+  }
+
+  /** Passa para o próximo item. Retorna o novo item atual (ou null). */
+  next() {
+    const p = this.state.player;
+    if (p.current) {
+      this.state.history.unshift({ ...p.current, playedAt: Date.now() });
+      this.state.history.length = Math.min(this.state.history.length, HISTORY_MAX);
+    }
+    p.current = this.state.queue.shift() || null;
+    p.status = p.current ? 'playing' : 'idle';
+    p.position = 0;
+    p.lyricsOffset = 0;
+    this._changed();
+    return p.current;
+  }
+
+  /** Começa a tocar se não houver nada tocando. */
+  advanceIfIdle(notify = true) {
+    if (this.state.player.current || !this.state.queue.length) return false;
+    const p = this.state.player;
+    p.current = this.state.queue.shift();
+    p.status = 'playing';
+    p.position = 0;
+    p.lyricsOffset = 0;
+    if (notify) this._changed();
+    return true;
+  }
+
+  /** Fim ou erro do vídeo: só avança se o id bate com o atual (evita pulo duplo). */
+  finish(itemId) {
+    if (!itemId || this.state.player.current?.id !== itemId) return false;
+    this.next();
+    return true;
+  }
+
+  setStatus(status) {
+    const p = this.state.player;
+    if (!p.current || !['playing', 'paused'].includes(status) || p.status === status) return;
+    p.status = status;
+    this._changed();
+  }
+
+  /** Progresso informado pela TV; não grava em disco nem dispara broadcast. */
+  progress(itemId, position) {
+    const p = this.state.player;
+    if (p.current?.id === itemId && Number.isFinite(position)) p.position = position;
+  }
+
+  shiftLyrics(delta) {
+    const p = this.state.player;
+    const v = Math.round((p.lyricsOffset + Number(delta || 0)) * 10) / 10;
+    p.lyricsOffset = Math.max(-OFFSET_LIMIT, Math.min(OFFSET_LIMIT, v));
+    this._changed();
+  }
+
+  toggleLyrics() {
+    this.state.player.showLyrics = !this.state.player.showLyrics;
+    this._changed();
+  }
+
+  setLyrics(itemId, lyrics, status) {
+    const item = this.findItem(itemId);
+    if (!item) return false;
+    item.lyrics = lyrics;
+    item.lyricsStatus = status || (lyrics ? (lyrics.synced?.length ? 'found' : 'plain') : 'none');
+    this._changed();
+    return true;
+  }
+}

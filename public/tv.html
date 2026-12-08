@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Karaokê Central · TV</title>
+  <link rel="stylesheet" href="/tv.css">
+</head>
+<body>
+  <div id="player-wrap"><div id="player"></div></div>
+
+  <section id="idle" class="screen">
+    <h1>🎤 Karaokê Central</h1>
+    <p>Aponte a câmera do celular para o código e escolha sua música</p>
+    <img id="qr" alt="QR code para entrar">
+    <p id="url" class="url"></p>
+  </section>
+
+  <section id="next-screen" class="screen hidden">
+    <small>Próxima música</small>
+    <h2 id="next-title"></h2>
+    <p class="singer-big">🎤 <span id="next-singer"></span></p>
+    <p id="next-count" class="count"></p>
+  </section>
+
+  <div id="lyrics" class="lyrics hidden" aria-live="off">
+    <div id="ly-prev" class="ly prev"></div>
+    <div id="ly-cur" class="ly cur"></div>
+    <div id="ly-next" class="ly next"></div>
+  </div>
+  <div id="lyrics-plain" class="lyrics-plain hidden"></div>
+
+  <aside id="corner" class="corner hidden">
+    <div class="corner-now"><span id="now-singer"></span></div>
+    <ol id="upnext"></ol>
+    <div class="corner-qr"><img id="qr-small" alt=""><span id="url-small"></span></div>
+  </aside>
+
+  <div id="secondary" class="badge-secondary hidden">TV secundária (espelho)</div>
+  <div id="toast" class="toast"></div>
+
+  <div id="start" class="start">
+    <button id="btn-start">▶ Começar</button>
+    <p>Clique uma vez para liberar o som. Use F11 para tela cheia.</p>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/shared.js"></script>
+  <script src="/tv.js"></script>
+</body>
+</html>

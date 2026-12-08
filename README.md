@@ -3,11 +3,79 @@
 Transforma um computador ligado à TV numa central de karaokê. Os vídeos vêm do YouTube,
 a letra aparece sincronizada na tela e qualquer pessoa no mesmo Wi-Fi monta a fila pelo celular.
 
-> Em construção — veja a especificação em [`specs/001-karaoke-mvp`](specs/001-karaoke-mvp/spec.md).
+- **TV**: toca o vídeo em tela cheia, mostra a letra sincronizada (via [LRCLIB](https://lrclib.net)), o próximo cantor e um QR code para entrar.
+- **Celular**: busca no YouTube (priorizando versões karaokê), adiciona com seu nome, vê a fila, reordena, pula, pausa e ajusta o atraso da letra.
+- **Som**: sai pela saída de áudio padrão do computador. Ligue a caixa/mesa externa nela (P2, HDMI, óptica ou Bluetooth).
+- Roda em **Windows, macOS e Linux**. Sem conta, sem chave de API, sem banco de dados.
 
-## Como este projeto é desenvolvido
+## Requisitos
 
-Usamos **Spec-Driven Development**:
+- [Node.js](https://nodejs.org) 20 ou mais recente
+- Um navegador moderno no computador da TV (Chrome/Edge recomendados)
+- Computador e celulares na mesma rede Wi-Fi
+
+## Instalação e uso
+
+```bash
+git clone https://github.com/mukajihh/karaoke-central
+cd karaoke-central
+npm install
+npm start
+```
+
+O terminal mostra o endereço para os celulares e um QR code:
+
+```
+🎤  Karaokê Central rodando!
+   TV (neste computador): http://localhost:3000/tv
+   Celulares:             http://192.168.0.10:3000
+```
+
+1. No computador da TV, abra `http://localhost:3000/tv`, aperte **F11** (tela cheia) e clique em **Começar** (os navegadores só liberam som depois de um clique).
+2. Nos celulares, leia o QR code da TV ou digite o endereço.
+3. Busque a música, toque em **+** e cante!
+
+### Dicas
+
+| Situação | O que fazer |
+|---|---|
+| A letra está adiantada/atrasada | No celular, use **−0,5s / +0,5s** |
+| O vídeo já tem letra na imagem | No celular, toque em **Ocultar** a letra |
+| A letra é de outra música | Toque em **Trocar** (ou ♪ na fila) e escolha outra |
+| "Pulei a música: o dono não permite tocar fora do YouTube" | Alguns vídeos bloqueiam incorporação. Escolha outra versão |
+| A busca falhou | Cole o link do vídeo do YouTube no campo de busca |
+| Mudar a porta | `PORT=8080 npm start` (Windows PowerShell: `$env:PORT=8080; npm start`) |
+
+### Primeira execução no Windows
+
+O Windows pergunta se o Node.js pode se comunicar em redes. Marque **Redes privadas** e permita;
+sem isso os celulares não conseguem abrir a página. Garanta também que o Wi-Fi esteja como rede **Privada**.
+
+### Modo quiosque (sem clique para iniciar)
+
+Abra a TV com o Chrome/Edge liberando autoplay:
+
+```bash
+# Windows
+start chrome --kiosk --autoplay-policy=no-user-gesture-required http://localhost:3000/tv
+# macOS
+open -a "Google Chrome" --args --kiosk --autoplay-policy=no-user-gesture-required http://localhost:3000/tv
+# Linux
+google-chrome --kiosk --autoplay-policy=no-user-gesture-required http://localhost:3000/tv
+```
+
+## Desenvolvimento
+
+```bash
+npm run dev   # reinicia ao salvar
+npm test      # testes (node:test)
+```
+
+A fila fica salva em `data/state.json` e volta depois de reiniciar.
+
+### Como este projeto é desenvolvido
+
+Usamos **Spec-Driven Development** (estilo [GitHub Spec Kit](https://github.com/github/spec-kit)):
 
 | Artefato | Papel |
 |---|---|
@@ -17,3 +85,22 @@ Usamos **Spec-Driven Development**:
 | [`data-model.md`](specs/001-karaoke-mvp/data-model.md), [`contracts/`](specs/001-karaoke-mvp/contracts/) | Modelo de dados e contratos HTTP/Socket |
 | [`tasks.md`](specs/001-karaoke-mvp/tasks.md) | Tarefas, cada uma vira uma issue |
 | [`quickstart.md`](specs/001-karaoke-mvp/quickstart.md) | Roteiro de validação manual |
+
+Nova funcionalidade? Crie `specs/NNN-nome/` a partir de `.specify/templates/`, abra as issues e só então o código.
+
+### Estrutura
+
+```
+src/server.js    servidor HTTP + Socket.IO
+src/state.js     fila, player e persistência
+src/youtube.js   busca no YouTube (youtubei.js) e links colados
+src/lyrics.js    letras LRCLIB: limpeza de título, LRC, pontuação
+src/network.js   IPs locais e QR code
+public/          páginas da TV e do celular (HTML/CSS/JS puros)
+test/            testes
+```
+
+## Créditos e limites
+
+Vídeos tocam pelo player oficial do YouTube; nada é baixado. Letras vêm do LRCLIB, um acervo aberto mantido pela comunidade.
+Uso pessoal e doméstico.

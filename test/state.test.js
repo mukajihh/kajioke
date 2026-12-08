@@ -1,0 +1,89 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { Store, cleanSinger } from '../src/state.js';
+
+const v = (id) => ({ videoId: id.padEnd(11, '_'), title: `Música ${id}`, channel: 'c', duration: 200 });
+
+test('primeira música começa a tocar e as próximas vão para a fila', () => {
+  const s = new Store();
+  const a = s.add(v('a'), 'Ana');
+  const b = s.add(v('b'), '  ');
+  assert.equal(s.state.player.current.id, a.id);
+  assert.equal(s.state.player.status, 'playing');
+  assert.deepEqual(s.state.queue.map((i) => i.id), [b.id]);
+  assert.equal(b.singer, 'Alguém');
+});
+
+test('add rejeita vídeo inválido', () => {
+  assert.throws(() => new Store().add({ videoId: 'x' }, 'A'), /inválido/);
+});
+
+test('finish só avança se o id bater (evita pulo duplo)', () => {
+  const s = new Store();
+  const a = s.add(v('a'), 'A');
+  const b = s.add(v('b'), 'B');
+  assert.equal(s.finish('outro'), false);
+  assert.equal(s.finish(a.id), true);
+  assert.equal(s.state.player.current.id, b.id);
+  assert.equal(s.finish(a.id), false);
+  assert.equal(s.state.history[0].id, a.id);
+  s.next();
+  assert.equal(s.state.player.current, null);
+  assert.equal(s.state.player.status, 'idle');
+});
+
+test('move e remove reorganizam a fila', () => {
+  const s = new Store();
+  s.add(v('a'), 'A');
+  const [b, c, d] = ['b', 'c', 'd'].map((x) => s.add(v(x), x));
+  s.move(d.id, 0);
+  assert.deepEqual(s.state.queue.map((i) => i.id), [d.id, b.id, c.id]);
+  s.move(d.id, 99);
+  assert.deepEqual(s.state.queue.map((i) => i.id), [b.id, c.id, d.id]);
+  s.remove(c.id);
+  assert.deepEqual(s.state.queue.map((i) => i.id), [b.id, d.id]);
+});
+
+test('atraso da letra é limitado e zera a cada música', () => {
+  const s = new Store();
+  s.add(v('a'), 'A'); s.add(v('b'), 'B');
+  s.shiftLyrics(0.5); s.shiftLyrics(0.5);
+  assert.equal(s.state.player.lyricsOffset, 1);
+  for (let i = 0; i < 40; i++) s.shiftLyrics(-0.5);
+  assert.equal(s.state.player.lyricsOffset, -10);
+  s.next();
+  assert.equal(s.state.player.lyricsOffset, 0);
+});
+
+test('setLyrics define o status conforme o conteúdo', () => {
+  const s = new Store();
+  const a = s.add(v('a'), 'A');
+  s.setLyrics(a.id, { synced: [{ t: 1, text: 'x' }], plain: 'x' });
+  assert.equal(s.findItem(a.id).lyricsStatus, 'found');
+  s.setLyrics(a.id, { synced: [], plain: 'x' });
+  assert.equal(s.findItem(a.id).lyricsStatus, 'plain');
+  s.setLyrics(a.id, null);
+  assert.equal(s.findItem(a.id).lyricsStatus, 'none');
+});
+
+test('persistência: fila sobrevive a reinício e música atual volta ao topo', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'karaoke-'));
+  const file = path.join(dir, 'state.json');
+  const s1 = new Store({ file });
+  const a = s1.add(v('a'), 'A');
+  const b = s1.add(v('b'), 'B');
+  s1.saveNow();
+  const s2 = new Store({ file });
+  assert.equal(s2.state.player.current, null);
+  assert.deepEqual(s2.state.queue.map((i) => i.id), [a.id, b.id]);
+  assert.equal(s2.state.queue[0].lyricsStatus, 'retry');
+  fs.rmSync(dir, { recursive: true });
+});
+
+test('cleanSinger corta e normaliza', () => {
+  assert.equal(cleanSinger('  Ana   Paula '), 'Ana Paula');
+  assert.equal(cleanSinger('x'.repeat(50)).length, 30);
+});
