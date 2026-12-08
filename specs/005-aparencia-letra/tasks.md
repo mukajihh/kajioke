@@ -11,3 +11,6 @@ Formato: `- [x] T001 (#40) [P] [H1] Descrição`. `(#N)` = issue no GitHub (rót
 ## Ajustes após o primeiro uso
 - [x] T006 Controles vindo do topo, sombra mais opaca e menos arredondada, animação entre frases, linha anterior a 70% (`public/tv.*`) — RF-005 a RF-008
 - [x] T007 Desligar legendas do YouTube no player da TV (`public/tv.js`) — RF-010
+- [x] T008 Letra em trilho com rolagem contínua, sem piscar (`public/tv.*`) — RF-006
+- [x] T009 Cobrir o fim do vídeo para esconder sugestões do YouTube (`public/tv.*`) — RF-011
+- [x] T010 Selo "Agora" menor e discreto (`public/tv.css`) — RF-012

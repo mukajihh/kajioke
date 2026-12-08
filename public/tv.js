@@ -317,6 +317,22 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'p') STYLE_ACTIONS.position();
 });
 
+// ---------- Fim do vídeo ----------
+// O YouTube não deixa desligar os cards de sugestão do fim do vídeo (nem as "telas finais" do
+// canal, que aparecem nos últimos ~20 s). Então cobrimos o vídeo com o fundo da TV nesse trecho;
+// o áudio continua e a letra fica por cima.
+const END_COVER_S = 20;
+setInterval(() => {
+  let ending = false;
+  if (playerReady && loadedId && player.getPlayerState) {
+    const st = player.getPlayerState();
+    const dur = player.getDuration?.() || 0;
+    const left = dur - (player.getCurrentTime?.() || 0);
+    ending = st === YT.PlayerState.ENDED || (dur > 0 && left <= Math.min(END_COVER_S, dur / 4));
+  }
+  document.body.classList.toggle('video-ending', ending);
+}, 250);
+
 // ---------- Progresso (só a TV principal informa) ----------
 setInterval(() => {
   if (!primary || !playerReady || !loadedId) return;
@@ -326,7 +342,63 @@ setInterval(() => {
 }, 1000);
 
 // ---------- Letra ----------
+// Posição de cada linha relativa à atual (d = índice - atual), em "em" do tamanho da linha atual.
+// prev ≈ 2,5/6,5 do tamanho, next ≈ 4,4/6,5 (spec 005 RF-007).
+const LY_ROLES = {
+  '-2': { y: -1.75, s: 0.3, o: 0 },
+  '-1': { y: -1.05, s: 0.385, o: 0.4 },
+  '0': { y: 0, s: 1, o: 1 },
+  '1': { y: 1.12, s: 0.68, o: 0.85 },
+  '2': { y: 2.0, s: 0.5, o: 0 },
+};
+let lyTrackFor = null;   // id do item cuja letra está montada no trilho
+let lyLines = [];        // elementos .ly-line
 let lastLine = null;
+
+function buildTrack(item) {
+  const track = $('#ly-track');
+  track.innerHTML = '';
+  lyLines = (item.lyrics.synced || []).map((l) => {
+    const div = document.createElement('div');
+    div.className = 'ly-line';
+    const span = document.createElement('span');
+    span.textContent = l.text || '♪';
+    div.appendChild(span);
+    track.appendChild(div);
+    return div;
+  });
+  lyTrackFor = item.id;
+  lastLine = null;
+  fitLines();
+}
+
+// Linhas longas encolhem para caber na largura (sem quebrar em duas).
+let lyFitKey = null;
+function fitLines() {
+  lyFitKey = fitKey();
+  const width = $('#ly-track').clientWidth || window.innerWidth;
+  for (const el of lyLines) {
+    const w = el.firstChild.offsetWidth * 1.03;
+    el.style.setProperty('--fit', w > width ? (width / w).toFixed(3) : 1);
+  }
+}
+// Tamanho, sombra (padding) e largura da tela mudam a largura das linhas.
+function fitKey() {
+  return `${state?.player.lyricsStyle?.size}:${document.body.classList.contains('ly-shadow')}:${window.innerWidth}`;
+}
+
+function placeLines(i) {
+  for (let j = 0; j < lyLines.length; j++) {
+    const d = Math.max(-2, Math.min(2, j - i));
+    const r = LY_ROLES[d];
+    const el = lyLines[j];
+    el.style.setProperty('--y', `${r.y}em`);
+    el.style.setProperty('--s', r.s);
+    el.style.setProperty('--o', r.o);
+    el.classList.toggle('cur', d === 0);
+  }
+}
+
 function lyricsFrame() {
   requestAnimationFrame(lyricsFrame);
   const box = $('#lyrics');
@@ -341,19 +413,14 @@ function lyricsFrame() {
   if (lines.length) {
     plain.classList.add('hidden');
     box.classList.remove('hidden');
+    const sig = `${cur.id}:${cur.lyrics.id}:${lines.length}`;
+    if (lyTrackFor !== sig) { buildTrack(cur); lyTrackFor = sig; }
+    else if (lyFitKey !== fitKey()) fitLines();
+    // Antes da primeira linha, a primeira aparece como "próxima" (atual = -1).
     const i = K.lineAt(lines, t);
-    const key = `${cur.id}:${i}`;
-    if (key === lastLine) return;
-    lastLine = key;
-    const text = (k) => (k >= 0 && k < lines.length ? lines[k].text || '♪' : '');
-    // Antes da primeira linha, mostra a primeira como "próxima".
-    $('#ly-prev').textContent = text(i - 1);
-    $('#ly-cur').textContent = i < 0 ? '' : text(i);
-    $('#ly-next').textContent = text(i + 1);
-    // Reinicia a animação de transição entre frases.
-    box.classList.remove('roll');
-    void box.offsetWidth;
-    box.classList.add('roll');
+    if (i === lastLine) return;
+    lastLine = i;
+    placeLines(i);
   } else if (cur.lyrics.plain) {
     box.classList.add('hidden');
     plain.classList.remove('hidden');
