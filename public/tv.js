@@ -33,13 +33,25 @@ const tag = document.createElement('script');
 tag.src = 'https://www.youtube.com/iframe_api';
 document.head.appendChild(tag);
 
+// Desliga legendas automáticas do YouTube: a letra do karaokê já aparece por cima.
+function hideCaptions() {
+  if (!player) return;
+  try {
+    player.setOption?.('captions', 'track', {});
+    player.setOption?.('cc', 'track', {});
+    player.unloadModule?.('captions');
+    player.unloadModule?.('cc');
+  } catch { /* nem todo vídeo tem o módulo de legendas */ }
+}
+
 window.onYouTubeIframeAPIReady = () => {
   player = new YT.Player('player', {
     width: '100%', height: '100%',
-    playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1 },
+    playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1, cc_load_policy: 0, cc_lang_pref: 'none', hl: 'pt-BR' },
     events: {
       onReady: () => { playerReady = true; sync(); },
       onStateChange: (e) => {
+        if (e.data === YT.PlayerState.PLAYING || e.data === YT.PlayerState.BUFFERING) hideCaptions();
         if (e.data === YT.PlayerState.ENDED && primary && loadedId) socket.emit('tv:ended', { itemId: loadedId });
       },
       onError: (e) => {
@@ -127,6 +139,8 @@ function startTransition(item) {
     loadedId = now.id;
     lastLine = null;
     player.loadVideoById({ videoId: now.video.videoId, startSeconds: 0 });
+    hideCaptions();
+    setTimeout(hideCaptions, 1500);
     show('video');
     bumpSheet(AUTO_ON_START_MS);
   }, NEXT_SCREEN_MS);

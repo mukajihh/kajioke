@@ -39,5 +39,7 @@ Controles disponíveis na TV (barra que aparece ao mexer o mouse e atalhos de te
 - **RF-008**: A sombra atrás da letra DEVE ter cantos pouco arredondados e ser mais opaca (≈82%), com pouco espaço interno e uma margem entre as caixas de cada linha.
 - **RF-009**: Com a letra no centro, o escurecimento do vídeo DEVE ser mais forte (≈82% no meio).
 
+- **RF-010** *(2026-12-07)*: O player DEVE desligar as legendas do YouTube (`cc_load_policy: 0` e descarregar o módulo de legendas a cada vídeo), já que a letra do karaokê aparece por cima.
+
 ## Fora de escopo
 - Escolha de cores/fontes da letra.

@@ -10,3 +10,4 @@ Formato: `- [x] T001 (#40) [P] [H1] Descrição`. `(#N)` = issue no GitHub (rót
 
 ## Ajustes após o primeiro uso
 - [x] T006 Controles vindo do topo, sombra mais opaca e menos arredondada, animação entre frases, linha anterior a 70% (`public/tv.*`) — RF-005 a RF-008
+- [x] T007 Desligar legendas do YouTube no player da TV (`public/tv.js`) — RF-010
