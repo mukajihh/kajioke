@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseVideoId, toResult, resolveVideo, classifyVideo, rankResults } from '../src/youtube.js';
+import { videoNodes } from '../src/youtube.js';
 
 test('parseVideoId aceita os formatos comuns de link', () => {
   const id = 'dQw4w9WgXcQ';
@@ -60,4 +61,17 @@ test('rankResults põe oficiais primeiro, karaokê por último, sem repetir', ()
   assert.deepEqual(r.map((x) => x.videoId), ['b', 'e', 'a', 'c', 'd']);
   assert.deepEqual(r.map((x) => x.kind), ['oficial', 'oficial', 'outro', 'karaoke', 'karaoke']);
   assert.equal(rankResults([plain, kara], 2).length, 2);
+});
+
+test('videoNodes entende o formato novo LockupView e ignora playlists', () => {
+  const lockup = {
+    type: 'LockupView', content_type: 'VIDEO', content_id: 'abcdefghijk',
+    metadata: { title: { toString: () => 'Evidências' }, metadata: { metadata_rows: [{ metadata_parts: [{ text: { toString: () => 'Chitãozinho & Xororó' } }] }] } },
+    duration: { text: '4:41', seconds: 281 },
+  };
+  const playlist = { type: 'LockupView', content_type: 'PLAYLIST', content_id: 'PLxyz' };
+  const nodes = videoNodes([lockup, playlist, { type: 'Video', video_id: 'zzzzzzzzzzz' }, { type: 'Shelf' }]);
+  assert.equal(nodes.length, 2);
+  const r = toResult(nodes[0]);
+  assert.deepEqual([r.videoId, r.title, r.channel, r.duration], ['abcdefghijk', 'Evidências', 'Chitãozinho & Xororó', 281]);
 });

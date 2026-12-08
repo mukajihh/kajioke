@@ -10,6 +10,27 @@ function client() {
   return clientPromise;
 }
 
+/** Converte o formato novo do YouTube (LockupView) para o mesmo formato de um nó Video. */
+export function fromLockup(l) {
+  const parts = l.metadata?.metadata?.metadata_rows?.[0]?.metadata_parts || [];
+  return {
+    video_id: l.content_id,
+    title: l.metadata?.title,
+    author: { name: parts[0]?.text?.toString?.() || '' },
+    duration: l.duration,
+    is_live: false,
+  };
+}
+
+/** Nós de busca que são vídeos comuns: Video (formato clássico) ou LockupView de vídeo. */
+export function videoNodes(list) {
+  return (list || []).flatMap((v) => {
+    if (v?.type === 'Video') return [v];
+    if (v?.type === 'LockupView' && v.content_type === 'VIDEO' && v.content_id) return [fromLockup(v)];
+    return [];
+  });
+}
+
 export function toResult(v) {
   const id = v.video_id || v.id;
   if (!id) return null;
@@ -63,7 +84,7 @@ export function rankResults(lists, limit = 30) {
 async function rawSearch(text, retry = true) {
   const yt = await client();
   const res = await yt.search(text, { type: 'video' });
-  const videos = (res.videos || []).filter((v) => v.type === 'Video');
+  const videos = videoNodes(res.videos);
   if (!videos.length && retry) {
     // Às vezes a sessão do YouTube passa a devolver um formato que o parser não entende
     // (lista vazia). Uma sessão nova resolve: descarta o cliente e tenta de novo.
@@ -90,7 +111,7 @@ export async function searchVideos(query, { karaoke = false } = {}) {
     return rankResults([await rawSearch(full)], 20);
   }
   const queries = /karaok/i.test(q) ? [q] : [q, `${q} karaoke`];
-  const settled = await Promise.allSettled(queries.map(rawSearch));
+  const settled = await Promise.allSettled(queries.map((t) => rawSearch(t)));
   const ok = settled.filter((s) => s.status === 'fulfilled').map((s) => s.value);
   if (!ok.length) throw settled[0].reason;
   return rankResults(ok, 30);
