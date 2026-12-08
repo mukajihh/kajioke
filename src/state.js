@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { nextPanelMode, PANEL_MODES } from './queue-eta.js';
 
 const HISTORY_MAX = 50;
 const OFFSET_LIMIT = 10;
@@ -9,7 +10,7 @@ const OFFSET_LIMIT = 10;
 export function emptyState() {
   return {
     queue: [],
-    player: { current: null, status: 'idle', position: 0, lyricsOffset: 0, showLyrics: true },
+    player: { current: null, status: 'idle', position: 0, lyricsOffset: 0, showLyrics: true, queuePanel: 'auto' },
     history: [],
   };
 }
@@ -42,7 +43,8 @@ export class Store {
       // Depois de reiniciar, a música atual volta para o início da fila em pausa.
       const cur = this.state.player.current;
       if (cur) this.state.queue.unshift(cur);
-      this.state.player = { ...base.player, showLyrics: this.state.player.showLyrics };
+      const { showLyrics, queuePanel } = this.state.player;
+      this.state.player = { ...base.player, showLyrics, queuePanel: PANEL_MODES.includes(queuePanel) ? queuePanel : 'auto' };
       // Letras que estavam sendo buscadas precisam ser buscadas de novo.
       for (const item of this.state.queue) if (item.lyricsStatus === 'pending') item.lyricsStatus = 'retry';
     } catch (err) {
@@ -168,6 +170,12 @@ export class Store {
   toggleLyrics() {
     this.state.player.showLyrics = !this.state.player.showLyrics;
     this._changed();
+  }
+
+  cyclePanel() {
+    this.state.player.queuePanel = nextPanelMode(this.state.player.queuePanel);
+    this._changed();
+    return this.state.player.queuePanel;
   }
 
   setLyrics(itemId, lyrics, status) {

@@ -117,6 +117,8 @@ function render() {
     $('#offset').textContent = K.fmtOffset(player.lyricsOffset);
     $('#btn-lyrics-toggle').textContent = player.showLyrics ? 'Ocultar' : 'Mostrar';
   }
+  const panelLabels = { auto: '🔄 Automático', pinned: '📌 Sempre', hidden: '🚫 Oculto' };
+  $('#btn-panel').textContent = panelLabels[player.queuePanel] || panelLabels.auto;
   $('#queue-count').textContent = queue.length;
   $('#queue-empty').classList.toggle('hidden', queue.length > 0);
   $('#queue').innerHTML = queue.map((item, i) => `
@@ -195,3 +197,5 @@ function setLyrics(lyricsId) {
   });
 }
 $('#btn-lyrics-none').addEventListener('click', () => setLyrics(null));
+
+$('#btn-panel').addEventListener('click', () => socket.emit('queuePanel:cycle'));

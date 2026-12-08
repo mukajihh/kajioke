@@ -1,4 +1,4 @@
-:root { --accent:#ff3d81; --accent2:#7c4dff; --hi:#ffe14d; }
+:root { --accent:#ff3d81; --accent2:#7c4dff; --hi:#ffe14d; --sheet-w:30vw; }
 * { box-sizing:border-box; }
 html,body { margin:0; height:100%; background:#000; color:#fff; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overflow:hidden; cursor:none; }
 .hidden { display:none !important; }
@@ -13,7 +13,7 @@ html,body { margin:0; height:100%; background:#000; color:#fff; font-family:syst
 #next-screen h2 { font-size:6vh; margin:2vh 6vw; }
 .singer-big { font-size:7vh !important; color:var(--hi) !important; font-weight:800; }
 .count { font-size:12vh !important; font-weight:800; color:#fff !important; }
-.lyrics { position:fixed; left:0; right:0; bottom:0; padding:3vh 4vw 5vh; text-align:center; z-index:3; background:linear-gradient(transparent,rgba(0,0,0,.85) 35%); pointer-events:none; }
+.lyrics { position:fixed; left:0; right:0; transition:right .45s ease; bottom:0; padding:3vh 4vw 5vh; text-align:center; z-index:3; background:linear-gradient(transparent,rgba(0,0,0,.85) 35%); pointer-events:none; }
 .ly { font-weight:800; line-height:1.2; text-shadow:0 .3vh .8vh #000, 0 0 .3vh #000; transition:opacity .2s; min-height:1.2em; }
 .ly.prev { font-size:3.6vh; opacity:.45; }
 .ly.cur { font-size:6.5vh; color:var(--hi); }
@@ -21,10 +21,6 @@ html,body { margin:0; height:100%; background:#000; color:#fff; font-family:syst
 .lyrics-plain { position:fixed; right:2vw; top:12vh; bottom:4vh; width:34vw; overflow:hidden; font-size:3.2vh; line-height:1.4; white-space:pre-line; z-index:3; padding:2vh 2vw; background:rgba(0,0,0,.65); border-radius:2vh; }
 .corner { position:fixed; top:2vh; right:2vw; z-index:4; display:flex; flex-direction:column; gap:1vh; align-items:flex-end; pointer-events:none; }
 .corner-now { background:linear-gradient(135deg,var(--accent2),var(--accent)); padding:.8vh 1.6vh; border-radius:1.2vh; font-size:2.6vh; font-weight:700; }
-#upnext { list-style:none; margin:0; padding:0; text-align:right; font-size:2vh; background:rgba(0,0,0,.55); border-radius:1.2vh; }
-#upnext:empty { display:none; }
-#upnext li { padding:.4vh 1.4vh; max-width:36vw; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-#upnext li b { color:var(--hi); }
 .corner-qr { display:flex; align-items:center; gap:1vh; background:rgba(0,0,0,.55); padding:.6vh; border-radius:1.2vh; font-size:1.8vh; }
 .corner-qr img { width:9vh; height:9vh; background:#fff; border-radius:.6vh; padding:.3vh; }
 .start { position:fixed; inset:0; z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(18,9,31,.96); cursor:default; }
@@ -33,3 +29,40 @@ html,body { margin:0; height:100%; background:#000; color:#fff; font-family:syst
 .badge-secondary { position:fixed; left:2vw; top:2vh; z-index:6; background:rgba(0,0,0,.6); padding:.6vh 1.2vh; border-radius:1vh; font-size:1.8vh; }
 .toast { position:fixed; left:50%; top:3vh; transform:translate(-50%,-200%); background:#7a1f3d; padding:1.5vh 3vh; border-radius:1.5vh; font-size:2.6vh; z-index:10; transition:transform .3s; max-width:80vw; }
 .toast.show { transform:translate(-50%,0); }
+
+/* ---------- Painel lateral da fila (spec 002) ---------- */
+.sheet { position:fixed; top:0; right:0; bottom:0; width:var(--sheet-w); z-index:7; display:flex; flex-direction:column; gap:1.4vh;
+  padding:3vh 1.6vw; background:rgba(14,7,26,.92); backdrop-filter:blur(8px); border-left:.3vh solid rgba(255,255,255,.08);
+  transform:translateX(105%); transition:transform .45s ease; box-shadow:-1vh 0 4vh rgba(0,0,0,.5); }
+body.sheet-open .sheet { transform:none; }
+body.sheet-open .lyrics { right:var(--sheet-w); }
+body.sheet-open .lyrics-plain { right:calc(var(--sheet-w) + 2vw); }
+body.sheet-open .corner { opacity:0; }
+.corner { transition:opacity .3s; }
+.sheet small, .sheet-head { font-size:2vh; text-transform:uppercase; letter-spacing:.15em; color:#d8ccf0; }
+.sheet-now { background:linear-gradient(135deg,var(--accent2),var(--accent)); border-radius:1.6vh; padding:1.4vh; }
+.sheet-now-row { display:flex; gap:1.2vh; align-items:center; margin-top:.8vh; }
+.sheet-now img { width:11vh; aspect-ratio:16/9; object-fit:cover; border-radius:.8vh; flex:none; }
+.sheet .meta { display:flex; flex-direction:column; min-width:0; }
+.sheet .meta strong, .sheet-list .title { font-size:2.4vh; line-height:1.2; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+.sheet .who { font-size:2.6vh; font-weight:800; color:var(--hi); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.sheet-now .who { color:#fff; }
+.progress { height:.6vh; background:rgba(0,0,0,.3); border-radius:1vh; margin-top:1.2vh; overflow:hidden; }
+#sheet-progress { height:100%; width:0; background:#fff; }
+.sheet-head { display:flex; justify-content:space-between; margin-top:.6vh; }
+.sheet-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:1vh; overflow:hidden; flex:1; min-height:0; }
+.sheet-list li { display:grid; grid-template-columns:3.6vh 10vh 1fr; gap:1.1vh; align-items:center; padding:.9vh; border-radius:1.2vh; background:rgba(255,255,255,.05); }
+.sheet-list li.first { background:rgba(255,225,77,.12); outline:.2vh solid rgba(255,225,77,.4); }
+.sheet-list li.fresh { animation:fresh 2.5s ease; }
+@keyframes fresh { 0%,40% { background:rgba(61,220,151,.45); } 100% { background:rgba(255,255,255,.05); } }
+.sheet-list .pos { font-size:3vh; font-weight:800; text-align:center; color:#d8ccf0; }
+.sheet-list img { width:10vh; aspect-ratio:16/9; object-fit:cover; border-radius:.6vh; background:#000; }
+.sheet-list .title { font-size:2.1vh; }
+.sheet-list .eta { font-size:1.8vh; color:#bfb2da; }
+.sheet-more { margin:0; text-align:center; font-size:2.2vh; color:#d8ccf0; }
+.sheet-more:empty { display:none; }
+.sheet-empty { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:1.4vh; font-size:2.6vh; color:#d8ccf0; }
+.sheet-empty img { width:20vh; height:20vh; background:#fff; border-radius:1vh; padding:.8vh; }
+.sheet-empty span { font-weight:700; color:#fff; }
+.screen { transition:right .45s ease; }
+body.sheet-open .screen { right:var(--sheet-w); }

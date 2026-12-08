@@ -15,9 +15,9 @@ let countdownTimer = null;
 
 // ---------- Endereço e QR ----------
 fetch('/api/info').then((r) => r.json()).then(({ urls, qr }) => {
-  $('#qr').src = qr; $('#qr-small').src = qr;
+  $('#qr').src = qr; $('#qr-small').src = qr; $('#qr-sheet').src = qr;
   const u = urls[0].replace(/^http:\/\//, '');
-  $('#url').textContent = u; $('#url-small').textContent = u;
+  $('#url').textContent = u; $('#url-small').textContent = u; $('#url-sheet').textContent = u;
 }).catch(() => {});
 
 // ---------- YouTube IFrame API ----------
@@ -92,6 +92,7 @@ function startTransition(item) {
   $('#next-title').textContent = item.video.title;
   $('#next-singer').textContent = item.singer;
   show('next');
+  updateSheetVisibility();
   let left = Math.round(NEXT_SCREEN_MS / 1000);
   $('#next-count').textContent = left;
   countdownTimer = setInterval(() => { left -= 1; $('#next-count').textContent = Math.max(left, 0); }, 1000);
@@ -103,6 +104,7 @@ function startTransition(item) {
     lastLine = null;
     player.loadVideoById({ videoId: now.video.videoId, startSeconds: 0 });
     show('video');
+    bumpSheet(AUTO_ON_START_MS);
   }, NEXT_SCREEN_MS);
 }
 
@@ -119,11 +121,88 @@ function show(which) {
 function renderCorner() {
   const cur = state.player.current;
   $('#corner').classList.toggle('hidden', !cur);
-  if (!cur) return;
-  $('#now-singer').textContent = `🎤 ${cur.singer}`;
-  $('#upnext').innerHTML = state.queue.slice(0, 3)
-    .map((i) => `<li><b>${K.esc(i.singer)}</b> · ${K.esc(i.video.title)}</li>`).join('');
+  if (cur) $('#now-singer').textContent = `🎤 ${cur.singer}`;
+  renderSheet();
 }
+
+// ---------- Painel lateral da fila (spec 002) ----------
+const SHEET_MAX_ITEMS = 5;
+const AUTO_ON_CHANGE_MS = 10000;
+const AUTO_ON_START_MS = 15000;
+let sheetAutoUntil = 0;
+let lastQueueIds = null;
+let freshIds = new Set();
+
+function bumpSheet(ms) { sheetAutoUntil = Math.max(sheetAutoUntil, Date.now() + ms); updateSheetVisibility(); }
+
+function renderSheet() {
+  const { queue, player } = state;
+  const cur = player.current;
+  // Detecta mudanças na fila para o modo automático e o destaque de itens novos.
+  const ids = queue.map((i) => i.id);
+  if (lastQueueIds) {
+    const known = new Set(lastQueueIds);
+    freshIds = new Set(ids.filter((id) => !known.has(id)));
+    if (ids.join() !== lastQueueIds.join()) bumpSheet(AUTO_ON_CHANGE_MS);
+  }
+  lastQueueIds = ids;
+
+  if (cur) {
+    $('#sheet-now-thumb').src = cur.video.thumbnail;
+    $('#sheet-now-title').textContent = cur.video.title;
+    $('#sheet-now-singer').textContent = cur.singer;
+  }
+  $('#sheet-count').textContent = queue.length ? `${queue.length} na fila` : '';
+  $('#sheet-empty').classList.toggle('hidden', queue.length > 0);
+  $('#sheet-list').innerHTML = queue.slice(0, SHEET_MAX_ITEMS).map((i, n) => `
+    <li class="${n === 0 ? 'first' : ''} ${freshIds.has(i.id) ? 'fresh' : ''}" data-id="${K.esc(i.id)}">
+      <span class="pos">${n + 1}</span>
+      <img src="${K.esc(i.video.thumbnail)}" alt="">
+      <div class="meta">
+        <span class="who">${K.esc(i.singer)}</span>
+        <span class="title">${K.esc(i.video.title)}</span>
+        <span class="eta" data-eta="${n}"></span>
+      </div>
+    </li>`).join('');
+  const more = queue.length - SHEET_MAX_ITEMS;
+  $('#sheet-more').textContent = more > 0 ? `+${more} música${more > 1 ? 's' : ''}` : '';
+  updateEtas();
+  updateSheetVisibility();
+}
+
+function currentPosition() {
+  return playerReady && loadedId && loadedId === state?.player.current?.id ? player.getCurrentTime() || 0 : state?.player.position || 0;
+}
+
+function updateEtas() {
+  if (!state || !window.QueueEta) return;
+  const etas = window.QueueEta.etaList(state, currentPosition());
+  document.querySelectorAll('#sheet-list [data-eta]').forEach((el) => {
+    el.textContent = window.QueueEta.formatEta(etas[Number(el.dataset.eta)] || 0);
+  });
+}
+window.addEventListener('queue-eta-ready', updateEtas);
+
+function updateSheetVisibility() {
+  const mode = state?.player.queuePanel || 'auto';
+  const hasSomething = Boolean(state?.player.current) && started;
+  const open = hasSomething && (mode === 'pinned' || (mode === 'auto' && (Date.now() < sheetAutoUntil || Boolean(transitionTimer))));
+  document.body.classList.toggle('sheet-open', open);
+}
+
+setInterval(() => {
+  if (!state) return;
+  updateEtas();
+  updateSheetVisibility();
+  const cur = state.player.current;
+  const d = cur?.video.duration || (playerReady && loadedId ? player.getDuration() : 0);
+  $('#sheet-progress').style.width = d ? `${Math.min(100, (currentPosition() / d) * 100)}%` : '0';
+}, 1000);
+
+// Tecla F alterna o modo do painel (automático → sempre → oculto).
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'f' || e.key === 'F') socket.emit('queuePanel:cycle');
+});
 
 // ---------- Progresso (só a TV principal informa) ----------
 setInterval(() => {
