@@ -62,6 +62,28 @@ detecta o problema mais comum.
 3. **Wi-Fi de visitantes ou "isolamento de clientes"** ligado no roteador impede aparelhos de se verem. Use a rede principal.
 4. **macOS**: aceite o aviso "Permitir conexões de entrada" do Node. **Linux**: libere a porta no `ufw`/`firewalld` (`npm run liberar-rede` mostra o comando).
 
+### Voz e banda separadas (opcional)
+
+Separa a voz original da banda de cada música da fila, para cantar só com o instrumental
+ou com uma "voz guia" baixinha. O vídeo continua tocando pelo YouTube, mudo, e o som vem das
+duas faixas, em sincronia. No celular aparece a linha **Som** (Voz, Banda e 🎤 Voz guia);
+na TV, os mesmos controles ficam na barra que aparece ao mexer o mouse (atalho `V`).
+
+```bash
+npm run instalar-separacao   # uma vez; depois reinicie com npm start
+```
+
+O instalador usa [yt-dlp](https://github.com/yt-dlp/yt-dlp), [ffmpeg](https://ffmpeg.org) e
+[uv](https://docs.astral.sh/uv/) (no Windows instala com `winget`, no macOS com Homebrew) e cria
+um Python isolado em `.separador/` com [audio-separator](https://github.com/nomadkaraoke/python-audio-separator)
+(modelo BS-Roformer). Com placa NVIDIA, a separação usa a GPU: uma música de 4 minutos fica pronta
+em menos de 1 minuto (só com CPU, vários minutos). Ocupa de 1 a 5 GB.
+
+- A separação começa assim que a música entra na fila, uma por vez, na ordem de tocar. O status aparece na fila: ⏬ baixando, ⚙ separando, 🎚 pronta, ⚠ falhou.
+- Se a música chegar antes de terminar, toca com o áudio original e troca sozinha quando ficar pronta.
+- As faixas ficam em `data/stems/` (até 5 GB, `KARAOKE_STEMS_MAX_GB` muda o limite). Uso local da festa, nada é redistribuído.
+- Sem o instalador, nada muda: o karaokê funciona como sempre.
+
 ### Modo quiosque (sem clique para iniciar)
 
 Abra a TV com o Chrome/Edge liberando autoplay:
@@ -107,11 +129,13 @@ src/state.js     fila, player e persistência
 src/youtube.js   busca no YouTube (youtubei.js) e links colados
 src/lyrics.js    letras LRCLIB: limpeza de título, LRC, pontuação
 src/network.js   IPs locais e QR code
+src/stems*.js    separação opcional de voz e banda (fila de tarefas, cache)
+scripts/         liberar a rede, instalar e rodar a separação
 public/          páginas da TV e do celular (HTML/CSS/JS puros)
 test/            testes
 ```
 
 ## Créditos e limites
 
-Vídeos tocam pelo player oficial do YouTube; nada é baixado. Letras vêm do LRCLIB, um acervo aberto mantido pela comunidade.
+Vídeos tocam pelo player oficial do YouTube. Só o recurso opcional de voz e banda baixa o áudio das músicas da fila, para processar no próprio computador. Letras vêm do LRCLIB, um acervo aberto mantido pela comunidade.
 Uso pessoal e doméstico.

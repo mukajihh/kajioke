@@ -11,6 +11,13 @@ html,body { margin:0; height:100%; background:#000; color:#fff; font-family:syst
 .url { font-size:4vh !important; font-weight:700; color:#fff !important; letter-spacing:.03em; }
 #next-screen small { font-size:3vh; text-transform:uppercase; letter-spacing:.2em; color:#d8ccf0; }
 #next-screen h2 { font-size:6vh; margin:2vh 6vw; }
+/* Esperando a separação de voz e banda (spec 007, RF-010) */
+.next-stems { margin-top:3vh; font-size:3vh; color:#d8ccf0; }
+.next-stems .progress { width:40vw; margin:1.5vh auto; height:1vh; }
+#next-stems-bar { height:100%; width:0; background:var(--accent); transition:width .5s ease; }
+.next-stems .hint { font-size:2.2vh; opacity:.8; }
+.skip-wait { display:none; font:inherit; font-weight:700; color:#fff; background:var(--accent); border:0; border-radius:1vh; padding:.6vh 1.4vh; margin-left:1vh; cursor:pointer; }
+body.mouse-active .skip-wait { display:inline-block; }
 .singer-big { font-size:7vh !important; color:var(--hi) !important; font-weight:800; }
 .count { font-size:12vh !important; font-weight:800; color:#fff !important; }
 /* Letra em "trilho" (spec 005 RF-006): todas as linhas ficam no DOM e deslizam; nada é trocado no meio da animação */
@@ -112,6 +119,13 @@ body.mouse-active, body.mouse-active * { cursor:default; }
 .tv-controls button.on { background:var(--accent); }
 .tc-label { font-size:1.8vh; text-transform:uppercase; letter-spacing:.15em; color:#d8ccf0; margin-right:.4vh; }
 .tc-value { font-size:2vh; min-width:6ch; text-align:center; color:#d8ccf0; }
+/* Voz e banda (spec 007) */
+.tc-sound, .tc-group { display:flex; align-items:center; gap:1vh; }
+.tv-controls button, .tv-controls .tc-value { white-space:nowrap; }
+.tc-sound .tc-value { min-width:4.5ch; }
+.tc-sep { margin-left:1.4vh; padding-left:1.4vh; border-left:.2vh solid rgba(255,255,255,.18); }
+.tc-note { min-width:0; white-space:nowrap; font-style:italic; }
+.stem-tag { font-size:2vh; margin-left:.6vh; opacity:.9; }
 /* Readicionar do histórico (spec 006): o botão só aparece com o mouse ativo */
 #hist-list .again { visibility:hidden; font-size:2.6vh; width:5vh; height:5vh; border:0; border-radius:1vh; background:var(--accent); color:#fff; cursor:pointer; }
 body.mouse-active #hist-list .again { visibility:visible; }
