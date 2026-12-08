@@ -1,0 +1,57 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  DEFAULT_MIX, GUIDE_VOCALS, normalizeMix, applyMixChange, wantedVideoIds, pickNext, pruneList, parseProgress, publicStatuses, isVideoId,
+} from '../src/stems-plan.js';
+
+const item = (videoId) => ({ id: `i-${videoId}`, video: { videoId } });
+
+test('normalizeMix limita e arredonda; inválido volta ao padrão', () => {
+  assert.deepEqual(normalizeMix(undefined), DEFAULT_MIX);
+  assert.deepEqual(normalizeMix({ vocals: 1.7, band: -2 }), { vocals: 1, band: 0 });
+  assert.deepEqual(normalizeMix({ vocals: 0.333, band: 'x' }), { vocals: 0.35, band: 1 });
+});
+
+test('applyMixChange muda só o que veio e alterna a voz guia', () => {
+  assert.deepEqual(applyMixChange({ vocals: 0, band: 1 }, { band: 0.5 }), { vocals: 0, band: 0.5 });
+  assert.deepEqual(applyMixChange({ vocals: 0, band: 1 }, { guide: true }), { vocals: GUIDE_VOCALS, band: 1 });
+  assert.deepEqual(applyMixChange({ vocals: 0.6, band: 1 }, { guide: true }), { vocals: 0, band: 1 });
+});
+
+test('wantedVideoIds: atual primeiro, sem repetir, ignora ids inválidos', () => {
+  const state = { player: { current: item('aaaaaaaaaaa') }, queue: [item('bbbbbbbbbbb'), item('aaaaaaaaaaa'), item('bad')] };
+  assert.deepEqual(wantedVideoIds(state), ['aaaaaaaaaaa', 'bbbbbbbbbbb']);
+  assert.deepEqual(wantedVideoIds({ player: { current: null }, queue: [] }), []);
+});
+
+test('pickNext pega o primeiro sem status', () => {
+  assert.equal(pickNext(['a', 'b', 'c'], { a: { status: 'ready' }, b: { status: 'error' } }), 'c');
+  assert.equal(pickNext(['a'], { a: { status: 'separating' } }), null);
+});
+
+test('pruneList apaga os mais antigos fora da fila até caber', () => {
+  const entries = [
+    { id: 'old', bytes: 50, usedAt: 1 },
+    { id: 'queued', bytes: 50, usedAt: 0 },
+    { id: 'mid', bytes: 50, usedAt: 2 },
+    { id: 'new', bytes: 50, usedAt: 3 },
+  ];
+  assert.deepEqual(pruneList(entries, 100, ['queued']), ['old', 'mid']);
+  assert.deepEqual(pruneList(entries, 1000), []);
+});
+
+test('parseProgress entende o script e o yt-dlp', () => {
+  assert.equal(parseProgress('PROGRESSO 40'), 40);
+  assert.equal(parseProgress('[download]  42.7% of 4.15MiB'), 43);
+  assert.equal(parseProgress(' 45%|####5     | 29/64 [00:15<00:18,  1.92it/s]'), 45);
+  assert.equal(parseProgress('qualquer coisa'), null);
+});
+
+test('publicStatuses filtra para a fila', () => {
+  assert.deepEqual(publicStatuses({ a: { status: 'ready' }, z: { status: 'ready' } }, ['a', 'b']), { a: { status: 'ready' } });
+});
+
+test('isVideoId', () => {
+  assert.ok(isVideoId('cxSzri346W0'));
+  assert.ok(!isVideoId('../etc/pass'));
+});

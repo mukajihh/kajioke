@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { nextPanelMode, PANEL_MODES } from './queue-eta.js';
 import { DEFAULT_STYLE, normalizeStyle, applyStyleChange } from './lyrics-style.js';
+import { DEFAULT_MIX, normalizeMix, applyMixChange } from './stems-plan.js';
 
 const HISTORY_MAX = 50;
 const OFFSET_LIMIT = 10;
@@ -11,7 +12,7 @@ const OFFSET_LIMIT = 10;
 export function emptyState() {
   return {
     queue: [],
-    player: { current: null, status: 'idle', position: 0, lyricsOffset: 0, showLyrics: true, queuePanel: 'auto', lyricsStyle: { ...DEFAULT_STYLE } },
+    player: { current: null, status: 'idle', position: 0, lyricsOffset: 0, showLyrics: true, queuePanel: 'auto', lyricsStyle: { ...DEFAULT_STYLE }, mix: { ...DEFAULT_MIX } },
     history: [],
   };
 }
@@ -44,11 +45,12 @@ export class Store {
       // Depois de reiniciar, a música atual volta para o início da fila em pausa.
       const cur = this.state.player.current;
       if (cur) this.state.queue.unshift(cur);
-      const { showLyrics, queuePanel, lyricsStyle } = this.state.player;
+      const { showLyrics, queuePanel, lyricsStyle, mix } = this.state.player;
       this.state.player = {
         ...base.player, showLyrics,
         queuePanel: PANEL_MODES.includes(queuePanel) ? queuePanel : 'auto',
         lyricsStyle: normalizeStyle(lyricsStyle),
+        mix: normalizeMix(mix),
       };
       // Letras que estavam sendo buscadas precisam ser buscadas de novo.
       for (const item of this.state.queue) if (item.lyricsStatus === 'pending') item.lyricsStatus = 'retry';
@@ -199,6 +201,13 @@ export class Store {
     this.state.player.lyricsStyle = applyStyleChange(this.state.player.lyricsStyle, change);
     this._changed();
     return this.state.player.lyricsStyle;
+  }
+
+  /** Volumes de voz e banda (spec 007). */
+  setMix(change) {
+    this.state.player.mix = applyMixChange(this.state.player.mix, change);
+    this._changed();
+    return this.state.player.mix;
   }
 
   cyclePanel() {

@@ -1,0 +1,76 @@
+// Lógica pura da separação de voz e banda (spec 007): ordem das tarefas, cache e mix.
+
+export const DEFAULT_MIX = Object.freeze({ vocals: 0, band: 1 });
+export const GUIDE_VOCALS = 0.25;
+export const STEM_NAMES = ['vocals', 'instrumental'];
+const VIDEO_ID = /^[\w-]{11}$/;
+
+export const isVideoId = (id) => VIDEO_ID.test(String(id || ''));
+
+/** Arredonda para 0,05 e limita a [0, 1]. */
+function level(v, fallback) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.round(Math.max(0, Math.min(1, n)) * 20) / 20;
+}
+
+export function normalizeMix(mix) {
+  return { vocals: level(mix?.vocals, DEFAULT_MIX.vocals), band: level(mix?.band, DEFAULT_MIX.band) };
+}
+
+/** Aplica { vocals?, band? } (valores absolutos de 0 a 1) ou { guide: true } (alterna a voz guia). */
+export function applyMixChange(mix, change = {}) {
+  const cur = normalizeMix(mix);
+  if (change.guide) return { ...cur, vocals: cur.vocals > 0 ? 0 : GUIDE_VOCALS };
+  return normalizeMix({ vocals: change.vocals ?? cur.vocals, band: change.band ?? cur.band });
+}
+
+/** Ids de vídeo na ordem em que vão tocar (atual primeiro), sem repetição. */
+export function wantedVideoIds(state) {
+  const items = [state?.player?.current, ...(state?.queue || [])];
+  const out = [];
+  for (const it of items) {
+    const id = it?.video?.videoId;
+    if (isVideoId(id) && !out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
+/** Próximo vídeo a processar: o primeiro da ordem de tocar que ainda não tem status. */
+export function pickNext(wanted, statuses) {
+  return wanted.find((id) => !statuses[id]) ?? null;
+}
+
+/**
+ * Escolhe pastas do cache para apagar até caber no limite.
+ * @param {{id: string, bytes: number, usedAt: number}[]} entries
+ * @param {number} maxBytes
+ * @param {string[]} keep ids que não podem sair (fila e música atual)
+ */
+export function pruneList(entries, maxBytes, keep = []) {
+  let total = entries.reduce((s, e) => s + e.bytes, 0);
+  const out = [];
+  const candidates = entries.filter((e) => !keep.includes(e.id)).sort((a, b) => a.usedAt - b.usedAt);
+  for (const e of candidates) {
+    if (total <= maxBytes) break;
+    out.push(e.id);
+    total -= e.bytes;
+  }
+  return out;
+}
+
+/**
+ * Lê o progresso impresso por scripts/separar.py ("PROGRESSO 40"), pelo yt-dlp ("[download]  42.0%")
+ * ou pela barra do tqdm durante a separação (" 45%|####5     | 29/64 [...").
+ */
+export function parseProgress(line) {
+  const m = /^PROGRESSO (\d{1,3})\b/.exec(line) || /\[download\]\s+(\d{1,3}(?:\.\d+)?)%/.exec(line) || /^\s*(\d{1,3})%\|/.exec(line);
+  return m ? Math.min(100, Math.round(Number(m[1]))) : null;
+}
+
+/** Status resumido para as telas: só os vídeos da fila e da música atual. */
+export function publicStatuses(statuses, wanted) {
+  const out = {};
+  for (const id of wanted) if (statuses[id]) out[id] = { ...statuses[id] };
+  return out;
+}

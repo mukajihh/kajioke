@@ -10,6 +10,8 @@ import { searchVideos, resolveVideo } from './youtube.js';
 import { findLyrics, searchLyrics, getLyricsById } from './lyrics.js';
 import { urlsFor, qrDataUrl, qrTerminal, localAddresses } from './network.js';
 import { checkNetwork } from './netcheck.js';
+import { StemsService } from './stems.js';
+import { wantedVideoIds, isVideoId, STEM_NAMES } from './stems-plan.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT) || 3000;
@@ -21,13 +23,20 @@ const io = new Server(http, { serveClient: true });
 
 let networkWarnings = [];
 const store = new Store({ file: DATA_FILE, onChange: () => broadcast() });
+// Separação de voz e banda (spec 007): opcional, desligada se faltar alguma ferramenta.
+const stems = new StemsService({ root: ROOT, dir: path.join(path.dirname(DATA_FILE), 'stems'), onChange: () => broadcast() });
+
+function fullState() {
+  return { ...store.state, stems: stems.publicState() };
+}
 
 // ---------- TVs: a primeira conectada é a principal (controla o avanço) ----------
 const tvs = []; // socket ids em ordem de chegada
 const isPrimaryTv = (socket) => tvs[0] === socket.id;
 
 function broadcast() {
-  const s = store.state;
+  stems.sync(wantedVideoIds(store.state));
+  const s = fullState();
   io.to('phones').emit('state', s);
   for (const id of tvs) io.to(id).emit('state', { ...s, tvPrimary: tvs[0] === id });
 }
@@ -69,7 +78,17 @@ app.get('/api/info', async (_req, res) => {
   res.json({ urls, qr: await qrDataUrl(urls[0]), warnings: networkWarnings });
 });
 
-app.get('/api/state', (_req, res) => res.json(store.state));
+app.get('/api/state', (_req, res) => res.json(fullState()));
+
+// Faixas separadas (spec 007). Só ids de vídeo válidos e só as duas faixas.
+app.get('/stems/:videoId/:file', (req, res) => {
+  const { videoId, file } = req.params;
+  const stem = file.replace(/\.ogg$/, '');
+  if (!isVideoId(videoId) || !STEM_NAMES.includes(stem) || file !== `${stem}.ogg` || !stems.isReady(videoId)) return res.sendStatus(404);
+  res.type('audio/ogg').sendFile(stems.filePath(videoId, stem), { maxAge: '1h' }, (err) => {
+    if (err && !res.headersSent) res.sendStatus(404);
+  });
+});
 
 app.get('/api/search', async (req, res) => {
   const q = String(req.query.q || '').trim().slice(0, 200);
@@ -107,7 +126,7 @@ io.on('connection', (socket) => {
       broadcast();
     } else {
       socket.join('phones');
-      socket.emit('state', store.state);
+      socket.emit('state', fullState());
     }
   });
 
@@ -128,11 +147,13 @@ io.on('connection', (socket) => {
 
   socket.on('queue:add', safe(({ video, singer } = {}) => {
     const item = store.add(video, singer);
+    stems.retry(item.video.videoId);
     fetchLyricsFor(item);
     return { item };
   }));
   socket.on('queue:readd', safe(({ historyId, singer } = {}) => {
     const item = store.readd(historyId, singer);
+    stems.retry(item.video.videoId);
     if (item.lyricsStatus === 'pending') fetchLyricsFor(item);
     return { item };
   }));
@@ -146,6 +167,7 @@ io.on('connection', (socket) => {
 
   socket.on('lyrics:offset', safe(({ delta } = {}) => store.shiftLyrics(delta)));
   socket.on('lyrics:style', safe((change = {}) => ({ style: store.updateLyricsStyle(change) })));
+  socket.on('mix:set', safe((change = {}) => ({ mix: store.setMix(change) })));
   socket.on('queuePanel:cycle', safe(() => ({ mode: store.cyclePanel() })));
   socket.on('lyrics:toggle', safe(() => store.toggleLyrics()));
   socket.on('lyrics:set', (payload = {}, ack) => {
@@ -186,6 +208,7 @@ http.listen(PORT, '0.0.0.0', async () => {
   console.log(`   TV (neste computador): http://localhost:${PORT}/tv`);
   console.log(`   Celulares:             ${urls[0]}`);
   for (const u of urls.slice(1)) console.log(`                          ${u}`);
+  console.log(stems.enabled ? '   Voz e banda:           separação ligada' : `   Voz e banda:           desligada. ${stems.reason}`);
   console.log('');
   try { console.log(await qrTerminal(urls[0])); } catch { /* terminal sem suporte */ }
   networkWarnings = await checkNetwork({ iface: localAddresses()[0]?.name, port: PORT });
@@ -193,6 +216,7 @@ http.listen(PORT, '0.0.0.0', async () => {
 });
 
 function shutdown() {
+  stems.stop();
   try { store.saveNow(); } catch { /* ignora */ }
   process.exit(0);
 }
