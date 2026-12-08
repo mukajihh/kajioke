@@ -126,14 +126,20 @@ function renderResults(results) {
   list.querySelectorAll('.add').forEach((btn) => btn.addEventListener('click', () => addToQueue(results[btn.dataset.i], btn)));
 }
 
-async function addToQueue(video, btn) {
+/** Nome de quem está cantando: usa o salvo no aparelho ou pede no modal (e salva). */
+async function ensureSinger() {
   let singer = singerInput.value.trim();
-  if (!singer) {
-    singer = (await ask({ title: 'Qual o seu nome?', text: 'Ele aparece na TV quando for a sua vez.', ok: 'Continuar', input: { placeholder: 'Como te chamam?' } })) || '';
-    if (!singer) return;
-    singerInput.value = singer;
-    localStorage.setItem('singer', singer);
-  }
+  if (singer) return singer;
+  singer = (await ask({ title: 'Qual o seu nome?', text: 'Ele aparece na TV quando for a sua vez.', ok: 'Continuar', input: { placeholder: 'Como te chamam?' } })) || '';
+  if (!singer) return null;
+  singerInput.value = singer;
+  localStorage.setItem('singer', singer);
+  return singer;
+}
+
+async function addToQueue(video, btn) {
+  const singer = await ensureSinger();
+  if (!singer) return;
   const already = state?.queue.some((i) => i.video.videoId === video.videoId);
   if (already && !(await ask({ title: 'Essa música já está na fila', text: 'Quer adicionar de novo mesmo assim?', ok: 'Adicionar' }))) return;
   btn.disabled = true;
@@ -213,11 +219,12 @@ function renderHistory() {
     </li>`).join('');
 }
 
-$('#history').addEventListener('click', (e) => {
+$('#history').addEventListener('click', async (e) => {
   const btn = e.target.closest('.again');
   if (!btn) return;
   const historyId = btn.closest('li').dataset.id;
-  const singer = singerInput.value.trim();
+  const singer = await ensureSinger();
+  if (!singer) return;
   btn.disabled = true;
   socket.emit('queue:readd', { historyId, singer }, (res) => {
     btn.disabled = false;

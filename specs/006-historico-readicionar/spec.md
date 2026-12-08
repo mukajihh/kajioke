@@ -10,7 +10,7 @@ Na aba **Fila** do celular, abaixo da fila, aparece "Já tocaram" com as última
 ## História 2: Readicionar uma música do histórico (P1)
 Cada item do histórico tem o botão **↻ Cantar de novo**, no celular e no painel da TV
 (visível ao mexer o mouse). A música volta para o fim da fila.
-1. **Dado** um item do histórico, **quando** alguém toca em ↻ no celular, **então** a música entra no fim da fila com o nome de quem tocou (o nome salvo no aparelho; se não houver, o cantor original).
+1. **Dado** um item do histórico, **quando** alguém toca em ↻ no celular, **então** a música entra no fim da fila com o nome de quem tocou (o nome salvo no aparelho; se não houver, o celular pede o nome no modal antes).
 2. **Dado** um clique em ↻ na TV, **então** entra com o cantor original.
 3. **Dado** que a letra já tinha sido encontrada, **então** ela é reaproveitada (sem nova busca).
 4. **Dado** um id que não está mais no histórico, **então** o celular mostra um erro.
