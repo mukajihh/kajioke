@@ -28,6 +28,50 @@ function toast(message, kind = 'info') {
 }
 socket.on('toast', ({ message, kind }) => toast(message, kind));
 
+// ---------- Modal de confirmação (substitui prompt/confirm nativos) ----------
+/**
+ * @param {{title: string, text?: string, ok?: string, cancel?: string, danger?: boolean,
+ *          input?: {value?: string, placeholder?: string}}} o
+ * @returns {Promise<boolean|string|null>} true/false para confirmação; texto ou null para entrada
+ */
+function ask(o) {
+  const dlg = $('#ask');
+  const input = $('#ask-input');
+  $('#ask-title').textContent = o.title;
+  $('#ask-text').textContent = o.text || '';
+  $('#ask-ok').textContent = o.ok || 'OK';
+  $('#ask-ok').classList.toggle('danger', Boolean(o.danger));
+  $('#ask-cancel').textContent = o.cancel || 'Cancelar';
+  input.classList.toggle('hidden', !o.input);
+  input.value = o.input?.value || '';
+  input.placeholder = o.input?.placeholder || '';
+  return new Promise((resolve) => {
+    const finish = (val) => {
+      dlg.removeEventListener('close', onClose);
+      $('#ask-form').removeEventListener('submit', onSubmit);
+      $('#ask-cancel').removeEventListener('click', onCancel);
+      if (dlg.open) dlg.close();
+      resolve(val);
+    };
+    const onSubmit = (e) => {
+      e.preventDefault();
+      if (o.input) {
+        const v = input.value.trim();
+        if (!v) { input.focus(); return; }
+        finish(v);
+      } else finish(true);
+    };
+    const onCancel = () => finish(o.input ? null : false);
+    const onClose = () => finish(o.input ? null : false); // Esc ou voltar
+    $('#ask-form').addEventListener('submit', onSubmit);
+    $('#ask-cancel').addEventListener('click', onCancel);
+    dlg.addEventListener('close', onClose);
+    dlg.showModal();
+    if (o.input) setTimeout(() => input.focus(), 50);
+    else $('#ask-ok').focus();
+  });
+}
+
 // ---------- Busca ----------
 const looksLikeLink = (s) => /(youtube\.com|youtu\.be)\//i.test(s) || /^[\w-]{11}$/.test(s);
 
@@ -82,16 +126,16 @@ function renderResults(results) {
   list.querySelectorAll('.add').forEach((btn) => btn.addEventListener('click', () => addToQueue(results[btn.dataset.i], btn)));
 }
 
-function addToQueue(video, btn) {
+async function addToQueue(video, btn) {
   let singer = singerInput.value.trim();
   if (!singer) {
-    singer = (prompt('Qual o seu nome?') || '').trim();
+    singer = (await ask({ title: 'Qual o seu nome?', text: 'Ele aparece na TV quando for a sua vez.', ok: 'Continuar', input: { placeholder: 'Como te chamam?' } })) || '';
     if (!singer) return;
     singerInput.value = singer;
     localStorage.setItem('singer', singer);
   }
   const already = state?.queue.some((i) => i.video.videoId === video.videoId);
-  if (already && !confirm('Essa música já está na fila. Adicionar de novo?')) return;
+  if (already && !(await ask({ title: 'Essa música já está na fila', text: 'Quer adicionar de novo mesmo assim?', ok: 'Adicionar' }))) return;
   btn.disabled = true;
   socket.emit('queue:add', { video, singer }, (res) => {
     btn.disabled = false;
@@ -183,7 +227,7 @@ $('#history').addEventListener('click', (e) => {
   });
 });
 
-$('#queue').addEventListener('click', (e) => {
+$('#queue').addEventListener('click', async (e) => {
   const btn = e.target.closest('button[data-act]');
   if (!btn) return;
   const id = btn.closest('li').dataset.id;
@@ -191,14 +235,18 @@ $('#queue').addEventListener('click', (e) => {
   if (btn.dataset.act === 'up') socket.emit('queue:move', { id, to: idx - 1 });
   if (btn.dataset.act === 'remove') {
     const item = state.queue[idx];
-    if (confirm(`Remover "${item.video.title}" (${item.singer}) da fila?`)) socket.emit('queue:remove', { id });
+    if (await ask({ title: 'Remover da fila?', text: `"${item.video.title}" · ${item.singer}`, ok: 'Remover', danger: true })) socket.emit('queue:remove', { id });
   }
   if (btn.dataset.act === 'lyrics') openLyricsPicker(state.queue[idx]);
 });
 
 // ---------- Controles ----------
 $('#btn-play').addEventListener('click', () => socket.emit(state.player.status === 'paused' ? 'player:play' : 'player:pause'));
-$('#btn-skip').addEventListener('click', () => { if (confirm('Pular a música atual?')) socket.emit('player:skip'); });
+$('#btn-skip').addEventListener('click', async () => {
+  const cur = state?.player.current;
+  const ok = await ask({ title: 'Pular a música atual?', text: cur ? `"${cur.video.title}" · ${cur.singer}` : '', ok: 'Pular', danger: true });
+  if (ok) socket.emit('player:skip');
+});
 $('#btn-restart').addEventListener('click', () => socket.emit('player:restart'));
 document.querySelectorAll('[data-offset]').forEach((b) => b.addEventListener('click', () => socket.emit('lyrics:offset', { delta: Number(b.dataset.offset) })));
 $('#btn-lyrics-toggle').addEventListener('click', () => socket.emit('lyrics:toggle'));

@@ -19,5 +19,8 @@ Cada item do histórico tem o botão **↻ Cantar de novo**, no celular e no pai
 - **RF-001**: Evento `queue:readd` `{ historyId, singer? }` → ack `{ ok, item }`.
 - **RF-002**: O item novo recebe um id novo; vídeo e letra são copiados do histórico.
 
+### Ajuste (2026-12-07)
+- **RF-003**: O celular NÃO DEVE usar `prompt()`/`confirm()` nativos. Nome do cantor, pular música, remover da fila e música repetida usam um modal no estilo da página (cancelável com Esc/voltar, ação destrutiva em destaque).
+
 ## Fora de escopo
 - Limpar o histórico; histórico com mais de 50 itens (limite existente).

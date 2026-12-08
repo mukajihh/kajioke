@@ -62,3 +62,19 @@ dialog::backdrop { background:rgba(0,0,0,.6); }
 #history li { grid-template-columns:72px 1fr auto; opacity:.92; }
 #history img { width:72px; }
 #history .again { background:var(--card2); font-size:.85rem; padding:.5em .7em; white-space:nowrap; }
+/* Modal de confirmação no estilo da página (spec 006, RF-003) */
+.ask { width:min(420px,90vw); padding:0; border:1px solid var(--card2); border-radius:18px; background:var(--card); color:var(--fg); box-shadow:0 20px 60px rgba(0,0,0,.6); }
+.ask::backdrop { background:rgba(10,4,20,.7); backdrop-filter:blur(3px); }
+.ask[open] { animation:ask-in .18s ease-out; }
+@keyframes ask-in { from { opacity:0; transform:translateY(12px) scale(.97); } to { opacity:1; transform:none; } }
+.ask form { padding:20px; display:flex; flex-direction:column; gap:12px; }
+.ask h2 { margin:0; font-size:1.15rem; }
+.ask p { margin:0; color:var(--muted); }
+.ask p:empty { display:none; }
+.ask input { background:var(--bg); border:1px solid var(--card2); border-radius:10px; padding:.75em .85em; font-size:1.05rem; }
+.ask input:focus { outline:2px solid var(--accent); outline-offset:1px; }
+.ask-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:4px; }
+.ask-actions button { min-width:6.5em; padding:.7em 1em; font-weight:600; }
+.ask .primary { background:linear-gradient(135deg,var(--accent2),var(--accent)); color:#fff; }
+.ask .primary.danger { background:#d6336c; }
+.ask .ghost-btn { background:transparent; border:1px solid var(--card2); color:var(--muted); }
