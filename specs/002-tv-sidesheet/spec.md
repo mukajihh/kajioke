@@ -61,6 +61,9 @@ Pelo celular ou pelo teclado da TV, alterna-se entre **automático**, **sempre v
 - **RF-004**: No modo `auto`, o painel DEVE aparecer em mudanças da fila, na transição e no início de cada música, e sumir sozinho.
 - **RF-005**: Com o painel visível, a letra DEVE ocupar a área à esquerda do painel.
 - **RF-006**: O painel DEVE substituir a lista de "próximos" do canto superior direito.
+- **RF-007** *(adicionado em 2026-12-07)*: Com o painel fechado, a TV DEVE mostrar sempre, no canto superior direito, um cartão "A seguir" com o cantor e a música do próximo item (ou "Fila vazia"). Com o painel aberto, o próximo item é o primeiro da lista, destacado.
+- **RF-008** *(adicionado em 2026-12-07)*: Na tela de espera (nada tocando, QR code grande), o painel lateral DEVE mostrar o histórico das últimas músicas tocadas (cantor, música, há quanto tempo), exceto no modo oculto ou sem histórico.
+- **RF-009** *(adicionado em 2026-12-07)*: A tela de espera DEVE ter um ícone no canto superior esquerdo para entrar e sair da tela cheia.
 
 ### Entidades-chave
 - **PlayerState.queuePanel**: `'auto' | 'pinned' | 'hidden'`, padrão `'auto'`.
@@ -72,4 +75,3 @@ Pelo celular ou pelo teclado da TV, alterna-se entre **automático**, **sempre v
 
 ## Fora de escopo
 - Reordenar pela TV (continua só no celular).
-- Mostrar o histórico de músicas já tocadas.

@@ -74,7 +74,7 @@ app.get('/api/search', async (req, res) => {
   const q = String(req.query.q || '').trim().slice(0, 200);
   if (!q) return res.status(400).json({ error: 'Digite o nome de uma música' });
   try {
-    const results = await searchVideos(q, { karaoke: req.query.karaoke !== '0' });
+    const results = await searchVideos(q, { karaoke: req.query.karaoke === '1' });
     res.json({ results });
   } catch (err) {
     console.warn(`Busca falhou: ${err.message}`);

@@ -4,7 +4,7 @@ Transforma um computador ligado à TV numa central de karaokê. Os vídeos vêm 
 a letra aparece sincronizada na tela e qualquer pessoa no mesmo Wi-Fi monta a fila pelo celular.
 
 - **TV**: toca o vídeo em tela cheia, mostra a letra sincronizada (via [LRCLIB](https://lrclib.net)), o próximo cantor e um QR code para entrar.
-- **Celular**: busca no YouTube (priorizando versões karaokê), adiciona com seu nome, vê a fila, reordena, pula, pausa e ajusta o atraso da letra.
+- **Celular**: busca no YouTube (clipes oficiais primeiro, versões karaokê por último), adiciona com seu nome, vê a fila, reordena, pula, pausa e ajusta o atraso da letra.
 - **Som**: sai pela saída de áudio padrão do computador. Ligue a caixa/mesa externa nela (P2, HDMI, óptica ou Bluetooth).
 - Roda em **Windows, macOS e Linux**. Sem conta, sem chave de API, sem banco de dados.
 

@@ -79,7 +79,7 @@ Se o servidor for reiniciado, a fila volta como estava.
 ### Funcionais
 - **RF-001**: O sistema DEVE servir uma página para celulares e outra para a TV na rede local.
 - **RF-002**: O sistema DEVE mostrar, ao iniciar, o endereço de rede local e um QR code.
-- **RF-003**: O sistema DEVE buscar vídeos no YouTube sem exigir chave de API, priorizando versões karaokê (opção desligável).
+- **RF-003**: O sistema DEVE buscar vídeos no YouTube sem exigir chave de API, priorizando versões karaokê (opção desligável). *Alterado pela [spec 004](../004-busca-clipes-oficiais/spec.md): clipes oficiais primeiro, karaokê por último.*
 - **RF-004**: O sistema DEVE aceitar um link ou ID de vídeo do YouTube colado diretamente.
 - **RF-005**: O sistema DEVE manter uma fila única, compartilhada em tempo real entre todos os aparelhos.
 - **RF-006**: O sistema DEVE tocar os vídeos pelo player incorporado oficial do YouTube.

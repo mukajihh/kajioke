@@ -45,6 +45,7 @@ main { padding:12px; }
 .pos { color:var(--muted); font-weight:700; text-align:center; }
 .tag { font-size:.72rem; padding:0 .4em; border-radius:6px; background:var(--card2); color:var(--muted); margin-left:4px; }
 .tag.found { color:var(--ok); }
+.tag.official { color:var(--accent); }
 dialog { width:min(560px,94vw); max-height:86vh; background:var(--bg); color:var(--fg); border:1px solid var(--card2); border-radius:var(--radius); padding:12px; }
 dialog::backdrop { background:rgba(0,0,0,.6); }
 .dialog-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
