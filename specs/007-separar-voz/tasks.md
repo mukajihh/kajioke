@@ -2,10 +2,10 @@
 
 Formato: `- [x] T001 (#N) [P] [H1] Descrição`. `(#N)` = issue no GitHub (rótulo `spec:007`).
 
-- [ ] T001 Constituição 2.0.0: recursos opcionais e processamento local de áudio (`.specify/memory/constitution.md`)
-- [ ] T002 [P] [H1] Lógica pura da fila de separação e do cache (`src/stems-plan.js`, testes)
-- [ ] T003 [H1] `StemsService`: detecção, download, separação e cache (`src/stems.js`, `scripts/separar.py`)
-- [ ] T004 [H2] `player.mix` e evento `mix:set`; rota `/stems`; `stems` no estado (`src/state.js`, `src/server.js`, testes)
-- [ ] T005 [H1] TV: faixas em sincronia com o vídeo mudo e controle Som na barra (`public/tv.*`)
-- [ ] T006 [H2] [H3] Celular: linha Som e status da separação na fila (`public/index.html`, `public/phone.*`)
-- [ ] T007 Instalador `npm run instalar-separacao` e README (`scripts/instalar-separacao.js`, `package.json`, `README.md`)
+- [x] T001 Constituição 2.0.0: recursos opcionais e processamento local de áudio (`.specify/memory/constitution.md`)
+- [x] T002 [P] [H1] Lógica pura da fila de separação e do cache (`src/stems-plan.js`, testes)
+- [x] T003 [H1] `StemsService`: detecção, download, separação e cache (`src/stems.js`, `scripts/separar.py`)
+- [x] T004 [H2] `player.mix` e evento `mix:set`; rota `/stems`; `stems` no estado (`src/state.js`, `src/server.js`, testes)
+- [x] T005 [H1] TV: faixas em sincronia com o vídeo mudo e controle Som na barra (`public/tv.*`)
+- [x] T006 [H2] [H3] Celular: linha Som e status da separação na fila (`public/index.html`, `public/phone.*`)
+- [x] T007 Instalador `npm run instalar-separacao` e README (`scripts/instalar-separacao.js`, `package.json`, `README.md`)
