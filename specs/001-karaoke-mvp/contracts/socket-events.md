@@ -1,0 +1,32 @@
+# Contrato de eventos (Socket.IO)
+
+Todo cliente, ao conectar, recebe `state` com o `AppState` completo. Toda mutação gera
+um novo `state` para todos (o estado é pequeno, então enviamos tudo em vez de deltas).
+
+## Cliente → servidor
+| Evento | Payload | Quem envia |
+|---|---|---|
+| `hello` | `{ role: "tv" \| "phone" }` | todos |
+| `queue:add` | `{ video: Video, singer: string }` → ack `{ ok, item?, error? }` | celular |
+| `queue:remove` | `{ id }` | celular |
+| `queue:move` | `{ id, to: number }` | celular |
+| `player:play` / `player:pause` | — | celular |
+| `player:skip` | — | celular |
+| `player:restart` | — | celular |
+| `lyrics:offset` | `{ delta: number }` | celular |
+| `lyrics:toggle` | — | celular |
+| `lyrics:set` | `{ itemId, lyricsId \| null }` | celular |
+| `tv:ended` | `{ itemId }` | TV principal |
+| `tv:error` | `{ itemId, code }` | TV principal |
+| `tv:progress` | `{ itemId, position, status }` | TV principal |
+
+## Servidor → cliente
+| Evento | Payload |
+|---|---|
+| `state` | `AppState` + `{ tvPrimary: boolean }` para a TV |
+| `toast` | `{ message, kind: "info" \| "error" }` |
+| `player:command` | `{ action: "play" \| "pause" \| "restart" }` (só TVs) |
+
+## Regras
+- `tv:ended`/`tv:error` só são aceitos se `itemId` for o item atual (evita pulo duplo com duas TVs).
+- Apenas a TV principal (primeira conectada) envia `tv:*`; se ela sair, a próxima assume.
