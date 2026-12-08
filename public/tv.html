@@ -30,6 +30,11 @@
     <h2 id="next-title"></h2>
     <p class="singer-big">🎤 <span id="next-singer"></span></p>
     <p id="next-count" class="count"></p>
+    <div id="next-stems" class="next-stems hidden">
+      <p id="next-stems-text"></p>
+      <div class="progress"><div id="next-stems-bar"></div></div>
+      <p class="hint">Para não esperar: no celular, <b>Tocar já</b> <button id="btn-skip-wait" class="skip-wait">Tocar já</button></p>
+    </div>
   </section>
 
   <div id="lyrics" class="lyrics hidden" aria-live="off">
@@ -79,7 +84,25 @@
     <button data-style="shadow" id="tc-shadow" title="Sombra atrás da letra (S)">Sombra</button>
     <button data-style="position" id="tc-position" title="Letra no centro ou embaixo (P)">Embaixo</button>
     <button data-style="panel" id="tc-panel" title="Painel da fila (F)">Fila</button>
+    <span id="tc-sound" class="tc-sound">
+      <span class="tc-label tc-sep">Som</span>
+      <span id="tc-sound-off" class="tc-value tc-note">Áudio original</span>
+      <span id="tc-sound-on" class="tc-group">
+        <button data-mix="guide" id="tc-guide" title="Liga ou desliga a voz guia (V)">Voz</button>
+        <button data-mix="vocals" data-step="-0.1" title="Menos voz">−</button>
+        <span id="tc-vocals" class="tc-value">0%</span>
+        <button data-mix="vocals" data-step="0.1" title="Mais voz">+</button>
+        <span class="tc-label">Banda</span>
+        <button data-mix="band" data-step="-0.1" title="Menos banda">−</button>
+        <span id="tc-band" class="tc-value">100%</span>
+        <button data-mix="band" data-step="0.1" title="Mais banda">+</button>
+      </span>
+    </span>
   </div>
+
+  <!-- Faixas separadas (spec 007): tocam no lugar do áudio do YouTube, presas ao tempo do vídeo -->
+  <audio id="stem-vocals" preload="auto"></audio>
+  <audio id="stem-band" preload="auto"></audio>
 
   <div id="secondary" class="badge-secondary hidden">TV secundária (espelho)</div>
   <div id="toast" class="toast"></div>
