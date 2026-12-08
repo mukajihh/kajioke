@@ -8,9 +8,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # macOS fica só nos instaladores (release.yml): em repositório privado ele gasta 10x os minutos
+        # e os runners às vezes nem pegam o job ("The job was not acquired by Runner").
+        os: [ubuntu-latest, windows-latest]
         node: [20, 22]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
