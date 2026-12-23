@@ -140,7 +140,11 @@ async function main() {
 
   const nvidia = Boolean(which('nvidia-smi'));
   log(`Instalando audio-separator (${nvidia ? 'GPU NVIDIA' : IS_MAC ? 'Apple/CPU' : 'CPU'})`);
-  run(uv, ['pip', 'install', '--python', python, nvidia ? 'audio-separator[gpu]' : 'audio-separator[cpu]', 'audioread'], { env });
+  // O diffq só serve a outros modelos e precisa de compilador, que um Mac novo não tem: fica de fora.
+  const overrides = path.join(SEP, 'sem-diffq.txt');
+  fs.writeFileSync(overrides, "diffq; sys_platform == 'never'\n");
+  // torchaudio: acha o tempo das palavras na voz (spec 015).
+  run(uv, ['pip', 'install', '--python', python, '--override', overrides, nvidia ? 'audio-separator[gpu]' : 'audio-separator[cpu]', 'audioread', 'torchaudio'], { env });
   const hasCudaTorch = () => spawnSync(python, ['-I', '-c', 'import torch, sys; sys.exit(0 if torch.cuda.is_available() else 1)'], { stdio: 'ignore' }).status === 0;
   if (nvidia && !hasCudaTorch()) {
     log('Instalando PyTorch com CUDA (download grande, alguns minutos)');
@@ -148,7 +152,7 @@ async function main() {
   }
 
   log('Conferindo');
-  run(python, ['-I', '-c', 'import torch, audio_separator; print("  PyTorch", torch.__version__, "| GPU:", "sim" if torch.cuda.is_available() else "não")']);
+  run(python, ['-I', '-c', 'import torch, torchaudio, audio_separator; print("  PyTorch", torch.__version__, "| GPU:", "sim" if torch.cuda.is_available() else "não")']);
 
   fs.writeFileSync(path.join(SEP, 'config.json'), JSON.stringify({ ytdlp, ffmpeg, python }, null, 2));
   console.log('\n✅ Pronto! Feche e abra o karaokê de novo (ou npm start). O terminal deve mostrar "Voz e banda: separação ligada".');
