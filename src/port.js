@@ -7,7 +7,7 @@ export function portsToTry(env = process.env) {
   return fixed ? [fixed] : DEFAULT_PORTS;
 }
 
-/** Porta em que já existe um Karaokê Central aberto neste computador, ou null. */
+/** Porta em que já existe um Kajiokê aberto neste computador, ou null. */
 export async function findRunning(ports) {
   for (const port of ports) {
     try {

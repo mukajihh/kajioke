@@ -1,5 +1,5 @@
 #!/bin/sh
-# Instala o Karaokê Central para o usuário atual (spec 008). Não precisa de sudo.
+# Instala o Kajiokê para o usuário atual (spec 008). Não precisa de sudo.
 #   ./instalar.sh            instala ou atualiza
 #   ./instalar.sh --remover  desinstala (os dados em ~/.local/share/karaoke-central ficam)
 set -e
@@ -10,7 +10,7 @@ BIN="$HOME/.local/bin"
 
 if [ "$1" = "--remover" ]; then
   rm -rf "$DEST" "$APPS/karaoke-central.desktop" "$APPS/karaoke-central-separacao.desktop" "$BIN/karaoke-central"
-  echo "Karaokê Central removido."
+  echo "Kajiokê removido."
   exit 0
 fi
 
@@ -24,7 +24,7 @@ ln -sf "$DEST/karaoke-central" "$BIN/karaoke-central"
 cat > "$APPS/karaoke-central.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Karaokê Central
+Name=Kajiokê
 Comment=Karaokê com YouTube na TV e fila pelo celular
 Exec="$DEST/karaoke-central"
 Icon=$DEST/icone.png
@@ -35,7 +35,7 @@ EOF
 cat > "$APPS/karaoke-central-separacao.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Karaokê Central: instalar separação de voz
+Name=Kajiokê: instalar separação de voz
 Comment=Opcional: separa voz e banda das músicas
 Exec="$DEST/karaoke-central" --separacao
 Icon=$DEST/icone.png
@@ -44,4 +44,4 @@ Categories=AudioVideo;Audio;
 EOF
 
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPS" || true
-echo "Pronto! Abra \"Karaokê Central\" no menu de aplicativos ou rode: karaoke-central"
+echo "Pronto! Abra \"Kajiokê\" no menu de aplicativos ou rode: karaoke-central"

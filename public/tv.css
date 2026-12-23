@@ -24,9 +24,9 @@ body.video-ending .end-cover { opacity:1; }
 .screen { z-index:5; display:flex; flex-direction:column; justify-content:center; padding:calc(var(--u) * 80); transition:right .45s ease; }
 body.sheet-open .screen { right:var(--sheet-w); }
 .start { z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(var(--u) * 28); text-align:center; cursor:default; }
-.start h1 { font:800 calc(var(--u) * 260)/.9 var(--font-title); }
-.start h1 span { --p:52%; }
-.start .mascot { height:calc(var(--u) * 340); }
+.start h1 { margin-bottom:calc(var(--u) * 56); font:800 calc(var(--u) * 340)/.9 var(--font-title); }
+.start h1 em { color:var(--yellow); font-style:normal; }
+.start .mascot { height:calc(var(--u) * 310); }
 .start .btn { padding:calc(var(--u) * 28) calc(var(--u) * 72); border-radius:calc(var(--u) * 28); font:700 calc(var(--u) * 60)/1.1 var(--font-title); }
 .start p { color:#E4DCF8; }
 

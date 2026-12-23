@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480">
-  <!-- Logo do Karaokê Central (spec 016): um microfone cantando. Os olhos são o acento do "ê"; amarelo e branco são a letra pintada. -->
+  <!-- Logo do Kajiokê (spec 016): um microfone cantando. Os olhos são o acento do "ê"; amarelo e branco são a letra pintada. -->
   <clipPath id="head"><circle r="140"/></clipPath>
   <g transform="translate(240 158) rotate(24)">
     <path d="M-66 176H66L46 306a46 34 0 0 1-92 0Z" fill="#FFF"/>

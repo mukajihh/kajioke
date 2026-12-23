@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Gera o app instalável (spec 008): Node.js oficial + o karaokê, sem compilar nada.
 //
-//   npm run empacotar -- --os win   --arch x64   [--instalador]   → dist/KaraokeCentral-Setup-<v>-x64.exe (Inno Setup)
-//   npm run empacotar -- --os mac   --arch arm64 [--instalador]   → dist/KaraokeCentral-<v>-mac-arm64.dmg (só no macOS)
-//   npm run empacotar -- --os linux --arch x64                    → dist/KaraokeCentral-<v>-linux-x64.tar.gz
+//   npm run empacotar -- --os win   --arch x64   [--instalador]   → dist/Kajioke-Setup-<v>-x64.exe (Inno Setup)
+//   npm run empacotar -- --os mac   --arch arm64 [--instalador]   → dist/Kajioke-<v>-mac-arm64.dmg (só no macOS)
+//   npm run empacotar -- --os linux --arch x64                    → dist/Kajioke-<v>-linux-x64.tar.gz
 //
 // Sem --os/--arch, usa o sistema atual. --node <versão> fixa o Node (padrão: LTS mais recente).
 // Sem --instalador, deixa só a pasta montada em dist/<os>-<arch>/ (e o .tar.gz no Linux).
@@ -83,7 +83,7 @@ function copy(src, dest) {
 }
 
 async function main() {
-  console.log(`🎤 Empacotando Karaokê Central ${VERSION} para ${OS}-${ARCH}`);
+  console.log(`🎤 Empacotando Kajiokê ${VERSION} para ${OS}-${ARCH}`);
   const version = await nodeVersion();
   step(`Node.js ${version}`);
   const nodeDir = await getNode(version);
@@ -91,8 +91,8 @@ async function main() {
   const stage = path.join(DIST, `${OS}-${ARCH}`);
   fs.rmSync(stage, { recursive: true, force: true });
   // Layout comum: <base>/node e <base>/app. No macOS, <base> é o Resources do .app.
-  const appBundle = path.join(stage, 'Karaoke Central.app');
-  const base = OS === 'mac' ? path.join(appBundle, 'Contents', 'Resources') : path.join(stage, 'Karaoke Central');
+  const appBundle = path.join(stage, 'Kajioke.app');
+  const base = OS === 'mac' ? path.join(appBundle, 'Contents', 'Resources') : path.join(stage, 'Kajioke');
   fs.mkdirSync(path.join(base, 'node'), { recursive: true });
 
   step('Copiando o Node');
@@ -130,7 +130,7 @@ async function packWindows(base) {
   const iss = path.join(DIST, 'karaoke.iss');
   fs.writeFileSync(iss, `\uFEFF${fs.readFileSync(path.join(INST, 'windows', 'karaoke.iss'), 'utf8')}`);
   run(iscc, [`/DAppVersion=${VERSION}`, `/DSourceDir=${base}`, `/DOutputDir=${DIST}`, `/DIconFile=${path.join(INST, 'icone.ico')}`, '/Qp', iss]);
-  console.log(`\n✅ ${path.join(DIST, `KaraokeCentral-Setup-${VERSION}-x64.exe`)}`);
+  console.log(`\n✅ ${path.join(DIST, `Kajioke-Setup-${VERSION}-x64.exe`)}`);
 }
 
 async function packMac(appBundle, base, stage) {
@@ -150,7 +150,7 @@ async function packMac(appBundle, base, stage) {
     fs.writeFileSync(path.join(base, 'AppIcon.icns'), pngToIcns(fs.readFileSync(path.join(INST, 'icone.png'))));
     if (!flag('instalador')) return console.log(`\n✅ .app montado: ${appBundle}`);
     step('Gerando o .zip (o .dmg só sai num Mac)');
-    const zip = path.join(DIST, `KaraokeCentral-${VERSION}-mac-${ARCH}.zip`);
+    const zip = path.join(DIST, `Kajioke-${VERSION}-mac-${ARCH}.zip`);
     fs.rmSync(zip, { force: true });
     run('zip', ['-qry', zip, '.'], { cwd: stage }); // -y mantém links; o zip guarda as permissões de execução
     return console.log(`\n✅ ${zip}`);
@@ -168,9 +168,9 @@ async function packMac(appBundle, base, stage) {
   if (!flag('instalador')) return console.log(`\n✅ ${appBundle}`);
   step('Gerando o .dmg');
   fs.symlinkSync('/Applications', path.join(stage, 'Applications'));
-  const dmg = path.join(DIST, `KaraokeCentral-${VERSION}-mac-${ARCH}.dmg`);
+  const dmg = path.join(DIST, `Kajioke-${VERSION}-mac-${ARCH}.dmg`);
   fs.rmSync(dmg, { force: true });
-  run('hdiutil', ['create', '-volname', 'Karaokê Central', '-srcfolder', stage, '-ov', '-format', 'UDZO', dmg]);
+  run('hdiutil', ['create', '-volname', 'Kajiokê', '-srcfolder', stage, '-ov', '-format', 'UDZO', dmg]);
   console.log(`\n✅ ${dmg}`);
 }
 
@@ -192,8 +192,8 @@ async function packLinux(base, stage) {
   }
   fs.copyFileSync(path.join(INST, 'icone.png'), path.join(base, 'icone.png'));
   step('Gerando o .tar.gz');
-  const out = path.join(DIST, `KaraokeCentral-${VERSION}-linux-${ARCH}.tar.gz`);
-  run('tar', ['-czf', out, '-C', stage, 'Karaoke Central']);
+  const out = path.join(DIST, `Kajioke-${VERSION}-linux-${ARCH}.tar.gz`);
+  run('tar', ['-czf', out, '-C', stage, 'Kajioke']);
   console.log(`\n✅ ${out}`);
 }
 

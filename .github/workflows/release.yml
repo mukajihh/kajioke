@@ -2,7 +2,7 @@ name: Instaladores
 # Gera os instaladores (spec 008). Numa tag v* publica tudo na página da versão;
 # em PRs que mexem no empacotamento, só gera os arquivos para conferir.
 #
-# macOS: o .zip com o "Karaoke Central.app" é montado num runner Linux, então a versão
+# macOS: o .zip com o "Kajioke.app" é montado num runner Linux, então a versão
 # não depende dos runners de macOS (que no repositório privado muitas vezes nem pegam o job).
 # O .dmg é opcional: rode este workflow manualmente com "dmg" marcado e a tag da versão
 # para gerá-lo num Mac e anexá-lo à versão já publicada.
@@ -52,8 +52,8 @@ jobs:
         if: matrix.arch == 'x64' && matrix.os != 'mac'
         shell: bash
         run: |
-          if [ "${{ matrix.os }}" = "win" ]; then BASE="dist/win-x64/Karaoke Central"; NODE="$BASE/node/node.exe";
-          else BASE="dist/linux-x64/Karaoke Central"; NODE="$BASE/node/bin/node"; fi
+          if [ "${{ matrix.os }}" = "win" ]; then BASE="dist/win-x64/Kajioke"; NODE="$BASE/node/node.exe";
+          else BASE="dist/linux-x64/Kajioke"; NODE="$BASE/node/bin/node"; fi
           KARAOKE_HOME="$RUNNER_TEMP/karaoke" KARAOKE_ABRIR_TV=0 PORT=3123 "$NODE" "$BASE/app/scripts/iniciar.js" &
           for i in $(seq 1 40); do curl -fs http://127.0.0.1:3123/api/info && break; sleep 0.5; done
           curl -fs http://127.0.0.1:3123/tv > /dev/null
@@ -61,7 +61,7 @@ jobs:
         if: matrix.os == 'mac'
         run: |
           ZIP=$(ls dist/*.zip)
-          zipinfo "$ZIP" | grep -E '^-rwx.*Karaoke Central.app/Contents/MacOS/karaoke-central$'
+          zipinfo "$ZIP" | grep -E '^-rwx.*Kajioke.app/Contents/MacOS/karaoke-central$'
           zipinfo "$ZIP" | grep -E '^-rwx.*Contents/Resources/node/bin/node$'
           zipinfo "$ZIP" | grep -q 'Contents/Info.plist'
       - uses: actions/upload-artifact@v4

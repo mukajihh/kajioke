@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { portsToTry } from '../src/port.js';
 
+// Nome antigo, mantido de propósito: assim as regras já criadas são substituídas ou removidas (spec 017).
 export const RULE_PREFIX = 'Karaokê Central';
 
 export function ruleName(port) {
@@ -24,8 +25,8 @@ export function firewallScript(ports, remove = false) {
     return p;
   });
   const rules = [
-    ...list.map((p) => ({ name: ruleName(p), protocol: 'TCP', port: p, why: 'acessem o Karaokê Central' })),
-    { name: MDNS_RULE, protocol: 'UDP', port: 5353, why: 'encontrem o Karaokê Central pelo nome' },
+    ...list.map((p) => ({ name: ruleName(p), protocol: 'TCP', port: p, why: 'acessem o Kajiokê' })),
+    { name: MDNS_RULE, protocol: 'UDP', port: 5353, why: 'encontrem o Kajiokê pelo nome' },
   ];
   return rules.flatMap((r) => [
     `Remove-NetFirewallRule -DisplayName '${r.name}' -ErrorAction SilentlyContinue`,
@@ -58,8 +59,8 @@ function main() {
   const encoded = Buffer.from(inner, 'utf16le').toString('base64');
   const outer = `$p = Start-Process powershell.exe -Verb RunAs -Wait -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile','-EncodedCommand','${encoded}'; exit $p.ExitCode`;
   console.log(remove
-    ? `Removendo as regras do Karaokê Central (TCP ${portList} e UDP 5353). Confirme o aviso de administrador do Windows…`
-    : `Criando as regras do Karaokê Central (TCP ${portList} e UDP 5353, só rede local). Confirme o aviso de administrador do Windows…`);
+    ? `Removendo as regras do Kajiokê (TCP ${portList} e UDP 5353). Confirme o aviso de administrador do Windows…`
+    : `Criando as regras do Kajiokê (TCP ${portList} e UDP 5353, só rede local). Confirme o aviso de administrador do Windows…`);
   const r = spawnSync('powershell.exe', ['-NoProfile', '-Command', outer], { stdio: 'inherit' });
   if (r.status === 0) {
     console.log(remove ? 'Pronto, regras removidas.' : 'Pronto! Os celulares já devem conseguir abrir o karaokê.');
