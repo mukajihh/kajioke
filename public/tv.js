@@ -122,6 +122,7 @@ updateFsButton();
 
 $('#btn-start').addEventListener('click', () => {
   started = true;
+  unlockStems();
   $('#start').classList.add('hidden');
   document.documentElement.requestFullscreen?.().catch(() => {});
   sync();
@@ -144,11 +145,12 @@ socket.on('player:command', ({ action, itemId, position }) => {
   showPlaybar();
 });
 let toastTimer;
-socket.on('toast', ({ message }) => {
+function showToast(message) {
   const el = $('#toast');
   $('#toast-text').textContent = message; el.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 6000);
-});
+}
+socket.on('toast', ({ message }) => showToast(message));
 
 // ---------- Ponto da música (spec 011) ----------
 // Logo depois do seekTo, o player ainda devolve o tempo antigo: até ele chegar, vale o ponto pedido.
@@ -192,7 +194,8 @@ function startTransition(item) {
   // A música se pinta de amarelo durante a contagem.
   songPaint?.cancel();
   songPaint = $('#next-track').animate([{ '--p': '0%' }, { '--p': '100%' }], { duration: NEXT_SCREEN_MS, fill: 'forwards' });
-  const waitFrom = Date.now();
+  let progressAt = Date.now();
+  let lastProgress = '';
   show('next');
   setNextScreen(item); // com a tela visível, para medir o título
   updateSheetVisibility();
@@ -205,12 +208,16 @@ function startTransition(item) {
     if (!now) return sync();
     // Alguém pulou durante a contagem: anuncia quem canta de verdade.
     if (now.id !== item.id) return startTransition(now);
-    // Voz e banda ainda separando: espera aqui, com o andamento (spec 007, RF-010).
-    if (K.waitingStems(state, now) && Date.now() - waitFrom < STEMS_MAX_WAIT_MS) {
+    // Voz e banda ainda separando: espera aqui enquanto a separação avança (spec 007, RF-010).
+    const progress = JSON.stringify(state.stems?.items);
+    if (progress !== lastProgress) { lastProgress = progress; progressAt = Date.now(); }
+    if (K.waitingStems(state, now) && Date.now() - progressAt < STEMS_STALLED_MS) {
       showStemsWait(now);
       transitionTimer = setTimeout(tryStart, 500);
       return;
     }
+    if (K.waitingStems(state, now)) showToast('A banda está demorando demais. Começamos com a música original, e a banda entra se ficar pronta.');
+    else if (now.separate && K.stemInfo(state, now.video.videoId).failed) showToast('Não deu para separar a banda desta música. Tocando a original.');
     loadedId = now.id;
     pendingSeek = null;
     lastLine = null;
@@ -222,7 +229,7 @@ function startTransition(item) {
   }, NEXT_SCREEN_MS);
 }
 
-const STEMS_MAX_WAIT_MS = 4 * 60 * 1000; // depois disso toca com o áudio original
+const STEMS_STALLED_MS = 4 * 60 * 1000; // sem nenhum avanço por esse tempo, toca com o áudio original
 function showStemsWait(item) {
   const { progress } = K.stemInfo(state, item.video.videoId);
   songPaint?.cancel();
@@ -319,6 +326,8 @@ const NUDGE_IF_OFF = 0.04; // s: acima disso, acelera/freia um pouco até alinha
 let stemsFor = null;       // videoId carregado nos <audio>
 let stemsMuted = false;
 let stemsLoaded = false;   // as faixas atuais já tocaram ou podem tocar
+let stemsBlocked = false;  // o navegador recusou o play das faixas (Safari): o som fica no vídeo até um clique
+let stemsFailedFor = null;  // id do item cuja falha já foi avisada
 let stemsAhead = 0;         // s: quanto as faixas tocam adiantadas para compensar o atraso da mudança de tom
 
 function stemsVideoId() {
@@ -340,6 +349,22 @@ function applyOriginalVolume() {
   if (player.getVolume() !== volume) player.setVolume(volume);
 }
 
+// O Safari só deixa um <audio> tocar sozinho se ele já tocou durante um clique: toca um silêncio nos dois.
+const SILENCE = 'data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+function unlockStems() {
+  stemsBlocked = false;
+  for (const el of Object.values(stemEls)) {
+    if (!stemsFor) el.src = SILENCE;
+    if (el.paused) el.play().catch(() => {});
+  }
+}
+function onStemRefused(err) {
+  if (err.name !== 'NotAllowedError' || stemsBlocked) return;
+  stemsBlocked = true;
+  showToast('O navegador bloqueou o som da banda. Clique na tela para liberar.');
+}
+document.addEventListener('click', () => { if (stemsBlocked) unlockStems(); });
+
 function stemsTick() {
   const vid = stemsVideoId();
   if (vid !== stemsFor) {
@@ -353,12 +378,21 @@ function stemsTick() {
   }
   // Depois de prontas, continuam valendo durante uma mudança de ponto (readyState cai enquanto o <audio> busca).
   const els = Object.values(stemEls);
-  if (!vid || els.some((el) => el.error)) stemsLoaded = false;
+  const broken = Boolean(vid) && els.some((el) => el.error);
+  if (broken && stemsFailedFor !== loadedId) {
+    stemsFailedFor = loadedId;
+    showToast('Este navegador não conseguiu tocar a banda separada. Tocando a música original.');
+  }
+  if (!vid || broken) stemsLoaded = false;
   else if (els.every((el) => el.readyState >= 2)) stemsLoaded = true;
-  const loaded = stemsLoaded;
+  const loaded = stemsLoaded && !stemsBlocked;
   // Só tira o som do YouTube quando as faixas já podem tocar (sem buraco de silêncio).
   setYoutubeMuted(loaded);
-  if (!loaded) { applyOriginalVolume(); return; }
+  if (!loaded) {
+    if (stemsBlocked) for (const el of Object.values(stemEls)) el.pause();
+    applyOriginalVolume();
+    return;
+  }
 
   const mix = state.player.mix || { vocals: 0, band: 1, original: 1 };
   stemEls.vocals.volume = mix.vocals;
@@ -385,7 +419,7 @@ function stemsTick() {
     // Ao voltar a tocar, alinha antes do play; depois, corrige desvios grandes com seek e pequenos com a velocidade.
     if (el.paused || realign || Math.abs(off) > SEEK_IF_OFF) { el.currentTime = t; el.playbackRate = 1; }
     else el.playbackRate = Math.abs(off) > NUDGE_IF_OFF ? (off > 0 ? 0.96 : 1.04) : 1;
-    if (el.paused) el.play().catch(() => {});
+    if (el.paused) el.play().catch(onStemRefused);
   }
 }
 setInterval(stemsTick, 200);

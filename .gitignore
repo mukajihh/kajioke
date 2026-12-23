@@ -4,3 +4,4 @@ data/
 .DS_Store
 .separador/
 dist/
+__pycache__/

@@ -3,7 +3,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { pickNext, pickNextKey, pruneList, parseProgress, publicStatuses, isVideoId, STEM_NAMES, pickNextWords, wordsKey } from './stems-plan.js';
+import { pickNext, pickNextKey, pruneList, parseProgress, separationProgress, publicStatuses, isVideoId, STEM_NAMES, pickNextWords, wordsKey } from './stems-plan.js';
 import { alignInput } from './word-timing.js';
 import { keyNames, parseKey } from './tone.js';
 
@@ -166,7 +166,7 @@ export class StemsService {
 
       this._set(id, { status: 'separating', progress: 0 });
       await this._run(this.tools.python, ['-I', path.join(this.root, 'scripts', 'separar.py'), wav, out, this.modelsDir],
-        (p) => this._set(id, { status: 'separating', progress: p }));
+        (p) => this._set(id, { status: 'separating', progress: p }), undefined, separationProgress());
       fs.rmSync(wav, { force: true });
       for (const s of STEM_NAMES) if (!fs.existsSync(this.filePath(id, s))) throw new Error(`faltou a faixa ${s}`);
       fs.writeFileSync(this._metaPath(id), JSON.stringify({ videoId: id, createdAt: Date.now(), seconds: (Date.now() - started) / 1000 }));
@@ -241,7 +241,7 @@ export class StemsService {
   }
 
   /** Roda uma ferramenta e devolve a última linha que ela escreveu na saída padrão. */
-  _run(cmd, args, onProgress = () => {}, onChild = (c) => { if (this.running) this.running.child = c; }) {
+  _run(cmd, args, onProgress = () => {}, onChild = (c) => { if (this.running) this.running.child = c; }, readProgress = parseProgress) {
     return new Promise((resolve, reject) => {
       const env = {
         ...process.env,
@@ -259,8 +259,8 @@ export class StemsService {
           if (!line.trim()) continue;
           if (isOut) lastOut = line.trim();
           tail.push(line); if (tail.length > 8) tail.shift();
-          const p = parseProgress(line);
-          if (p != null && p !== lastP && (p - lastP >= 5 || p === 100)) { lastP = p; onProgress(p); }
+          const p = readProgress(line);
+          if (p != null && p > lastP) { lastP = p; onProgress(p); }
         }
       };
       child.stdout.on('data', (buf) => onData(buf, true));

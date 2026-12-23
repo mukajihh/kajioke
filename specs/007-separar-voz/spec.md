@@ -26,7 +26,7 @@ Cada item da fila no celular e no painel da TV mostra: ⏳ aguardando, ⚙ separ
 ## Requisitos
 - **RF-001**: Ao entrar na fila (inclusive `queue:readd`) e ao iniciar o servidor, cada vídeo da música atual e da fila entra numa fila de processamento com **1 tarefa por vez**, na ordem de tocar (a atual primeiro).
 - **RF-002**: Download do áudio com `yt-dlp`, usando o Node do próprio servidor como runtime JS, convertido em WAV com `ffmpeg`.
-- **RF-003**: Separação com `audio-separator` (BS-Roformer de voz) na GPU NVIDIA quando houver, CPU como alternativa. Saída `vocals.ogg` e `instrumental.ogg`.
+- **RF-003**: Separação com `audio-separator` (BS-Roformer de voz) na GPU NVIDIA quando houver; na GPU dos Macs com Apple Silicon, MelBand Roformer em meia precisão; CPU como alternativa. Saída `vocals.ogg` e `instrumental.ogg`.
 - **RF-004**: Cache em `data/stems/<videoId>/`. Vídeo repetido não é processado de novo. Limite de espaço (padrão 5 GB, `KARAOKE_STEMS_MAX_GB`), apagando os mais antigos que não estão na fila. O WAV baixado é apagado ao terminar.
 - **RF-005**: `GET /stems/<videoId>/<vocals|instrumental>.ogg` serve as faixas com suporte a Range; id inválido → 404.
 - **RF-006**: Evento `mix:set { vocals?, band? }` (0 a 1) → `player.mix`, persistido e difundido.
@@ -35,7 +35,7 @@ Cada item da fila no celular e no painel da TV mostra: ⏳ aguardando, ⚙ separ
 - **RF-009**: Uma falha (vídeo bloqueado, sem rede, erro da GPU) marca só aquele vídeo como `error` e a fila de processamento segue. Uma nova tentativa acontece quando o vídeo é adicionado de novo.
 
 ### Ajuste (2026-12-08)
-- **RF-010**: Se a música vai começar e a separação dela ainda está em andamento, a TV **espera** na tela "Próxima música" mostrando o andamento (barra e %), até no máximo 4 minutos. No celular, a linha Som mostra "A TV espera: separando voz 40%" e o botão **Tocar já com áudio original** (também na TV, com o mouse), que passa o item para áudio original (`queue:audio { id, separate: false }`) e faz a música começar na hora. Separação com erro não espera.
+- **RF-010**: Se a música vai começar e a separação dela ainda está em andamento, a TV **espera** na tela "Próxima música" mostrando o andamento (barra e %), enquanto ela avança. Depois de 4 minutos sem nenhum avanço, toca a original e avisa. No celular, a linha Som mostra "A TV espera: separando voz 40%" e o botão **Tocar já com áudio original** (também na TV, com o mouse), que passa o item para áudio original (`queue:audio { id, separate: false }`) e faz a música começar na hora. Separação com erro não espera: a TV avisa e toca a original.
 - **RF-011**: Quem adiciona escolhe: cada resultado da busca tem **+ Original** e **+ 🎚 Separado** (só aparecem os dois com a separação instalada). `queue:add { video, singer, separate }`. Só itens `separate` entram na fila de separação e tocam com as faixas; itens originais tocam com o áudio do YouTube mesmo que já haja faixas em cache. Na fila, o botão 🔊/🎚 de cada item troca o modo (`queue:audio { id, separate }`); no "Tocando agora", uma música original pode passar a separada (troca sozinha quando ficar pronta). "Cantar de novo" mantém o modo da vez anterior.
 
 ## Critérios de sucesso
