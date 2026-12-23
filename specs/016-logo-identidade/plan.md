@@ -1,0 +1,29 @@
+# Plano de implementação: Logo e identidade
+
+**Branch**: `claude/project-thread-r4seur` · **Spec**: [spec.md](./spec.md)
+
+## Resumo
+Dois SVGs desenhados à mão, servidos de `public/`, usados com `<img>` e `<link rel="icon">`.
+
+## Contexto técnico
+- `logo.svg` tem fundo transparente e funciona sobre o roxo da TV e o fundo escuro do celular.
+- `favicon.svg` tem fundo roxo, traço mais grosso e rosto menos inclinado, para os olhos caírem bem nos pixels a 16 px.
+- `favicon.ico` (16, 32 e 48 px) e `apple-touch-icon.png` (180 px, sem cantos arredondados: o iOS arredonda) são gerados do `favicon.svg`. Se ele mudar, precisam ser gerados de novo.
+
+## Verificação da Constituição
+| Princípio | Atende? | Observação |
+|---|---|---|
+| I. Local primeiro | ✔ | Arquivos servidos pelo próprio app |
+| II. Multiplataforma | ✔ | Nenhuma dependência |
+| III. Zero atrito | ✔ | Nenhum toque a mais |
+| IV. TV vista de longe | ✔ | Só na abertura e na espera |
+| VII. Testável e simples | ✔ | Sem build; `test/public.test.js` confere os arquivos |
+
+## Estrutura do projeto
+| Arquivo | Mudança |
+|---|---|
+| `public/logo.svg` | Logo completo |
+| `public/favicon.svg`, `favicon.ico`, `apple-touch-icon.png` | Versão pequena |
+| `public/index.html`, `phone.css` | Favicon, topo e palco livre |
+| `public/tv.html`, `tv.css` | Favicon, abertura e espera |
+| `test/public.test.js` | Páginas têm favicon e logo, e os arquivos existem |

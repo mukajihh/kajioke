@@ -1,0 +1,6 @@
+# Tarefas: Logo e identidade
+
+Formato: `- [x] T001 (#N) [H1] Descrição`. `(#N)` = issue no GitHub (rótulo `spec:016`).
+
+- [x] T001 (#120) [H1] Desenhar o logo e a versão para tamanhos pequenos (`public/logo.svg`, `public/favicon.*`, `public/apple-touch-icon.png`)
+- [x] T002 (#121) [H1] Favicon e logo nas páginas da TV e do celular (`public/*`, testes)

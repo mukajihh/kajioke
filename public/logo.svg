@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480">
+  <!-- Logo do Karaokê Central (spec 016): um microfone cantando. Os olhos são o acento do "ê"; amarelo e branco são a letra pintada. -->
+  <clipPath id="head"><circle r="140"/></clipPath>
+  <g transform="translate(240 158) rotate(24)">
+    <path d="M-66 176H66L46 306a46 34 0 0 1-92 0Z" fill="#FFF"/>
+    <rect x="-15" y="198" width="30" height="54" rx="15" fill="#5B1FD1"/>
+    <circle r="140" fill="#FFE14D"/>
+    <!-- Grade do microfone -->
+    <g clip-path="url(#head)" fill="none" stroke="#F5C52B" stroke-width="9">
+      <path d="M-150-92Q0-54 150-92M-150-34Q0 10 150-34M-150 30Q0 80 150 30M-150 88Q0 140 150 88M-92-150Q-58 0-92 150M-32-150Q-20 0-32 150M32-150Q20 0 32 150M92-150Q58 0 92 150"/>
+    </g>
+    <rect x="-96" y="112" width="192" height="50" rx="25" fill="#FFF"/>
+    <g transform="rotate(-9)">
+      <path d="m-88-20 30-36 30 36M28-20l30-36 30 36" fill="none" stroke="#130A26" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M-52 6H52a11 11 0 0 1 11 11a63 63 0 0 1-126 0A11 11 0 0 1-52 6Z" fill="#130A26"/>
+      <path d="M-39 62a43 34 0 0 1 78 0a63 63 0 0 1-78 0Z" fill="#FF6B6B"/>
+    </g>
+  </g>
+</svg>
