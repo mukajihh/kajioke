@@ -5,6 +5,7 @@ import path from 'node:path';
 import { nextPanelMode, PANEL_MODES } from './queue-eta.js';
 import { DEFAULT_STYLE, normalizeStyle, applyStyleChange } from './lyrics-style.js';
 import { DEFAULT_MIX, normalizeMix, applyMixChange } from './stems-plan.js';
+import { normalizeTone, applyToneChange } from './tone.js';
 
 const HISTORY_MAX = 50;
 const OFFSET_LIMIT = 10;
@@ -98,6 +99,7 @@ export class Store {
       lyricsStatus: 'pending',
       lyrics: null,
       separate: Boolean(separate),
+      tone: 0,
     };
     this.state.queue.push(item);
     this.advanceIfIdle(false);
@@ -117,6 +119,7 @@ export class Store {
       lyricsStatus: old.lyrics ? old.lyricsStatus : 'pending',
       lyrics: old.lyrics || null,
       separate: Boolean(separate ?? old.separate),
+      tone: normalizeTone(old.tone),
     };
     this.state.queue.push(item);
     this.advanceIfIdle(false);
@@ -212,6 +215,16 @@ export class Store {
     if (!item) throw new Error('Essa música não está mais na fila');
     if (item.separate !== Boolean(separate)) { item.separate = Boolean(separate); this._changed(); }
     return item;
+  }
+
+  /** Muda o tom de um item da fila ou do atual (spec 009). Só vale com voz e banda separadas. */
+  setTone(itemId, change) {
+    const item = this.findItem(itemId);
+    if (!item) throw new Error('Essa música não está mais na fila');
+    if (!item.separate) throw new Error('O tom só muda em músicas com voz e banda separadas');
+    const tone = applyToneChange(item.tone, change);
+    if (tone !== item.tone) { item.tone = tone; this._changed(); }
+    return tone;
   }
 
   /** Volumes de voz e banda (spec 007). */
