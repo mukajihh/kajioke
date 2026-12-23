@@ -8,15 +8,18 @@ import { Server } from 'socket.io';
 import { Store } from './state.js';
 import { searchVideos, resolveVideo } from './youtube.js';
 import { findLyrics, searchLyrics, getLyricsById } from './lyrics.js';
-import { urlsFor, qrDataUrl, qrTerminal, localAddresses } from './network.js';
+import { urlFor, urlsFor, isLoopback, qrDataUrl, qrTerminal, localAddresses } from './network.js';
 import { checkNetwork } from './netcheck.js';
+import { AddressService } from './address.js';
+import { findRunning, listenOnFirst, portsToTry } from './port.js';
 import { StemsService } from './stems.js';
 import { appHome } from './paths.js';
 import fs from 'node:fs';
 import { wantedVideoIds, isVideoId, STEM_NAMES } from './stems-plan.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PORT = Number(process.env.PORT) || 3000;
+const PORTS = portsToTry(); // 80 e, se não der, 3000 (spec 010)
+let PORT = PORTS[0];        // definida ao abrir o servidor
 const HOME = appHome(ROOT); // dados: pasta do projeto em desenvolvimento, pasta do usuário no app instalado (spec 008)
 const DATA_FILE = process.env.KARAOKE_DATA || path.join(HOME, 'data', 'state.json');
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
@@ -29,6 +32,9 @@ let networkWarnings = [];
 const store = new Store({ file: DATA_FILE, onChange: () => broadcast() });
 // Separação de voz e banda (spec 007): opcional, desligada se faltar alguma ferramenta.
 const stems = new StemsService({ root: ROOT, home: HOME, dir: path.join(path.dirname(DATA_FILE), 'stems'), onChange: () => broadcast() });
+// Endereço amigável, ex.: karaoke.local (spec 010). As TVs recarregam o endereço quando ele muda.
+const address = new AddressService({ file: path.join(path.dirname(DATA_FILE), 'endereco.json'), onChange: () => io.emit('address:changed') });
+const friendlyUrl = () => (address.host ? urlFor(address.host, PORT) : null);
 
 function fullState() {
   return { ...store.state, stems: stems.publicState() };
@@ -79,9 +85,13 @@ app.get('/queue-eta.js', (_req, res) => res.type('text/javascript').sendFile(pat
 app.get('/pitch-shift.js', (_req, res) => res.type('text/javascript').sendFile(fileURLToPath(import.meta.resolve('signalsmith-stretch'))));
 app.get('/tv', (_req, res) => res.sendFile(path.join(ROOT, 'public', 'tv.html')));
 
-app.get('/api/info', async (_req, res) => {
+app.get('/api/info', async (req, res) => {
   const urls = urlsFor(PORT);
-  res.json({ urls, qr: await qrDataUrl(urls[0]), warnings: networkWarnings });
+  // O QR leva o IP: funciona também nos celulares que não entendem nomes .local (spec 010, RF-005).
+  res.json({
+    urls, qr: await qrDataUrl(urls[0]), warnings: networkWarnings,
+    friendlyUrl: friendlyUrl(), name: address.name, nameError: address.error, canRename: isLoopback(req.socket.remoteAddress),
+  });
 });
 
 app.get('/api/state', (_req, res) => res.json(fullState()));
@@ -183,6 +193,14 @@ io.on('connection', (socket) => {
     return { item };
   }));
   socket.on('queuePanel:cycle', safe(() => ({ mode: store.cyclePanel() })));
+  // Só o computador do karaokê troca o endereço: no meio da festa, isso derrubaria quem digitou o antigo.
+  socket.on('address:rename', ({ name } = {}, ack) => {
+    const done = (r) => typeof ack === 'function' && ack(r);
+    if (!isLoopback(socket.handshake.address)) return done({ ok: false, error: 'Troque o endereço no computador do karaokê' });
+    address.rename(name)
+      .then(() => done({ ok: true, url: friendlyUrl() }))
+      .catch((err) => done({ ok: false, error: err.message }));
+  });
   socket.on('lyrics:toggle', safe(() => store.toggleLyrics()));
   socket.on('lyrics:set', (payload = {}, ack) => {
     const { itemId, lyricsId } = payload;
@@ -216,27 +234,39 @@ io.on('connection', (socket) => {
 });
 
 // ---------- Início ----------
+// Dois karaokês na mesma pasta de dados estragariam a fila um do outro.
+const running = await findRunning(PORTS);
+if (running) {
+  console.error(`\n❌ O Karaokê Central já está aberto: ${urlFor('localhost', running)}/tv\n   Para abrir outro, defina a porta com PORT.\n`);
+  process.exit(1);
+}
 for (const item of [store.state.player.current, ...store.state.queue]) {
   if (item && (item.lyricsStatus === 'retry' || item.lyricsStatus === 'error')) fetchLyricsFor(item);
 }
 store.advanceIfIdle();
 
-http.listen(PORT, '0.0.0.0', async () => {
-  const urls = urlsFor(PORT);
+PORT = await listenOnFirst(http, PORTS);
+announce();
+
+async function announce() {
+  await address.start();
+  const urls = [friendlyUrl(), ...urlsFor(PORT)].filter(Boolean);
   console.log(`\n🎤  Karaokê Central ${VERSION} rodando!\n`);
-  console.log(`   TV (neste computador): http://localhost:${PORT}/tv`);
+  console.log(`   TV (neste computador): ${urlFor('localhost', PORT)}/tv`);
   console.log(`   Celulares:             ${urls[0]}`);
   for (const u of urls.slice(1)) console.log(`                          ${u}`);
   console.log(stems.enabled ? '   Voz e banda:           separação ligada' : `   Voz e banda:           desligada. ${stems.reason}`);
+  if (address.error) console.log(`   Endereço:              ${address.error}`);
   console.log('');
-  try { console.log(await qrTerminal(urls[0])); } catch { /* terminal sem suporte */ }
+  try { console.log(await qrTerminal(urlsFor(PORT)[0])); } catch { /* terminal sem suporte */ }
   networkWarnings = await checkNetwork({ iface: localAddresses()[0]?.name, port: PORT });
   for (const w of networkWarnings) console.warn(`\n⚠️  ${w}\n`);
-});
+}
 
-function shutdown() {
+async function shutdown() {
   stems.stop();
   try { store.saveNow(); } catch { /* ignora */ }
+  try { await address.stop(); } catch { /* ignora */ }
   process.exit(0);
 }
 process.on('SIGINT', shutdown);

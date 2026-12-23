@@ -21,7 +21,17 @@
     <h1>🎤 Karaokê Central</h1>
     <p>Aponte a câmera do celular para o código e escolha sua música</p>
     <img id="qr" alt="QR code para entrar">
-    <p id="url" class="url"></p>
+    <div id="address" class="address">
+      <p id="url" class="url"></p>
+      <button id="btn-rename" class="rename-btn hidden" title="Trocar o endereço" aria-label="Trocar o endereço">✎</button>
+    </div>
+    <form id="rename-form" class="rename-form hidden">
+      <label>Nome do endereço <input id="rename-input" maxlength="60" autocomplete="off" spellcheck="false"></label>
+      <button type="submit" id="rename-save">Salvar</button>
+      <button type="button" id="rename-cancel" class="ghost">Cancelar</button>
+    </form>
+    <p id="rename-msg" class="url-alt hidden" role="status"></p>
+    <p id="url-alt" class="url-alt hidden"></p>
     <p id="net-warning" class="net-warning hidden"></p>
   </section>
 

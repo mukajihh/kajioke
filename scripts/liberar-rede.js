@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// npm run liberar-rede            → libera a porta do karaokê no Firewall do Windows (só rede local)
+// npm run liberar-rede            → libera a porta do karaokê e o nome na rede (karaoke.local) no Firewall do Windows (só rede local)
 // npm run liberar-rede -- --remover → remove a regra
 // Spec 003. Só altera o sistema com a confirmação de administrador (UAC) do próprio Windows.
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { portsToTry } from '../src/port.js';
 
 export const RULE_PREFIX = 'Karaokê Central';
 
@@ -12,23 +13,33 @@ export function ruleName(port) {
   return `${RULE_PREFIX} (TCP ${port})`;
 }
 
-/** Script PowerShell (executado elevado) que cria ou remove a regra. */
-export function firewallScript(port, remove = false) {
-  const p = Number(port);
-  if (!Number.isInteger(p) || p < 1 || p > 65535) throw new Error(`Porta inválida: ${port}`);
-  const name = ruleName(p).replace(/'/g, "''");
-  const del = `Remove-NetFirewallRule -DisplayName '${name}' -ErrorAction SilentlyContinue`;
-  if (remove) return del;
-  return [
-    del,
-    `New-NetFirewallRule -DisplayName '${name}' -Description 'Permite que celulares da rede local acessem o Karaokê Central.'` +
-      ` -Direction Inbound -Action Allow -Protocol TCP -LocalPort ${p} -RemoteAddress LocalSubnet -Profile Any | Out-Null`,
-  ].join('; ');
+// mDNS: é por onde os celulares perguntam quem é "karaoke.local" (spec 010).
+export const MDNS_RULE = `${RULE_PREFIX} (nome na rede, UDP 5353)`;
+
+/** Script PowerShell (executado elevado) que cria ou remove as regras das portas dadas e a do nome. */
+export function firewallScript(ports, remove = false) {
+  const list = [].concat(ports).map((port) => {
+    const p = Number(port);
+    if (!Number.isInteger(p) || p < 1 || p > 65535) throw new Error(`Porta inválida: ${port}`);
+    return p;
+  });
+  const rules = [
+    ...list.map((p) => ({ name: ruleName(p), protocol: 'TCP', port: p, why: 'acessem o Karaokê Central' })),
+    { name: MDNS_RULE, protocol: 'UDP', port: 5353, why: 'encontrem o Karaokê Central pelo nome' },
+  ];
+  return rules.flatMap((r) => [
+    `Remove-NetFirewallRule -DisplayName '${r.name}' -ErrorAction SilentlyContinue`,
+    ...(remove ? [] : [
+      `New-NetFirewallRule -DisplayName '${r.name}' -Description 'Permite que celulares da rede local ${r.why}.'` +
+        ` -Direction Inbound -Action Allow -Protocol ${r.protocol} -LocalPort ${r.port} -RemoteAddress LocalSubnet -Profile Any | Out-Null`,
+    ]),
+  ]).join('; ');
 }
 
 function main() {
   const remove = process.argv.includes('--remover');
-  const port = Number(process.env.PORT) || 3000;
+  const ports = portsToTry();
+  const portList = ports.join(' e ');
 
   if (process.platform !== 'win32') {
     console.log('Este comando só altera o Firewall do Windows.');
@@ -36,22 +47,22 @@ function main() {
       console.log('No macOS: na primeira execução, clique em "Permitir" no aviso de conexões de entrada do Node.');
       console.log('Se recusou, vá em Ajustes do Sistema > Rede > Firewall > Opções e permita o "node".');
     } else {
-      console.log(`No Linux com ufw: sudo ufw allow from 192.168.0.0/16 to any port ${port} proto tcp`);
-      console.log(`Com firewalld: sudo firewall-cmd --add-port=${port}/tcp`);
+      console.log(`No Linux com ufw: sudo ufw allow from 192.168.0.0/16 to any port ${ports} proto tcp && sudo ufw allow 5353/udp`);
+      console.log(`Com firewalld: sudo firewall-cmd ${ports.map((p) => `--add-port=${p}/tcp`).join(' ')} --add-service=mdns`);
     }
     return;
   }
 
-  const inner = firewallScript(port, remove);
+  const inner = firewallScript(ports, remove);
   // Start-Process -Verb RunAs abre o aviso de administrador (UAC) do Windows.
   const encoded = Buffer.from(inner, 'utf16le').toString('base64');
   const outer = `$p = Start-Process powershell.exe -Verb RunAs -Wait -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile','-EncodedCommand','${encoded}'; exit $p.ExitCode`;
   console.log(remove
-    ? `Removendo a regra "${ruleName(port)}". Confirme o aviso de administrador do Windows…`
-    : `Criando a regra "${ruleName(port)}" (só TCP ${port}, só rede local). Confirme o aviso de administrador do Windows…`);
+    ? `Removendo as regras do Karaokê Central (TCP ${portList} e UDP 5353). Confirme o aviso de administrador do Windows…`
+    : `Criando as regras do Karaokê Central (TCP ${portList} e UDP 5353, só rede local). Confirme o aviso de administrador do Windows…`);
   const r = spawnSync('powershell.exe', ['-NoProfile', '-Command', outer], { stdio: 'inherit' });
   if (r.status === 0) {
-    console.log(remove ? 'Pronto, regra removida.' : 'Pronto! Os celulares já devem conseguir abrir o karaokê.');
+    console.log(remove ? 'Pronto, regras removidas.' : 'Pronto! Os celulares já devem conseguir abrir o karaokê.');
   } else {
     console.error('Não foi possível alterar o firewall (o aviso de administrador foi recusado?).');
     process.exitCode = 1;

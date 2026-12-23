@@ -100,6 +100,17 @@ body.sheet-history .sheet > :not(.hist-only) { display:none !important; }
 .fs-btn svg { width:100%; height:100%; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
 .screen, .screen * { cursor:default; }
 .fs-btn, .fs-btn * { cursor:pointer; }
+/* Endereço personalizado (spec 010) */
+.address, .rename-form { display:flex; align-items:center; justify-content:center; gap:1.2vh; flex-wrap:wrap; margin:1vh 0; }
+.address .url { margin:0; }
+.rename-btn { font:inherit; font-size:2.6vh; line-height:1; width:5vh; height:5vh; border:0; border-radius:1.2vh; background:rgba(255,255,255,.1); color:#fff; cursor:pointer !important; }
+.rename-btn:hover, .rename-btn:focus-visible { background:rgba(255,255,255,.25); outline:none; }
+.rename-form { font-size:2.6vh; color:#d8ccf0; }
+.rename-form input { font:inherit; font-weight:700; width:42vh; margin-left:.8vh; padding:1vh 1.4vh; border:.2vh solid rgba(255,255,255,.35); border-radius:1.2vh; background:rgba(0,0,0,.35); color:#fff; cursor:text !important; }
+.rename-form button { font:inherit; font-weight:700; padding:1.1vh 2vh; border:0; border-radius:1.2vh; background:var(--accent); color:#fff; cursor:pointer !important; }
+.rename-form button.ghost { background:rgba(255,255,255,.12); }
+.rename-form button:disabled { opacity:.5; }
+.screen .url-alt { font-size:2.4vh; }
 
 /* ---------- Spec 005: vídeo limpo, aparência da letra e controles ---------- */
 #player-shield { position:fixed; inset:0; z-index:1; background:transparent; }

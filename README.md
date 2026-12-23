@@ -46,11 +46,12 @@ O terminal mostra o endereço para os celulares e um QR code:
 
 ```
 🎤  Karaokê Central rodando!
-   TV (neste computador): http://localhost:3000/tv
-   Celulares:             http://192.168.0.10:3000
+   TV (neste computador): http://localhost/tv
+   Celulares:             http://karaoke.local
+                          http://192.168.0.10
 ```
 
-1. No computador da TV, abra `http://localhost:3000/tv`, aperte **F11** (tela cheia) e clique em **Começar** (os navegadores só liberam som depois de um clique).
+1. No computador da TV, abra `http://localhost/tv`, aperte **F11** (tela cheia) e clique em **Começar** (os navegadores só liberam som depois de um clique).
 2. Nos celulares, leia o QR code da TV ou digite o endereço.
 3. Busque a música, toque em **+** e cante!
 
@@ -66,6 +67,18 @@ O terminal mostra o endereço para os celulares e um QR code:
 | A busca falhou | Cole o link do vídeo do YouTube no campo de busca |
 | Mudar a porta | `PORT=8080 npm start` (Windows PowerShell: `$env:PORT=8080; npm start`) |
 
+### Escolher o endereço
+
+Os celulares entram por `karaoke.local`. Para trocar o nome, clique no **✎** ao lado do endereço
+na tela de espera da TV (só aparece no próprio computador do karaokê) e digite outro: "Festa do João"
+vira `festa-do-joao.local`. Vale na hora e continua valendo nas próximas vezes.
+
+- O final `.local` é obrigatório: é ele que faz o nome funcionar no Wi-Fi sem mexer no roteador.
+- Se o navegador fizer uma busca em vez de abrir, digite `http://` antes do nome.
+- O karaokê usa a porta 80, que não aparece no endereço. Se ela estiver ocupada (ou no Linux, que costuma exigir permissão), usa a 3000 e o endereço vira `karaoke.local:3000`; vale o que a TV e o terminal mostrarem.
+- O QR code usa o IP, porque alguns celulares (Android mais antigos) não abrem endereços `.local`. O IP também aparece embaixo do nome.
+- **O IP abre, mas o nome não (Windows)**: rode **Liberar no firewall** de novo (ou `npm run liberar-rede`), que agora libera também o nome.
+
 ### O celular não conecta?
 
 Não é preciso abrir portas no roteador: o celular e o computador estão na mesma rede, e quem
@@ -75,7 +88,7 @@ detecta o problema mais comum.
 1. **Windows com o Wi-Fi como rede Pública** (causa mais comum). Na primeira execução o Windows
    libera o Node só em redes Particulares. Resolva de um destes jeitos:
    - Configurações > Rede e Internet > Wi-Fi > (sua rede) > Perfil de rede: **Particular**; ou
-   - `npm run liberar-rede`: cria uma regra só para a porta do karaokê e só para a rede local
+   - `npm run liberar-rede`: libera só a porta do karaokê e o nome na rede (UDP 5353), só para a rede local
      (pede confirmação de administrador). Para desfazer: `npm run liberar-rede -- --remover`.
 2. **Endereço errado**: use o endereço do Wi-Fi (geralmente `192.168.x.x`), não o de VPNs como Radmin/Hamachi (`26.x.x.x`).
 3. **Wi-Fi de visitantes ou "isolamento de clientes"** ligado no roteador impede aparelhos de se verem. Use a rede principal.
@@ -110,11 +123,11 @@ Abra a TV com o Chrome/Edge liberando autoplay:
 
 ```bash
 # Windows
-start chrome --kiosk --autoplay-policy=no-user-gesture-required http://localhost:3000/tv
+start chrome --kiosk --autoplay-policy=no-user-gesture-required http://localhost/tv
 # macOS
-open -a "Google Chrome" --args --kiosk --autoplay-policy=no-user-gesture-required http://localhost:3000/tv
+open -a "Google Chrome" --args --kiosk --autoplay-policy=no-user-gesture-required http://localhost/tv
 # Linux
-google-chrome --kiosk --autoplay-policy=no-user-gesture-required http://localhost:3000/tv
+google-chrome --kiosk --autoplay-policy=no-user-gesture-required http://localhost/tv
 ```
 
 ## Desenvolvimento
@@ -160,6 +173,7 @@ src/state.js     fila, player e persistência
 src/youtube.js   busca no YouTube (youtubei.js) e links colados
 src/lyrics.js    letras LRCLIB: limpeza de título, LRC, pontuação
 src/network.js   IPs locais e QR code
+src/address*.js  nome na rede (karaoke.local, mDNS)
 src/stems*.js    separação opcional de voz e banda (fila de tarefas, cache)
 src/tone.js      tom da música (limites e passos)
 scripts/         liberar a rede, instalar e rodar a separação
