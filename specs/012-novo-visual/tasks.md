@@ -28,3 +28,4 @@ Formato: `- [x] T001 (#N) [H1] Descrição`. `(#N)` = issue no GitHub (rótulo `
 - [x] T017 (#102) Celular: tudo alinhado na lateral pela medida do cartão roxo, 12 px (`public/phone.css`)
 - [x] T018 (#103) Celular: o contorno amarelo aparece com o modo escuro forçado do navegador (`public/phone.css`)
 - [x] T019 (#104) Celular: laterais com 16 px em todas as telas, no lugar dos 12 px da T017 (`public/phone.css`)
+- [x] T020 (#105) TV: menu, barra, cursor e fila automática somem 1 s depois que o mouse para (`public/tv.js`)
