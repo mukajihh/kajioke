@@ -223,7 +223,8 @@ function renderSound(cur) {
   const enabled = Boolean(state.stems?.enabled);
   $('#sound-controls').classList.toggle('hidden', !enabled);
   if (!enabled) return;
-  const info = K.stemInfo(state, cur.video.videoId);
+  // A mesma música pode estar separada em outro item da fila: aqui vale o modo da que está tocando.
+  const info = cur.separate ? K.stemInfo(state, cur.video.videoId) : { ready: false, label: '' };
   const mix = state.player.mix || { vocals: 0, band: 1 };
   document.querySelectorAll('#sound-controls .sound-only').forEach((el) => el.classList.toggle('hidden', !info.ready));
   $('#sound-off').classList.toggle('hidden', info.ready);
@@ -236,7 +237,18 @@ function renderSound(cur) {
   $('#mix-vocals').textContent = K.pct(mix.vocals);
   $('#mix-band').textContent = K.pct(mix.band);
   $('#mix-guide').classList.toggle('on', mix.vocals > 0);
+  $('#tone').textContent = K.fmtTone(cur.tone);
+  $('#tone-reset').disabled = !cur.tone;
 }
+// Tom (spec 009): −1 e +1 somam meio tom; 0 volta ao original.
+document.querySelectorAll('#sound-controls [data-tone]').forEach((b) => b.addEventListener('click', () => {
+  const cur = state?.player.current;
+  if (!cur) return;
+  const step = Number(b.dataset.tone);
+  socket.emit('tone:set', step ? { id: cur.id, step } : { id: cur.id, tone: 0 }, (res) => {
+    if (!res?.ok) toast(res?.error || 'Não deu para mudar o tom', 'error');
+  });
+}));
 document.querySelectorAll('#sound-controls [data-mix]').forEach((b) => b.addEventListener('click', () => {
   const mix = state?.player.mix || { vocals: 0, band: 1 };
   const kind = b.dataset.mix;

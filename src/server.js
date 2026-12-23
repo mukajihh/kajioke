@@ -75,6 +75,8 @@ app.disable('x-powered-by');
 app.use(express.static(path.join(ROOT, 'public'), { extensions: ['html'] }));
 app.get('/lyrics-style.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'lyrics-style.js')));
 app.get('/queue-eta.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'queue-eta.js')));
+// Mudança de tom no navegador da TV (spec 009): AudioWorklet + WASM num arquivo só.
+app.get('/pitch-shift.js', (_req, res) => res.type('text/javascript').sendFile(fileURLToPath(import.meta.resolve('signalsmith-stretch'))));
 app.get('/tv', (_req, res) => res.sendFile(path.join(ROOT, 'public', 'tv.html')));
 
 app.get('/api/info', async (_req, res) => {
@@ -172,6 +174,7 @@ io.on('connection', (socket) => {
   socket.on('lyrics:offset', safe(({ delta } = {}) => store.shiftLyrics(delta)));
   socket.on('lyrics:style', safe((change = {}) => ({ style: store.updateLyricsStyle(change) })));
   socket.on('mix:set', safe((change = {}) => ({ mix: store.setMix(change) })));
+  socket.on('tone:set', safe(({ id, step, tone } = {}) => ({ tone: store.setTone(id, { step, tone }) })));
   // Áudio original × voz e banda separadas, por item ("Tocar já" = passar para original).
   socket.on('queue:audio', safe(({ id, separate } = {}) => {
     if (separate && !stems.enabled) throw new Error('A separação de voz não está instalada neste computador');
@@ -200,6 +203,11 @@ io.on('connection', (socket) => {
       toast(`Pulei "${title}": ${why}. Escolha outra versão.`, 'error');
     }
   });
+  socket.on('tv:tone-error', safe(({ itemId } = {}) => {
+    if (!isPrimaryTv(socket) || store.state.player.current?.id !== itemId) return;
+    store.setTone(itemId, { tone: 0 });
+    toast(`Esta TV não consegue mudar o tom. Abra a TV neste computador em http://localhost:${PORT}/tv`, 'error');
+  }));
   socket.on('tv:progress', ({ itemId, position, status } = {}) => {
     if (!isPrimaryTv(socket)) return;
     store.progress(itemId, Number(position));

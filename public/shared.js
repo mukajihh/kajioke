@@ -26,6 +26,11 @@ window.K = {
       default: return 'não encontrada';
     }
   },
+  /** Semitons mostrados em tons (spec 009): 0 → "Normal", 1 → "+0,5", -2 → "−1". */
+  fmtTone(v) {
+    const n = Number(v) || 0;
+    return n === 0 ? 'Normal' : `${n > 0 ? '+' : '−'}${String(Math.abs(n) / 2).replace('.', ',')}`;
+  },
   pct(v) { return `${Math.round((Number(v) || 0) * 100)}%`; },
   /** A música deve esperar a separação antes de começar? (spec 007, RF-010) */
   waitingStems(state, item) {

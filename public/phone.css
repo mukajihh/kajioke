@@ -82,6 +82,7 @@ dialog::backdrop { background:rgba(0,0,0,.6); }
 .sound-on { flex-basis:100%; display:flex; justify-content:space-between; gap:6px; }
 .mix-pair { display:flex; align-items:center; gap:6px; }
 .sound-on .mix-val { min-width:5.5em; text-align:center; }
+.lyrics-controls button:disabled { opacity:.4; }
 .sound-note { font-style:italic; color:var(--muted); }
 .tag.stem { color:var(--ok); }
 /* Duas formas de adicionar (spec 007, RF-011) */

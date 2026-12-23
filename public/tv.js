@@ -215,6 +215,7 @@ const SEEK_IF_OFF = 0.25;  // s: acima disso, pula direto para o tempo do vídeo
 const NUDGE_IF_OFF = 0.04; // s: acima disso, acelera/freia um pouco até alinhar
 let stemsFor = null;       // videoId carregado nos <audio>
 let stemsMuted = false;
+let stemsAhead = 0;         // s: quanto as faixas tocam adiantadas para compensar o atraso da mudança de tom
 
 function stemsVideoId() {
   const cur = state?.player.current;
@@ -249,8 +250,12 @@ function stemsTick() {
   // Anúncio ou outro vídeo no player: as faixas esperam.
   const sameVideo = (player.getVideoData?.().video_id || vid) === vid;
   const playing = sameVideo && player.getPlayerState() === YT.PlayerState.PLAYING;
-  const t = player.getCurrentTime() || 0;
+  const ahead = applyTone(state.player.current.tone || 0);
+  const realign = ahead !== stemsAhead; // entrou ou saiu da mudança de tom: alinha de uma vez
+  stemsAhead = ahead;
+  const t = (player.getCurrentTime() || 0) + ahead;
   for (const el of Object.values(stemEls)) {
+    if (t >= el.duration) continue; // fim da faixa: play() aqui voltaria ao começo
     const off = el.currentTime - t;
     if (!playing) {
       if (!el.paused) el.pause();
@@ -258,12 +263,77 @@ function stemsTick() {
       continue;
     }
     // Ao voltar a tocar, alinha antes do play; depois, corrige desvios grandes com seek e pequenos com a velocidade.
-    if (el.paused || Math.abs(off) > SEEK_IF_OFF) { el.currentTime = t; el.playbackRate = 1; }
+    if (el.paused || realign || Math.abs(off) > SEEK_IF_OFF) { el.currentTime = t; el.playbackRate = 1; }
     else el.playbackRate = Math.abs(off) > NUDGE_IF_OFF ? (off > 0 ? 0.96 : 1.04) : 1;
     if (el.paused) el.play().catch(() => {});
   }
 }
 setInterval(stemsTick, 200);
+
+// ---------- Tom (spec 009) ----------
+// No tom original o som sai direto dos <audio>. Na primeira mudança, eles passam pelo Web Audio,
+// com dois caminhos por faixa: direto (tom 0) e pelo processador de tom (≠ 0).
+let toneGraph = null;      // { ctx, latency, tracks: [{ shifter, direct, shifted }], tone }
+let toneStatus = 'off';    // off | loading | ready | failed
+let toneFailedFor = null;  // id do item cuja falha já foi avisada
+
+async function loadToneGraph() {
+  const ctx = new AudioContext();
+  try {
+    if (!ctx.audioWorklet) throw new Error('AudioWorklet indisponível (a página precisa estar em localhost ou https)');
+    const { default: createShifter } = await import('/pitch-shift.js');
+    const shifters = await Promise.all(Object.keys(stemEls).map(() => createShifter(ctx)));
+    const latency = await shifters[0].latency();
+    // Só liga os <audio> aqui se o contexto estiver mesmo rodando: suspenso, ele deixaria a TV muda.
+    await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 2000))]);
+    if (ctx.state !== 'running') throw new Error('o navegador não liberou o som');
+    const tracks = Object.values(stemEls).map((el, i) => {
+      const source = ctx.createMediaElementSource(el);
+      const direct = ctx.createGain();
+      const shifted = ctx.createGain();
+      shifted.gain.value = 0;
+      source.connect(direct).connect(ctx.destination);
+      source.connect(shifters[i]).connect(shifted).connect(ctx.destination);
+      return { shifter: shifters[i], direct, shifted, isVoice: el === stemEls.vocals };
+    });
+    toneGraph = { ctx, latency, tracks, tone: 0 };
+    toneStatus = 'ready';
+  } catch (err) {
+    console.warn(`Tom: não deu para ligar a mudança de tom: ${err.message}`);
+    ctx.close().catch(() => {});
+    toneStatus = 'failed';
+  }
+}
+
+/** Aplica o tom às duas faixas e devolve quantos segundos elas precisam tocar adiantadas. */
+function applyTone(tone) {
+  if (!tone) toneFailedFor = null;
+  if (toneStatus === 'off' && tone) { toneStatus = 'loading'; loadToneGraph(); }
+  if (toneStatus === 'failed' && tone && toneFailedFor !== loadedId) {
+    toneFailedFor = loadedId;
+    if (primary) socket.emit('tv:tone-error', { itemId: loadedId });
+  }
+  if (!toneGraph) return 0;
+  const { ctx, latency, tracks } = toneGraph;
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  if (tone !== toneGraph.tone) {
+    toneGraph.tone = tone;
+    for (const { shifter, direct, shifted, isVoice } of tracks) {
+      // Na voz, a compensação de formantes mantém o timbre natural.
+      shifter.schedule({ active: tone !== 0, semitones: tone, formantCompensation: isVoice });
+      direct.gain.setTargetAtTime(tone ? 0 : 1, ctx.currentTime, 0.015);
+      shifted.gain.setTargetAtTime(tone ? 1 : 0, ctx.currentTime, 0.015);
+    }
+  }
+  return tone ? latency : 0;
+}
+
+document.querySelectorAll('#tv-controls [data-tone]').forEach((b) => b.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const cur = state?.player.current;
+  const step = Number(b.dataset.tone);
+  if (cur) socket.emit('tone:set', step ? { id: cur.id, step } : { id: cur.id, tone: 0 });
+}));
 
 function renderSound() {
   const cur = state?.player.current;
@@ -276,6 +346,8 @@ function renderSound() {
   $('#tc-vocals').textContent = K.pct(mix.vocals);
   $('#tc-band').textContent = K.pct(mix.band);
   $('#tc-guide').classList.toggle('on', mix.vocals > 0);
+  $('#tc-tone').textContent = K.fmtTone(cur?.tone);
+  $('#tc-tone').classList.toggle('on', Boolean(cur?.tone));
 }
 function changeMix(kind, step) {
   const mix = state?.player.mix || { vocals: 0, band: 1 };
