@@ -20,7 +20,7 @@
     <span><b>Sem conexão com o karaokê</b>Confira se você está no Wi-Fi da festa. Tentando de novo.</span>
   </p>
 
-  <!-- Logo em PNG: o modo escuro forçado do navegador do celular troca as cores de SVG pequeno (spec 016) -->
+  <!-- Logo em PNG, que phone.js passa para canvas: o modo escuro forçado do navegador recolore SVG e escurece imagem (spec 016) -->
   <main>
     <section id="tab-search" class="tab" aria-labelledby="h-search">
       <header id="search-head" class="head">
@@ -33,8 +33,8 @@
         <button type="button" id="q-clear" class="hidden" aria-label="Limpar a busca"><svg class="icon" aria-hidden="true"><use href="/icons.svg#x"/></svg></button>
       </form>
       <div id="filters" class="chips" role="radiogroup" aria-label="Versões">
-        <button type="button" role="radio" data-karaoke="0" aria-checked="true">Tudo</button>
-        <button type="button" role="radio" data-karaoke="1" aria-checked="false">Só karaokê</button>
+        <button type="button" role="radio" data-karaoke="0" aria-checked="true"><span>Tudo</span></button>
+        <button type="button" role="radio" data-karaoke="1" aria-checked="false"><span>Só karaokê</span></button>
       </div>
 
       <div id="search-body" class="scroll">
@@ -68,8 +68,8 @@
         <span id="queue-total" class="pill hidden" title="Tempo até a fila acabar"><svg class="icon" aria-hidden="true"><use href="/icons.svg#clock"/></svg><span id="queue-total-time"></span></span>
       </header>
       <div class="segmented" role="tablist" aria-label="Fila">
-        <button role="tab" data-queue="next" aria-selected="true">Próximas</button>
-        <button role="tab" data-queue="history" aria-selected="false">Já tocaram</button>
+        <button role="tab" data-queue="next" aria-selected="true"><span>Próximas</span></button>
+        <button role="tab" data-queue="history" aria-selected="false"><span>Já tocaram</span></button>
       </div>
       <div id="queue-next" class="scroll">
         <ol id="queue" class="list"></ol>
@@ -94,7 +94,7 @@
     </div>
     <nav class="tabs" aria-label="Telas">
       <button data-tab="search" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mic-vocal"/></svg>Cantar</button>
-      <button data-tab="queue"><svg class="icon" aria-hidden="true"><use href="/icons.svg#list-music"/></svg>Fila <span id="queue-count" class="badge">0</span></button>
+      <button data-tab="queue"><svg class="icon" aria-hidden="true"><use href="/icons.svg#list-music"/></svg>Fila <span id="queue-count" class="badge"><span>0</span></span></button>
     </nav>
   </footer>
 
@@ -127,9 +127,9 @@
 
     <section class="ctl-body">
       <div id="ctl-tabs" class="segmented" role="tablist" aria-label="Ajustes">
-        <button role="tab" data-ctl="sound" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="/icons.svg#volume-2"/></svg>Som</button>
-        <button role="tab" data-ctl="lyrics" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="/icons.svg#captions"/></svg>Letra</button>
-        <button role="tab" data-ctl="screen" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="/icons.svg#tv"/></svg>Tela</button>
+        <button role="tab" data-ctl="sound" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="/icons.svg#volume-2"/></svg><span>Som</span></button>
+        <button role="tab" data-ctl="lyrics" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="/icons.svg#captions"/></svg><span>Letra</span></button>
+        <button role="tab" data-ctl="screen" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="/icons.svg#tv"/></svg><span>Tela</span></button>
       </div>
 
       <div id="ctl-sound" class="pane">
@@ -238,7 +238,7 @@
         <label><input type="radio" name="sound" value="0"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mic-vocal"/></svg><span class="row-text"><b>Música original</b><small>Toca como está no YouTube.</small></span><i class="dot"><svg class="icon" aria-hidden="true"><use href="/icons.svg#check"/></svg></i></label>
       </fieldset>
       <div id="add-who" class="row"><span>Quem canta</span><button type="button" id="add-who-edit" class="who-edit"><b id="add-who-name"></b><svg class="icon" aria-hidden="true"><use href="/icons.svg#pencil"/></svg></button></div>
-      <button id="add-ok" class="btn primary">Entrar na fila</button>
+      <button id="add-ok" class="btn primary"><span>Entrar na fila</span></button>
       <p id="add-when" class="note center"></p>
     </form>
   </dialog>

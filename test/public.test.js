@@ -41,6 +41,6 @@ test('logo e favicon usados nas páginas existem (spec 016)', () => {
   }
 });
 
-test('fundo colorido do celular usa ladrilho, que resiste ao modo escuro forçado (spec 016)', () => {
+test('fundo colorido do celular não usa background, que não resiste ao modo escuro forçado (spec 016)', () => {
   assert.doesNotMatch(read('phone.css'), /background:[^;}]*var\(--(?:yellow|purple|purple-dark|red|green)\)/);
 });

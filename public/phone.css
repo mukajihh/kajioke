@@ -35,7 +35,7 @@ button:disabled { opacity:.45; cursor:default; }
 .search button { display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; background:none; }
 .chips { display:flex; gap:8px; margin:12px 0 16px; }
 .chips button { min-height:44px; padding:0 18px; border:1px solid var(--line); border-radius:22px; background:none; font-weight:600; }
-.chips button[aria-checked="true"] { border-color:transparent; }
+.chips button[aria-checked="true"] { padding:0 19px; border:0; }
 .segmented { display:flex; padding:4px; border-radius:16px; background:var(--surface); }
 .segmented button { display:flex; flex:1; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 8px; border:0; border-radius:12px; background:none; color:var(--soft); font-weight:600; }
 .btn { display:block; width:100%; min-height:52px; padding:8px 16px; border:0; border-radius:16px; background:var(--raised); font-weight:600; }
@@ -60,7 +60,7 @@ button:disabled { opacity:.45; cursor:default; }
 .meta { display:flex; flex:1; flex-direction:column; min-width:0; text-align:left; }
 .meta .title { display:-webkit-box; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:2; font-weight:600; line-height:20px; overflow-wrap:anywhere; }
 .meta .sub { overflow:hidden; color:var(--soft); font-size:14px; line-height:20px; text-overflow:ellipsis; white-space:nowrap; }
-.add { display:grid; flex:none; place-items:center; width:48px; height:48px; padding:0; border:0; border-radius:14px; background:var(--yellow-png); color:var(--bg); font-size:18px; }
+.add { display:grid; flex:none; place-items:center; width:48px; height:48px; padding:0; border:0; border-radius:14px; font-size:18px; }
 .add.done { background:var(--raised); color:var(--green); }
 .again, .use { flex:none; min-height:44px; padding:0 14px; border:0; border-radius:12px; background:var(--raised); font-size:14px; font-weight:600; }
 .using { display:inline-flex; flex:none; align-items:center; gap:6px; color:var(--green); font-size:14px; font-weight:600; }
@@ -105,7 +105,7 @@ button:disabled { opacity:.45; cursor:default; }
 
 /* ---------- Barra roxa e abas ---------- */
 .dock { position:fixed; z-index:5; left:0; right:0; bottom:0; max-width:520px; margin:0 auto; padding:8px var(--side) calc(10px + env(safe-area-inset-bottom)); background:linear-gradient(to top,var(--bg) 82%,transparent); }
-.mini { display:flex; align-items:center; padding:0 4px 0 14px; border-radius:16px; background:var(--purple-png); }
+.mini { display:flex; align-items:center; padding:0 4px 0 14px; border-radius:16px; }
 .mini-open { display:flex; flex:1; flex-direction:column; min-width:0; min-height:64px; justify-content:center; padding:0; border:0; background:none; text-align:left; }
 .mini-title { overflow:hidden; max-width:100%; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
 #mini-sub { overflow:hidden; font-size:14px; line-height:18px; text-overflow:ellipsis; white-space:nowrap; }
@@ -159,7 +159,7 @@ dialog::backdrop { background:rgba(8,4,15,.72); }
 .choices .dot { display:grid; flex:none; place-items:center; width:24px; height:24px; border:2px solid var(--line); border-radius:50%; color:transparent; font-size:12px; }
 .choices label:has(:checked) { padding:11px 13px; }
 .choices label:has(:checked) > .icon { color:var(--yellow); }
-.choices label:has(:checked) .dot { border-color:transparent; background:var(--yellow-png) border-box; color:var(--bg); }
+.choices label:has(:checked) .dot { border:0; color:var(--bg); }
 .choices label:has(:focus-visible) { outline:3px solid var(--yellow); outline-offset:2px; }
 .who-edit { display:flex; align-items:center; gap:8px; min-width:0; min-height:44px; padding:0; border:0; background:none; }
 .who-edit b { overflow:hidden; max-width:200px; text-overflow:ellipsis; white-space:nowrap; }
@@ -178,7 +178,7 @@ dialog::backdrop { background:rgba(8,4,15,.72); }
 /* ---------- Controle ---------- */
 .control { width:100%; max-width:520px; height:100vh; height:100dvh; max-height:none; margin:0 auto; padding:0; overflow-y:auto; overscroll-behavior:contain; background:var(--bg); }
 .control[open] { animation:rise .22s ease-out; }
-.ctl-top { padding:calc(8px + env(safe-area-inset-top)) var(--side) 16px; background:var(--purple-png); }
+.ctl-top { padding:calc(8px + env(safe-area-inset-top)) var(--side) 16px; }
 .ctl-bar { display:flex; align-items:center; justify-content:center; position:relative; min-height:48px; font-weight:600; }
 .ctl-bar .icon-btn { position:absolute; left:-6px; place-items:center start; font-size:20px; }
 .ctl-title { display:-webkit-box; overflow:hidden; padding-top:6px; -webkit-box-orient:vertical; -webkit-line-clamp:2; font:800 52px/1 var(--font-title); overflow-wrap:anywhere; }
@@ -191,7 +191,7 @@ dialog::backdrop { background:rgba(8,4,15,.72); }
 .bubble { position:absolute; z-index:1; bottom:40px; left:calc(11px + (100% - 22px) * var(--at, 0)); padding:6px 14px; border-radius:12px; font:700 26px/28px var(--font-title); transform:translateX(-50%); pointer-events:none; }
 .preparing { display:flex; justify-content:space-between; gap:12px; margin:14px 0; font-size:14px; font-weight:600; }
 .transport { display:flex; gap:6px; }
-.transport button { display:flex; flex:1; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-width:0; min-height:66px; padding:0; border:0; border-radius:16px; background:var(--purple-dark-png); font-size:13px; font-weight:600; }
+.transport button { display:flex; flex:1; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-width:0; min-height:66px; padding:0; border:0; border-radius:16px; font-size:13px; font-weight:600; }
 .transport .icon { font-size:19px; }
 .ctl-body { padding:16px var(--side) calc(32px + env(safe-area-inset-bottom)); }
 .pane { display:flex; flex-direction:column; gap:18px; }
@@ -228,12 +228,14 @@ dialog::backdrop { background:rgba(8,4,15,.72); }
 .screen.low::after, .screen.mid::after { content:""; position:absolute; left:22%; right:22%; height:10px; background:var(--yellow-tile) 0 0/10px 3px repeat-x,linear-gradient(var(--soft),var(--soft)) 0 100%/100% 3px no-repeat; }
 .screen.low::after { bottom:8px; }
 .screen.mid::after { top:50%; margin-top:-5px; }
-.screen.panel::after { content:""; position:absolute; top:0; right:0; bottom:0; width:36%; background:repeating-linear-gradient(to bottom,transparent 0 9px,var(--white) 9px 11px) content-box,var(--purple-png); padding:0 7px; }
-.screen.panel.short::after { bottom:auto; height:60%; border-radius:0 0 0 8px; }
-.screen.corner::after { content:""; position:absolute; top:6px; right:6px; width:26%; height:12px; border-radius:4px; background:var(--purple-png); }
+.screen.panel::before, .screen.panel::after, .screen.corner::after { content:""; position:absolute; top:-60px; right:0; width:36%; height:100%; background:#888; filter:drop-shadow(0 60px 0 var(--purple)); }
+.screen.panel::after { right:7px; width:calc(36% - 14px); background:repeating-linear-gradient(to bottom,transparent 0 9px,#888 9px 11px); filter:drop-shadow(0 60px 0 var(--white)); }
+.screen.panel.short::before, .screen.panel.short::after { height:60%; }
+.screen.panel.short::before { border-radius:0 0 0 8px; }
+.screen.corner::after { top:-54px; right:6px; width:26%; height:12px; border-radius:4px; }
 
 /* ---------- Avisos ---------- */
-.offline { display:flex; align-items:center; gap:12px; max-width:488px; margin:calc(12px + env(safe-area-inset-top)) auto -4px; padding:14px; border-radius:16px; background:var(--wine-png); font-size:14px; line-height:18px; }
+.offline { display:flex; align-items:center; gap:12px; max-width:488px; margin:calc(12px + env(safe-area-inset-top)) auto -4px; padding:14px; border-radius:16px; font-size:14px; line-height:18px; }
 @media (max-width:520px) { .offline { margin-left:var(--side); margin-right:var(--side); } }
 .offline b { display:block; font-size:16px; line-height:22px; }
 .offline .icon { color:var(--red); font-size:20px; }
@@ -242,16 +244,27 @@ body.offline-now #queue, body.offline-now #results, body.offline-now #history, b
 .toast.show { opacity:1; }
 
 /* ---------- Cores que resistem ao modo escuro forçado do navegador (spec 016) ---------- */
-/* Ele clareia texto escuro. Os campos de digitar ficam de fora: ele os deixa escuros com letra clara. Aqui o texto é o próprio ladrilho escuro recortado nas letras, por cima do fundo. */
-.btn.primary, .turn.soon, .tabs button[aria-current] .badge, .ruler i.at { --fill:var(--yellow-png); }
-.chips button[aria-checked="true"], .segmented button[aria-selected="true"], .transport .main, .bubble, .toast { --fill:var(--white-png); }
-.btn.danger, .toast.error { --fill:var(--red-png); }
-.btn.primary, .btn.danger, .turn.soon, .tabs button[aria-current] .badge, .ruler i.at, .chips button[aria-checked="true"], .segmented button[aria-selected="true"], .transport .main, .bubble, .toast { color:transparent; background:var(--ink-png),var(--fill); -webkit-background-clip:text,border-box; background-clip:text,border-box; }
-/* Ícones coloridos: ladrilho recortado pelo desenho do ícone (--shape vem de phone.js; sem a classe shapes, fica o SVG normal). */
-.shapes :is(.pill, .tabs button[aria-current], .warning, .choices label:has(:checked), .who-edit, .menu button, .in-use, .add, .choices label:has(:checked) .dot, .using, .offline, .segmented button[aria-selected="true"], .transport .main) > .icon {
-  stroke:none; background:var(--paint,var(--yellow-png)); -webkit-mask:var(--shape) center/100% 100% no-repeat; mask:var(--shape) center/100% 100% no-repeat;
+/* Ele troca cor de fundo, borda e sombra e escurece imagem, mas não mexe na cor do filtro drop-shadow (medido no Samsung Internet).
+   Então cada fundo colorido é a sombra de um bloco que fica escondido acima do elemento, a --lift de distância (maior que a altura dele). */
+.btn.primary, .turn.soon, .add:not(.done), .tabs button[aria-current] .badge, .choices label:has(:checked) .dot, .ruler i.at { --fill:var(--yellow); }
+.chips button[aria-checked="true"], .segmented button[aria-selected="true"], .transport .main, .bubble, .toast { --fill:var(--white); }
+.btn.danger, .toast.error { --fill:var(--red); }
+.mini, .ctl-top { --fill:var(--purple); }
+.transport button:not(.main) { --fill:var(--purple-dark); }
+.offline { --fill:#5A1F2E; }
+.turn.soon, .toast, .offline { --lift:500px; }
+.ctl-top { --lift:1200px; }
+:where(.btn, .turn, .add, .badge, .dot, .ruler i, .chips button, .segmented button, .transport button, .mini, .ctl-top, .offline) { position:relative; }
+:is(.btn.primary, .btn.danger, .turn.soon, .add:not(.done), .tabs button[aria-current] .badge, .choices label:has(:checked) .dot, .ruler i.at, .chips button[aria-checked="true"], .segmented button[aria-selected="true"], .transport button, .bubble, .toast, .mini, .ctl-top, .offline) { overflow:hidden; isolation:isolate; background:none; }
+:is(.btn.primary, .btn.danger, .turn.soon, .add:not(.done), .tabs button[aria-current] .badge, .choices label:has(:checked) .dot, .ruler i.at, .chips button[aria-checked="true"], .segmented button[aria-selected="true"], .transport button, .bubble, .toast, .mini, .ctl-top, .offline)::before {
+  content:""; position:absolute; z-index:-1; top:calc(var(--lift, 200px) * -1); left:0; width:100%; height:100%; background:#888; filter:drop-shadow(0 var(--lift, 200px) 0 var(--fill)); pointer-events:none;
 }
-.shapes :is(.add, .dot, .segmented button, .transport .main) > .icon { --paint:var(--ink-png); }
-.shapes :is(.add.done, .using) > .icon { --paint:var(--green-png); }
-.shapes :is(.menu .danger, .offline) > .icon { --paint:var(--red-png); }
-.shapes .menu .row-text + .icon { --paint:linear-gradient(var(--soft),var(--soft)); }
+/* Texto escuro sobre esses fundos: um PNG escuro recortado nas letras. Por isso o texto fica dentro de um span. */
+:is(.btn.primary, .btn.danger, .turn.soon, .tabs button[aria-current] .badge, .ruler i.at, .chips button[aria-checked="true"], .segmented button[aria-selected="true"], .transport .main, .bubble, .toast) > :is(span, strong) { color:transparent; background:var(--ink-png); -webkit-background-clip:text; background-clip:text; }
+/* Ícones coloridos: a mesma sombra, com o desenho original escondido acima da área do ícone. */
+:where(.pill, .tabs button[aria-current], .warning, .choices label:has(:checked), .who-edit, .menu button, .in-use, .add, .choices label:has(:checked) .dot, .using, .offline, .segmented button[aria-selected="true"], .transport .main) > .icon { --tint:var(--yellow); overflow:hidden; }
+:is(.add, .dot, .segmented button, .transport .main) > .icon { --tint:var(--bg); }
+:is(.add.done, .using) > .icon { --tint:var(--green); }
+:is(.menu .danger, .offline) > .icon { --tint:var(--red); }
+.menu .row-text + .icon { --tint:var(--soft); }
+:is(.pill, .tabs button[aria-current], .warning, .choices label:has(:checked), .who-edit, .menu button, .in-use, .add, .choices label:has(:checked) .dot, .using, .offline, .segmented button[aria-selected="true"], .transport .main) > .icon > use { transform:translateY(-48px); filter:drop-shadow(0 48px 0 var(--tint)); }
