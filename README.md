@@ -50,7 +50,7 @@ O terminal mostra o endereço para os celulares e um QR code:
 ```
 🎤  Kajiokê rodando!
    TV (neste computador): http://localhost/tv
-   Celulares:             http://karaoke.local
+   Celulares:             http://kajioke.local
                           http://192.168.0.10
 ```
 
@@ -81,13 +81,13 @@ O terminal mostra o endereço para os celulares e um QR code:
 
 ### Escolher o endereço
 
-Os celulares entram por `karaoke.local`. Para trocar o nome, clique no **lápis** ao lado do endereço
+Os celulares entram por `kajioke.local`. Para trocar o nome, clique no **lápis** ao lado do endereço
 na tela de espera da TV (só aparece no próprio computador do karaokê) e digite outro: "Festa do João"
 vira `festa-do-joao.local`. Vale na hora e continua valendo nas próximas vezes.
 
 - O final `.local` é obrigatório: é ele que faz o nome funcionar no Wi-Fi sem mexer no roteador.
 - Se o navegador fizer uma busca em vez de abrir, digite `http://` antes do nome.
-- O karaokê usa a porta 80, que não aparece no endereço. Se ela estiver ocupada (ou no Linux, que costuma exigir permissão), usa a 3000 e o endereço vira `karaoke.local:3000`; vale o que a TV e o terminal mostrarem.
+- O karaokê usa a porta 80, que não aparece no endereço. Se ela estiver ocupada (ou no Linux, que costuma exigir permissão), usa a 3000 e o endereço vira `kajioke.local:3000`; vale o que a TV e o terminal mostrarem.
 - O QR code usa o IP, porque alguns celulares (Android mais antigos) não abrem endereços `.local`. O IP também aparece embaixo do nome.
 - **O IP abre, mas o nome não (Windows)**: rode **Liberar no firewall** de novo (ou `npm run liberar-rede`), que agora libera também o nome.
 
@@ -191,7 +191,7 @@ src/title.js     título curto para mostrar na tela
 src/lyrics.js    letras LRCLIB: limpeza de título, LRC, pontuação
 src/word-timing.js, src/lyrics-paint.js  tempo de cada palavra e pintura da linha
 src/network.js   IPs locais e QR code
-src/address*.js  nome na rede (karaoke.local, mDNS)
+src/address*.js  nome na rede (kajioke.local, mDNS)
 src/stems*.js    separação opcional de voz e banda (fila de tarefas, cache)
 src/tone.js      tom da música (limites, passos e nome do tom original)
 src/playback.js  ponto da música (avançar, voltar e barra)

@@ -33,18 +33,18 @@ const service = (net, ip, opts = {}) => new AddressService({
   addresses: () => [{ address: ip, netmask: '255.255.255.0' }], ...opts,
 });
 
-test('começa com karaoke.local, troca o nome e ele sobrevive a reinício', async () => {
+test('começa com kajioke.local, troca o nome e ele sobrevive a reinício', async () => {
   const net = fakeNetwork();
   let changes = 0;
   const s = service(net, '192.168.0.2', { onChange: () => changes++ });
   assert.equal(s.host, null);
   await s.start();
-  assert.equal(s.host, 'karaoke.local');
+  assert.equal(s.host, 'kajioke.local');
   await s.rename('Festa do João');
   assert.equal(s.host, 'festa-do-joao.local');
   assert.equal(changes, 2);
   const bye = net.sent.find((p) => p.kind === 'response' && p.packet.answers[0].ttl === 0);
-  assert.equal(bye.packet.answers[0].name, 'karaoke.local');
+  assert.equal(bye.packet.answers[0].name, 'kajioke.local');
   await s.stop();
   assert.equal(new AddressService({ file: s.file }).name, 'festa-do-joao');
 });
@@ -55,12 +55,12 @@ test('nome usado por outro aparelho é recusado e o atual continua', async () =>
   await a.start();
   const b = service(net, '192.168.0.3');
   await b.start();
-  assert.equal(b.host, null); // "karaoke" já é do primeiro
+  assert.equal(b.host, null); // "kajioke" já é do primeiro
   assert.match(b.error, /Outro aparelho/);
   await b.rename('sala');
   assert.equal(b.host, 'sala.local');
   assert.equal(b.error, null);
-  await assert.rejects(b.rename('karaoke'), /Outro aparelho/);
+  await assert.rejects(b.rename('kajioke'), /Outro aparelho/);
   assert.equal(b.host, 'sala.local');
   await a.stop();
   await b.stop();
@@ -70,7 +70,7 @@ test('nome inválido é recusado', async () => {
   const s = service(fakeNetwork(), '192.168.0.2');
   await s.start();
   await assert.rejects(s.rename('🎤'), /letras ou números/);
-  assert.equal(s.host, 'karaoke.local');
+  assert.equal(s.host, 'kajioke.local');
   await s.stop();
 });
 
@@ -82,7 +82,7 @@ test('IP novo passa a ser anunciado', async () => {
   ip = '192.168.0.77';
   assert.equal(s.host, null);
   await s._check();
-  assert.equal(s.host, 'karaoke.local');
+  assert.equal(s.host, 'kajioke.local');
   assert.equal(net.sent.at(-1).packet.answers[0].data, '192.168.0.77');
   await s.stop();
 });

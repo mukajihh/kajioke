@@ -1,6 +1,6 @@
-// Nome do karaokê na rede, ex.: karaoke.local (spec 010). Lógica pura: nome, sub-rede e pacotes mDNS.
+// Nome do karaokê na rede, ex.: kajioke.local (spec 010). Lógica pura: nome, sub-rede e pacotes mDNS.
 
-export const DEFAULT_NAME = 'karaoke';
+export const DEFAULT_NAME = 'kajioke';
 export const NAME_MAX = 24;
 export const MDNS_PORT = 5353;
 const TTL = 120;

@@ -38,7 +38,7 @@ No computador da TV, na tela de espera, a pessoa clica em ✎ ao lado do endere�
 - Ao iniciar, o nome já está em uso por outro aparelho: mostra o IP com um aviso e tenta de novo sozinho.
 
 ## Requisitos
-- **RF-001**: O sistema DEVE responder por mDNS (UDP 5353) ao nome `<nome>.local`; o nome padrão é `karaoke`.
+- **RF-001**: O sistema DEVE responder por mDNS (UDP 5353) ao nome `<nome>.local`; o nome padrão é `kajioke` (era `karaoke` até a [spec 017](../017-nome-kajioke/spec.md)).
 - **RF-002**: O nome DEVE ser normalizado: minúsculas, sem acentos, só letras, números e hífen, até 24 caracteres.
 - **RF-003**: O nome DEVE ser persistido na pasta de dados.
 - **RF-004**: Só o próprio computador do karaokê PODE trocar o nome.

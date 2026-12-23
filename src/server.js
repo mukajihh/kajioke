@@ -35,7 +35,7 @@ const store = new Store({ file: DATA_FILE, onChange: () => broadcast() });
 // Separação de voz e banda (spec 007): opcional, desligada se faltar alguma ferramenta.
 const stems = new StemsService({ root: ROOT, home: HOME, dir: path.join(path.dirname(DATA_FILE), 'stems'), onChange: () => broadcast(),
   onWords: (videoId, lyricsId, found) => store.setVoiceTiming(videoId, lyricsId, found) });
-// Endereço amigável, ex.: karaoke.local (spec 010). As TVs recarregam o endereço quando ele muda.
+// Endereço amigável, ex.: kajioke.local (spec 010). As TVs recarregam o endereço quando ele muda.
 const address = new AddressService({ file: path.join(path.dirname(DATA_FILE), 'endereco.json'), onChange: () => io.emit('address:changed') });
 const friendlyUrl = () => (address.host ? urlFor(address.host, PORT) : null);
 

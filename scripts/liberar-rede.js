@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// npm run liberar-rede            → libera a porta do karaokê e o nome na rede (karaoke.local) no Firewall do Windows (só rede local)
+// npm run liberar-rede            → libera a porta do karaokê e o nome na rede (kajioke.local) no Firewall do Windows (só rede local)
 // npm run liberar-rede -- --remover → remove a regra
 // Spec 003. Só altera o sistema com a confirmação de administrador (UAC) do próprio Windows.
 import { spawnSync } from 'node:child_process';
@@ -14,7 +14,7 @@ export function ruleName(port) {
   return `${RULE_PREFIX} (TCP ${port})`;
 }
 
-// mDNS: é por onde os celulares perguntam quem é "karaoke.local" (spec 010).
+// mDNS: é por onde os celulares perguntam quem é "kajioke.local" (spec 010).
 export const MDNS_RULE = `${RULE_PREFIX} (nome na rede, UDP 5353)`;
 
 /** Script PowerShell (executado elevado) que cria ou remove as regras das portas dadas e a do nome. */
