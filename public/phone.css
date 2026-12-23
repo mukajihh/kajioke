@@ -1,6 +1,6 @@
 /* Celular (spec 012). Cores, fontes e peças comuns estão em theme.css. */
 /* Margem lateral única: cartão roxo, abas, listas e painéis começam e terminam na mesma linha. */
-:root { --side:12px; }
+:root { --side:16px; }
 html, body, .control, .sheet { scrollbar-width:none; }
 html::-webkit-scrollbar, body::-webkit-scrollbar, .control::-webkit-scrollbar, .sheet::-webkit-scrollbar { display:none; }
 html, body { margin:0; min-height:100%; background:var(--bg); color:var(--white); font:500 16px/1.375 var(--font); -webkit-text-size-adjust:100%; }
