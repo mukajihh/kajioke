@@ -24,8 +24,9 @@ body.video-ending .end-cover { opacity:1; }
 .screen { z-index:5; display:flex; flex-direction:column; justify-content:center; padding:calc(var(--u) * 80); transition:right .45s ease; }
 body.sheet-open .screen { right:var(--sheet-w); }
 .start { z-index:20; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(var(--u) * 28); text-align:center; cursor:default; }
-.start h1 { font:800 calc(var(--u) * 260)/.9 var(--font-title); }
-.start h1 span { --p:52%; }
+.start h1 { margin-bottom:calc(var(--u) * 56); font:800 calc(var(--u) * 340)/.9 var(--font-title); }
+.start h1 em { color:var(--yellow); font-style:normal; }
+.start .mascot { height:calc(var(--u) * 310); }
 .start .btn { padding:calc(var(--u) * 28) calc(var(--u) * 72); border-radius:calc(var(--u) * 28); font:700 calc(var(--u) * 60)/1.1 var(--font-title); }
 .start p { color:#E4DCF8; }
 
@@ -33,6 +34,12 @@ body.sheet-open .screen { right:var(--sheet-w); }
 #idle { padding-top:calc(var(--u) * 140); }
 #idle h1 { font:800 calc(var(--u) * 132)/.94 var(--font-title); }
 #idle h1 em { color:var(--yellow); font-style:normal; }
+/* O mascote ocupa o lado direito; some quando a fila abre, porque a tela fica estreita. */
+#idle .mascot { position:absolute; top:50%; right:calc(var(--u) * 110); height:calc(var(--u) * 640); translate:0 -50%; transform-origin:35% 90%; animation:sing 2.4s ease-in-out infinite alternate; }
+body.sheet-open #idle .mascot { display:none; }
+#idle .join { max-width:calc(var(--u) * 1140); }
+@keyframes sing { from { transform:rotate(-4deg); } to { transform:rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { #idle .mascot { animation:none; } }
 .fs-btn { position:absolute; top:calc(var(--u) * 48); left:calc(var(--u) * 64); }
 .chip { display:inline-flex; align-items:center; gap:calc(var(--u) * 14); padding:calc(var(--u) * 14) calc(var(--u) * 24); border:0; border-radius:calc(var(--u) * 18); background:var(--purple-dark); font-size:calc(var(--u) * 26); font-weight:600; }
 .join { display:flex; align-items:center; gap:calc(var(--u) * 44); margin-top:calc(var(--u) * 48); }
@@ -40,7 +47,7 @@ body.sheet-open .screen { right:var(--sheet-w); }
 .address { display:flex; flex-direction:column; align-items:flex-start; gap:calc(var(--u) * 10); min-width:0; }
 .url-row { display:flex; align-items:center; gap:calc(var(--u) * 20); }
 #url { font:700 calc(var(--u) * 72)/1.1 var(--font-title); overflow-wrap:anywhere; }
-.rename-btn { display:grid; place-items:center; width:calc(var(--u) * 60); height:calc(var(--u) * 60); padding:0; border:0; border-radius:calc(var(--u) * 16); background:var(--purple-dark); }
+.rename-btn { display:grid; flex:none; place-items:center; width:calc(var(--u) * 60); height:calc(var(--u) * 60); padding:0; border:0; border-radius:calc(var(--u) * 16); background:var(--purple-dark); }
 .address label { font-weight:600; }
 .rename-field { display:flex; align-items:center; width:calc(var(--u) * 760); max-width:100%; padding:calc(var(--u) * 16) calc(var(--u) * 28); border-radius:calc(var(--u) * 20); background:var(--white); color:var(--bg); font:700 calc(var(--u) * 44)/1.1 var(--font-title); }
 .rename-field:focus-within { outline:calc(var(--u) * 5) solid var(--yellow); outline-offset:calc(var(--u) * 4); }

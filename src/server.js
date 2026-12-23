@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Karaokê Central: servidor local (HTTP + Socket.IO).
+// Kajiokê: servidor local (HTTP + Socket.IO).
 import express from 'express';
 import { createServer } from 'node:http';
 import path from 'node:path';
@@ -277,7 +277,7 @@ io.on('connection', (socket) => {
 // Dois karaokês na mesma pasta de dados estragariam a fila um do outro.
 const running = await findRunning(PORTS);
 if (running) {
-  console.error(`\n❌ O Karaokê Central já está aberto: ${urlFor('localhost', running)}/tv\n   Para abrir outro, defina a porta com PORT.\n`);
+  console.error(`\n❌ O Kajiokê já está aberto: ${urlFor('localhost', running)}/tv\n   Para abrir outro, defina a porta com PORT.\n`);
   process.exit(1);
 }
 for (const item of [store.state.player.current, ...store.state.queue]) {
@@ -291,7 +291,7 @@ announce();
 async function announce() {
   await address.start();
   const urls = [friendlyUrl(), ...urlsFor(PORT)].filter(Boolean);
-  console.log(`\n🎤  Karaokê Central ${VERSION} rodando!\n`);
+  console.log(`\n🎤  Kajiokê ${VERSION} rodando!\n`);
   console.log(`   TV (neste computador): ${urlFor('localhost', PORT)}/tv`);
   console.log(`   Celulares:             ${urls[0]}`);
   for (const u of urls.slice(1)) console.log(`                          ${u}`);

@@ -38,10 +38,25 @@ async function getJson(url) {
 }
 
 // ---------- Aviso rápido ----------
+/** Texto dentro de um span: em fundo colorido, o CSS o pinta de um jeito que o modo escuro forçado do navegador não clareia (spec 016). */
+function setLabel(el, text) { setHtml(el, `<span>${esc(text)}</span>`); }
+
+/** Passa o logo para canvas, que o modo escuro forçado do navegador não escurece (spec 016). */
+for (const img of $$('img.brand, img.mascot')) {
+  img.decode().then(() => {
+    const canvas = document.createElement('canvas');
+    canvas.className = img.className;
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    canvas.getContext('2d').drawImage(img, 0, 0);
+    img.replaceWith(canvas);
+  }).catch(() => { /* fica a imagem */ });
+}
+
 let toastTimer;
 function toast(message, kind = 'info') {
   const el = $('#toast');
-  el.textContent = message;
+  setLabel(el, message);
   // Reabrir como popover põe o aviso acima do painel que estiver aberto.
   // Navegador antigo, sem popover: ele aparece por baixo do painel.
   if (el.matches('.show')) el.hidePopover?.();
@@ -83,7 +98,7 @@ function ask(o) {
   const input = $('#ask-input');
   $('#ask-title').textContent = o.title;
   $('#ask-text').textContent = o.text || '';
-  $('#ask-ok').textContent = o.ok;
+  setLabel($('#ask-ok'), o.ok);
   $('#ask-ok').className = `btn ${o.danger ? 'danger' : 'primary'}`;
   $('#ask-cancel').textContent = o.cancel;
   input.classList.toggle('hidden', !o.input);
@@ -246,7 +261,7 @@ function renderAdd() {
     const who = sameSinger(queue[at].singer, myName()) ? 'Você' : queue[at].singer;
     $('#add-warning-text').textContent = `${who} já colocou esta música na fila${wait === 'agora' ? '' : `, daqui a ${wait}`}.`;
   } else if (playing) $('#add-warning-text').textContent = 'Esta música está tocando agora.';
-  $('#add-ok').textContent = repeated ? 'Colocar mesmo assim' : 'Entrar na fila';
+  setLabel($('#add-ok'), repeated ? 'Colocar mesmo assim' : 'Entrar na fila');
   $('#add-who-name').textContent = myName();
   const wait = minutesLabel(queueEnd(state, player.position));
   $('#add-when').textContent = !player.current && !queue.length ? 'Começa na TV em seguida' : wait === 'agora' ? 'Você canta logo em seguida' : `Você canta em cerca de ${wait}`;
@@ -358,7 +373,7 @@ function songStatus(item) {
 }
 function renderQueue() {
   const { queue, player } = state;
-  setText('#queue-count', String(queue.length));
+  setLabel($('#queue-count'), String(queue.length));
   $('#queue-total').classList.toggle('hidden', !queue.length);
   setText('#queue-total-time', minutesLabel(queueEnd(state, player.position)));
   $('#queue-empty').classList.toggle('hidden', queue.length > 0);
@@ -514,7 +529,7 @@ const seekBar = K.seekBar({
     const b = $('#seek-bubble');
     b.classList.toggle('hidden', pos == null);
     if (pos == null) return;
-    b.textContent = K.fmtTime(pos);
+    setLabel(b, K.fmtTime(pos));
     b.style.setProperty('--at', pos / $('#seek').max);
   },
 });
@@ -551,7 +566,7 @@ function renderPlaying() {
   $('#ctl-preparing').classList.toggle('hidden', !waiting);
   setText('#ctl-preparing-label', stem.label.charAt(0).toUpperCase() + stem.label.slice(1));
   setText('#ctl-preparing-pct', `${stem.progress}%`);
-  setHtml($('#btn-play'), paused ? `${icon('play')}Tocar` : `${icon('pause')}Pausar`);
+  setHtml($('#btn-play'), paused ? `${icon('play')}<span>Tocar</span>` : `${icon('pause')}<span>Pausar</span>`);
   $$('[data-live]').forEach((b) => { b.disabled = !live; });
   seekBar.update({ id: cur.id, position: live ? position : 0, duration: duration || cur.video.duration || 0, enabled: live });
 }
@@ -604,7 +619,7 @@ function renderSound(cur) {
   $('#sound-card').classList.toggle('hidden', ready || !enabled);
   setText('#sound-card-title', card[0]);
   setText('#sound-card-text', card[1]);
-  setText('#sound-card-btn', card[2]);
+  setLabel($('#sound-card-btn'), card[2] || '');
   $('#sound-card-btn').classList.toggle('hidden', !card[2]);
   $('#sound-note').classList.toggle('hidden', ready || info.failed || !enabled);
   $('#sound-original').classList.toggle('hidden', ready || isWaiting()); // som do vídeo (spec 014)
@@ -615,7 +630,7 @@ function renderSound(cur) {
   setText('#tone', cur.tone ? K.fmtTone(cur.tone) : '0');
   setText('#tone-key', K.keyName(info, cur.tone));
   $('#tone-reset').disabled = !cur.tone;
-  setHtml($('#tone-ruler'), Array.from({ length: 13 }, (_, i) => i - 6).map((n) => (n === cur.tone && n ? `<i class="at">${K.fmtTone(n)}</i>` : `<i class="${n ? '' : 'zero'}"></i>`)).join(''));
+  setHtml($('#tone-ruler'), Array.from({ length: 13 }, (_, i) => i - 6).map((n) => (n === cur.tone && n ? `<i class="at"><span>${K.fmtTone(n)}</span></i>` : `<i class="${n ? '' : 'zero'}"></i>`)).join(''));
 }
 $('#sound-card-btn').addEventListener('click', () => { const cur = state.player.current; if (cur) setAudio(cur, !cur.separate); });
 $('#use-original').addEventListener('click', () => { const cur = state.player.current; if (cur) setAudio(cur, false); });

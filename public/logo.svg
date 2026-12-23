@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 480">
+  <!-- Logo do Kajiokê (spec 016): um microfone cantando, com a faixa dos festivais japoneses (hachimaki). Os olhos são o acento do "ê". -->
+  <clipPath id="head"><circle r="140"/></clipPath>
+  <g transform="translate(240 184) rotate(20) scale(.9)">
+    <path d="M-66 176H66L46 294a46 34 0 0 1-92 0Z" fill="#FFF"/>
+    <rect x="-15" y="196" width="30" height="54" rx="15" fill="#5B1FD1"/>
+    <!-- Pontas da faixa -->
+    <path d="M-120-76C-156-92-172-124-206-138L-198-108L-222-96C-186-88-158-64-124-54Z" fill="#FFF"/>
+    <path d="M-122-68C-158-60-172-30-202-22L-186-6L-198 18C-166 4-142-24-116-44Z" fill="#FFF"/>
+    <circle r="140" fill="#FFE14D"/>
+    <g clip-path="url(#head)" fill="none">
+      <path d="M-150-92Q0-54 150-92M-150-34Q0 10 150-34M-150 30Q0 80 150 30M-150 88Q0 140 150 88M-92-150Q-58 0-92 150M-32-150Q-20 0-32 150M32-150Q20 0 32 150M92-150Q58 0 92 150" stroke="#F5C52B" stroke-width="9"/>
+      <path d="M-150-80Q0-36 150-80" stroke="#FFF" stroke-width="52"/>
+      <path d="M-150-80Q0-36 150-80" stroke="#5B1FD1" stroke-width="16"/>
+    </g>
+    <rect x="-144" y="-88" width="36" height="44" rx="16" fill="#FFF" stroke="#5B1FD1" stroke-width="7"/>
+    <rect x="-96" y="112" width="192" height="50" rx="25" fill="#FFF"/>
+    <g transform="translate(4 28) rotate(-5) scale(.86)">
+      <path d="m-88-20 30-36 30 36M28-20l30-36 30 36" fill="none" stroke="#130A26" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M-52 6H52a11 11 0 0 1 11 11a63 63 0 0 1-126 0A11 11 0 0 1-52 6Z" fill="#130A26"/>
+      <path d="M-39 62a43 34 0 0 1 78 0a63 63 0 0 1-78 0Z" fill="#FF6B6B"/>
+    </g>
+  </g>
+</svg>

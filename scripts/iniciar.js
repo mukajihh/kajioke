@@ -30,12 +30,12 @@ process.on('uncaughtException', (err) => {
 
 async function main() {
   process.env.KARAOKE_PACKAGED ??= '1';
-  if (process.platform === 'win32') process.title = 'Karaokê Central';
+  if (process.platform === 'win32') process.title = 'Kajiokê';
   const open = process.env.KARAOKE_ABRIR_TV !== '0';
 
   const running = await findRunning(PORTS);
   if (running) {
-    console.log(`O Karaokê Central já está aberto. Abrindo a TV: ${tvUrl(running)}`);
+    console.log(`O Kajiokê já está aberto. Abrindo a TV: ${tvUrl(running)}`);
     if (open) openBrowser(tvUrl(running));
     setTimeout(() => process.exit(0), 1500);
     return;

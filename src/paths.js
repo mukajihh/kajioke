@@ -2,6 +2,7 @@
 import path from 'node:path';
 import os from 'node:os';
 
+// Nome antigo do app, mantido de propósito: trocar a pasta faria a fila, o histórico e as faixas sumirem (spec 017).
 export const APP_NAME = 'Karaoke Central';
 
 /** Pasta de dados do usuário em cada sistema. */

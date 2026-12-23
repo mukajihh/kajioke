@@ -1,5 +1,5 @@
 #!/bin/sh
-# Iniciador do Karaokê Central no Linux (spec 008).
+# Iniciador do Kajiokê no Linux (spec 008).
 DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$DIR/app" || exit 1
 export KARAOKE_PACKAGED=1

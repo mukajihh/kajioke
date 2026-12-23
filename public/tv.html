@@ -4,7 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Karaokê Central · TV</title>
+  <title>Kajiokê · TV</title>
+  <!-- Mudou o ícone? Aumente o v: o navegador guarda o favicon por muito tempo -->
+  <link rel="icon" href="/favicon.ico?v=2" sizes="32x32">
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
   <link rel="preload" href="/fonts/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/theme.css">
   <link rel="stylesheet" href="/tv.css">
@@ -20,6 +24,7 @@
 
   <section id="idle" class="screen">
     <button data-fullscreen class="chip fs-btn"></button>
+    <img class="mascot" src="/logo.svg" alt="">
     <h1><em>Escolha sua música</em><br>pelo celular</h1>
     <div class="join">
       <img id="qr" class="qr" alt="QR code para entrar">
@@ -152,7 +157,8 @@
   <div id="toast" class="toast" role="status"><svg class="icon" aria-hidden="true"><use href="/icons.svg#triangle-alert"/></svg><span id="toast-text"></span></div>
 
   <div id="start" class="start">
-    <h1><span class="painted">Karaokê Central</span></h1>
+    <img class="mascot" src="/logo.svg" alt="">
+    <h1><em>Kaji</em>okê</h1>
     <button id="btn-start" class="btn primary"><svg class="icon" aria-hidden="true"><use href="/icons.svg#play"/></svg>Começar</button>
     <p>Um clique aqui libera o som da TV</p>
   </div>

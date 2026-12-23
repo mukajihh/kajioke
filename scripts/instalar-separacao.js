@@ -79,7 +79,7 @@ function ensureTool(key) {
 }
 
 function main() {
-  console.log('🎤 Karaokê Central: preparando a separação de voz e banda (opcional)');
+  console.log('🎤 Kajiokê: preparando a separação de voz e banda (opcional)');
   console.log(`   Pasta: ${SEP}`);
   fs.mkdirSync(SEP, { recursive: true });
   log('Conferindo ferramentas');

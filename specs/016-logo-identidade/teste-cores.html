@@ -1,0 +1,54 @@
+<!doctype html>
+<!-- Página de teste (spec 016): copie para public/ e abra no celular com o modo escuro forçado, para ver que técnica mantém o amarelo. -->
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><title>Teste de cores</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;padding:8px;background:#130A26;color:#fff;font:600 11px/13px sans-serif}
+#g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.c{text-align:center}.b{position:relative;height:46px;border-radius:8px;overflow:hidden;margin-bottom:2px;display:grid;place-items:center;isolation:isolate}
+.t{position:relative;font-weight:700;font-size:17px;line-height:20px}
+.f{position:absolute;inset:0;z-index:-1;display:block;width:100%;height:100%;border:0}
+</style></head><body><div id="g"></div>
+<script>
+const Y='#FFE14D',D='#130A26',W=400,H=200;
+const mk=(c,w,h=w,type='image/png',fx)=>{const k=document.createElement('canvas');k.width=w;k.height=h;const x=k.getContext('2d');x.fillStyle=c;x.fillRect(0,0,w,h);fx&&fx(x,w,h);return [k,`url(${k.toDataURL(type,.95)})`]};
+const noise=(x,w,h)=>{for(let i=0;i<w*h/6;i++){x.fillStyle=`rgb(${245+Math.random()*10|0},${215+Math.random()*20|0},${60+Math.random()*30|0})`;x.fillRect(Math.random()*w|0,Math.random()*h|0,1,1)}};
+const svg=c=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="${c}"/></svg>`)}")`;
+const png=mk(Y,10)[1],ink=mk(D,10)[1];
+const txt=s=>`<span class="t" style='${s}'>+1</span>`,none='';
+const fill=s=>`<i class="f" style='${s}'></i>`;
+const T=[
+ ['cor',fill('background:'+Y)],
+ ['gradiente',fill(`background:linear-gradient(${Y},${Y})`)],
+ ['SVG 10',fill('background:'+svg(Y))],
+ ['PNG 10',fill('background:'+png)],
+ ['PNG grande',fill(`background:${mk(Y,W,H)[1]} 0 0/cover`)],
+ ['PNG ruído',fill(`background:${mk(Y,W,H,'image/png',noise)[1]} 0 0/cover`)],
+ ['JPG ruído',fill(`background:${mk(Y,W,H,'image/jpeg',noise)[1]} 0 0/cover`)],
+ ['img PNG',`<img class="f" src="${mk(Y,W,H)[1].slice(4,-1)}">`],
+ ['canvas','CANVAS'],
+ ['bloco █',`<i class="f" style="display:grid;place-items:center;overflow:hidden;color:${Y};font:300px/1 monospace">█</i>`],
+ ['borda',`<i class="f" style="box-sizing:border-box;border:40px solid ${Y}"></i>`],
+ ['sombra',fill(`box-shadow:inset 0 0 0 99px ${Y}`)],
+ ['contorno',fill(`outline:60px solid ${Y};outline-offset:-60px`)],
+ ['drop-shadow',`<i class="f" style="overflow:hidden"><i style="position:absolute;inset:0;transform:translateY(-200%);background:#888;filter:drop-shadow(0 92px 0 ${Y})"></i></i>`],
+ ['inverter cor',fill('background:#001EB2;filter:invert(1)')],
+ ['inverter PNG',fill(`background:${mk('#001EB2',10)[1]};filter:invert(1)`)],
+ ['PNG + brilho',fill(`background:${png};filter:brightness(1.43)`)],
+ ['only light',fill(`color-scheme:only light;background:${Y}`)],
+ ['only dark',fill(`color-scheme:only dark;background:${Y}`)],
+ ['letra branca + multiplicar',`<i class="f" style="overflow:hidden;display:grid;place-items:center;color:#fff;font:300px/1 monospace">█<i style="position:absolute;inset:0;mix-blend-mode:multiply;background:${png}"></i></i>`],
+];
+const X=[
+ ['texto: cor',txt('color:'+D)],
+ ['texto: PNG',txt(`color:transparent;background:${ink};-webkit-background-clip:text;background-clip:text`)],
+ ['texto: inverter',txt('color:#ECF5D9;filter:invert(1)')],
+ ['texto: multiplicar',txt('color:#130A26;mix-blend-mode:multiply')],
+];
+const g=document.getElementById('g');let n=0;
+const cell=(name,html)=>{const d=document.createElement('div');d.className='c';d.innerHTML=`<div class="b">${html}</div>${++n}. ${name}`;g.append(d);return d};
+for(const [k,h] of T){const d=cell(k,(h==='CANVAS'?'':h)+txt('color:transparent'));if(h==='CANVAS'){const c=mk(Y,W,H)[0];c.className='f';d.firstChild.prepend(c)}}
+const big=`<i class="f" style="display:grid;place-items:center;overflow:hidden;color:${Y};font:300px/1 monospace">█</i>`;
+for(const [k,h] of X)cell(k,big+h);
+const p=document.createElement('p');p.textContent='Referência de letra amarela: ';p.innerHTML+=`<b style="color:${Y};font-size:22px">AMARELO</b>`;document.body.append(p);
+</script></body></html>

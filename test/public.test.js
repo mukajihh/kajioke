@@ -26,3 +26,21 @@ test('todo #id procurado pelo JavaScript existe no HTML', () => {
     for (const [, id] of read(js).matchAll(/\$\(['"]#([\w-]+)/g)) assert.ok(ids.has(id), `${js}: #${id} não existe`);
   }
 });
+
+test('logo do celular não é SVG, que o modo escuro forçado recolore (spec 016)', () => {
+  for (const [tag] of read('index.html').matchAll(/<img class="(?:brand|mascot)"[^>]*>/g)) assert.match(tag, /src="[^"]+\.png"/);
+});
+
+test('logo e favicon usados nas páginas existem (spec 016)', () => {
+  for (const f of ['index.html', 'tv.html']) {
+    const html = read(f);
+    for (const rel of ['icon', 'apple-touch-icon']) assert.match(html, new RegExp(`<link rel="${rel}"`), `${f}: falta ${rel}`);
+    const used = [...html.matchAll(/(?:href|src)="\/([\w-]+\.(?:svg|png|ico))(?:\?v=\d+)?"/g)].map((m) => m[1]);
+    assert.ok(used.includes(f === 'tv.html' ? 'logo.svg' : 'logo-celular.png'), `${f}: falta o logo`);
+    for (const name of used) assert.ok(fs.existsSync(path.join(DIR, name)), `${f}: ${name} não existe`);
+  }
+});
+
+test('fundo colorido do celular não usa background, que não resiste ao modo escuro forçado (spec 016)', () => {
+  assert.doesNotMatch(read('phone.css'), /background:[^;}]*var\(--(?:yellow|purple|purple-dark|red|green)\)/);
+});

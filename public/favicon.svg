@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Logo para tamanhos pequenos (spec 016): traço mais grosso, sem detalhes, cabo curto, longe da borda. -->
+  <clipPath id="c"><rect width="64" height="64" rx="15"/></clipPath>
+  <clipPath id="h"><circle r="22.500"/></clipPath>
+  <g clip-path="url(#c)">
+    <path d="M0 0H64V64H0Z" fill="#5B1FD1"/>
+    <g transform="translate(38 28) rotate(40)">
+      <path d="M-10 29.500H10L8.500 37a4 4 0 0 1-4 3.200H-4.500a4 4 0 0 1-4-3.200Z" fill="#FFF"/>
+      <circle r="22.500" fill="#FFE14D"/>
+      <rect x="-15" y="18.500" width="30" height="8" rx="4" fill="#FFF"/>
+    </g>
+    <g transform="translate(38 28) rotate(8)">
+      <path d="M-19-13L-32-22L-30-14.500L-35-10L-21-6Z" fill="#FFF"/>
+      <path clip-path="url(#h)" d="M-26-14Q0-9 26-14" fill="none" stroke="#FFF" stroke-width="8"/>
+      <g transform="translate(0 4)" fill="#130A26" stroke="#130A26" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m-15-2 5-5.500 5 5.500M5-2l5-5.500 5 5.500" fill="none" stroke-width="4.200"/>
+        <path d="M-9 4H9a9 9 0 0 1-18 0Z" stroke-width="2"/>
+      </g>
+    </g>
+  </g>
+</svg>

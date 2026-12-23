@@ -20,6 +20,8 @@ button:disabled { opacity:.45; cursor:default; }
 /* ---------- Peças ---------- */
 .head { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; margin-bottom:14px; }
 /* O desenho do botão, e não a área de toque, fica na margem. */
+.head h1 { display:flex; align-items:center; gap:10px; }
+.brand { flex:none; width:38px; height:38px; }
 .sheet-head .icon-btn, .song .icon-btn { place-items:center end; margin-right:-5px; }
 .row > .link { margin-right:-4px; }
 .pill { display:inline-flex; align-items:center; gap:8px; min-height:44px; max-width:55%; padding:0 14px; border:0; border-radius:22px; background:var(--surface); font-weight:600; }
@@ -33,13 +35,10 @@ button:disabled { opacity:.45; cursor:default; }
 .search button { display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; background:none; }
 .chips { display:flex; gap:8px; margin:12px 0 16px; }
 .chips button { min-height:44px; padding:0 18px; border:1px solid var(--line); border-radius:22px; background:none; font-weight:600; }
-.chips button[aria-checked="true"] { border-color:var(--white); background:var(--white); color:var(--bg); }
+.chips button[aria-checked="true"] { padding:0 19px; border:0; }
 .segmented { display:flex; padding:4px; border-radius:16px; background:var(--surface); }
 .segmented button { display:flex; flex:1; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 8px; border:0; border-radius:12px; background:none; color:var(--soft); font-weight:600; }
-.segmented button[aria-selected="true"] { background:var(--white); color:var(--bg); }
 .btn { display:block; width:100%; min-height:52px; padding:8px 16px; border:0; border-radius:16px; background:var(--raised); font-weight:600; }
-.btn.primary { background:var(--yellow); color:var(--bg); }
-.btn.danger { background:var(--red); color:var(--bg); }
 .link { min-height:44px; padding:0 4px; border:0; background:none; color:var(--yellow); font-weight:600; }
 .icon-btn { display:grid; flex:none; place-items:center; width:44px; height:44px; padding:0; border:0; background:none; }
 .card { display:flex; flex-direction:column; gap:12px; padding:18px; border-radius:18px; background:var(--surface); }
@@ -61,7 +60,7 @@ button:disabled { opacity:.45; cursor:default; }
 .meta { display:flex; flex:1; flex-direction:column; min-width:0; text-align:left; }
 .meta .title { display:-webkit-box; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:2; font-weight:600; line-height:20px; overflow-wrap:anywhere; }
 .meta .sub { overflow:hidden; color:var(--soft); font-size:14px; line-height:20px; text-overflow:ellipsis; white-space:nowrap; }
-.add { display:grid; flex:none; place-items:center; width:48px; height:48px; padding:0; border:0; border-radius:14px; background:var(--yellow); color:var(--bg); font-size:18px; }
+.add { display:grid; flex:none; place-items:center; width:48px; height:48px; padding:0; border:0; border-radius:14px; font-size:18px; }
 .add.done { background:var(--raised); color:var(--green); }
 .again, .use { flex:none; min-height:44px; padding:0 14px; border:0; border-radius:12px; background:var(--raised); font-size:14px; font-weight:600; }
 .using { display:inline-flex; flex:none; align-items:center; gap:6px; color:var(--green); font-size:14px; font-weight:600; }
@@ -69,12 +68,13 @@ button:disabled { opacity:.45; cursor:default; }
 /* ---------- Cantar ---------- */
 #results { margin-top:-6px; }
 .stage-free { padding:48px 8px 32px; text-align:center; }
+.stage-free .mascot { display:block; height:min(168px,20vh); margin:0 auto 20px; }
+@media (max-height:620px) { .stage-free .mascot { display:none; } }
 .stage-free h2 { margin-bottom:14px; color:var(--yellow); font:800 52px/50px var(--font-title); }
 .stage-free p { color:var(--soft); }
 .stage-free .lead { margin-bottom:10px; color:var(--white); font-size:19px; font-weight:600; line-height:24px; }
 .turn { display:flex; flex-direction:column; width:100%; margin-bottom:18px; padding:16px; border:0; border-radius:20px; background:var(--surface); text-align:left; overflow-wrap:anywhere; }
 .turn strong { margin:2px 0 4px; color:var(--yellow); font:800 52px/50px var(--font-title); }
-.turn.soon { background:var(--yellow); color:var(--bg); }
 .turn.soon strong { color:inherit; }
 #turn-label { font-weight:600; }
 .sub-head { margin:4px 0; font:600 19px/24px var(--font); }
@@ -105,7 +105,7 @@ button:disabled { opacity:.45; cursor:default; }
 
 /* ---------- Barra roxa e abas ---------- */
 .dock { position:fixed; z-index:5; left:0; right:0; bottom:0; max-width:520px; margin:0 auto; padding:8px var(--side) calc(10px + env(safe-area-inset-bottom)); background:linear-gradient(to top,var(--bg) 82%,transparent); }
-.mini { display:flex; align-items:center; padding:0 4px 0 14px; border-radius:16px; background:var(--purple); }
+.mini { display:flex; align-items:center; padding:0 4px 0 14px; border-radius:16px; }
 .mini-open { display:flex; flex:1; flex-direction:column; min-width:0; min-height:64px; justify-content:center; padding:0; border:0; background:none; text-align:left; }
 .mini-title { overflow:hidden; max-width:100%; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
 #mini-sub { overflow:hidden; font-size:14px; line-height:18px; text-overflow:ellipsis; white-space:nowrap; }
@@ -115,7 +115,6 @@ button:disabled { opacity:.45; cursor:default; }
 .tabs button[aria-current] { background:var(--raised); color:var(--white); }
 .tabs button[aria-current] .icon { color:var(--yellow); }
 .badge { min-width:24px; padding:2px 7px; border-radius:12px; background:var(--raised); color:var(--white); font-size:13px; line-height:20px; text-align:center; }
-.tabs button[aria-current] .badge { background:var(--yellow); color:var(--bg); }
 
 /* ---------- O que fica parado e o que rola ----------
    Cabeçalho, busca, filtros e abas ficam parados e só a lista (.scroll) rola.
@@ -160,7 +159,7 @@ dialog::backdrop { background:rgba(8,4,15,.72); }
 .choices .dot { display:grid; flex:none; place-items:center; width:24px; height:24px; border:2px solid var(--line); border-radius:50%; color:transparent; font-size:12px; }
 .choices label:has(:checked) { padding:11px 13px; }
 .choices label:has(:checked) > .icon { color:var(--yellow); }
-.choices label:has(:checked) .dot { border-color:var(--yellow); background:var(--yellow); color:var(--bg); }
+.choices label:has(:checked) .dot { border:0; color:var(--bg); }
 .choices label:has(:focus-visible) { outline:3px solid var(--yellow); outline-offset:2px; }
 .who-edit { display:flex; align-items:center; gap:8px; min-width:0; min-height:44px; padding:0; border:0; background:none; }
 .who-edit b { overflow:hidden; max-width:200px; text-overflow:ellipsis; white-space:nowrap; }
@@ -179,7 +178,7 @@ dialog::backdrop { background:rgba(8,4,15,.72); }
 /* ---------- Controle ---------- */
 .control { width:100%; max-width:520px; height:100vh; height:100dvh; max-height:none; margin:0 auto; padding:0; overflow-y:auto; overscroll-behavior:contain; background:var(--bg); }
 .control[open] { animation:rise .22s ease-out; }
-.ctl-top { padding:calc(8px + env(safe-area-inset-top)) var(--side) 16px; background:var(--purple); }
+.ctl-top { padding:calc(8px + env(safe-area-inset-top)) var(--side) 16px; }
 .ctl-bar { display:flex; align-items:center; justify-content:center; position:relative; min-height:48px; font-weight:600; }
 .ctl-bar .icon-btn { position:absolute; left:-6px; place-items:center start; font-size:20px; }
 .ctl-title { display:-webkit-box; overflow:hidden; padding-top:6px; -webkit-box-orient:vertical; -webkit-line-clamp:2; font:800 52px/1 var(--font-title); overflow-wrap:anywhere; }
@@ -189,12 +188,11 @@ dialog::backdrop { background:rgba(8,4,15,.72); }
 #ctl-singer { margin-top:4px; overflow-wrap:anywhere; }
 .timeline { display:flex; align-items:center; gap:10px; margin:6px 0; font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; }
 .track { position:relative; display:flex; flex:1; min-width:0; }
-.bubble { position:absolute; z-index:1; bottom:40px; left:calc(11px + (100% - 22px) * var(--at, 0)); padding:6px 14px; border-radius:12px; background:var(--white); color:var(--bg); font:700 26px/28px var(--font-title); transform:translateX(-50%); pointer-events:none; }
+.bubble { position:absolute; z-index:1; bottom:40px; left:calc(11px + (100% - 22px) * var(--at, 0)); padding:6px 14px; border-radius:12px; font:700 26px/28px var(--font-title); transform:translateX(-50%); pointer-events:none; }
 .preparing { display:flex; justify-content:space-between; gap:12px; margin:14px 0; font-size:14px; font-weight:600; }
 .transport { display:flex; gap:6px; }
-.transport button { display:flex; flex:1; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-width:0; min-height:66px; padding:0; border:0; border-radius:16px; background:var(--purple-dark); font-size:13px; font-weight:600; }
+.transport button { display:flex; flex:1; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-width:0; min-height:66px; padding:0; border:0; border-radius:16px; font-size:13px; font-weight:600; }
 .transport .icon { font-size:19px; }
-.transport .main { background:var(--white); color:var(--bg); }
 .ctl-body { padding:16px var(--side) calc(32px + env(safe-area-inset-bottom)); }
 .pane { display:flex; flex-direction:column; gap:18px; }
 .ctl-body > .pane { margin-top:18px; }
@@ -218,8 +216,8 @@ dialog::backdrop { background:rgba(8,4,15,.72); }
 .stepper .num { min-width:84px; text-align:center; }
 .ruler { display:flex; align-items:center; justify-content:space-between; height:36px; margin:-6px 0; }
 .ruler i { display:grid; place-items:center; width:2px; height:12px; background:var(--line); font-style:normal; }
-.ruler i.zero { width:4px; height:20px; border-radius:2px; background:var(--white); }
-.ruler i.at { width:40px; height:34px; margin:0 -19px; z-index:1; border-radius:10px; background:var(--yellow); color:var(--bg); font-size:14px; font-weight:600; }
+.ruler i.zero { width:4px; height:20px; border-radius:2px; background:var(--white-tile); }
+.ruler i.at { width:40px; height:34px; margin:0 -19px; z-index:1; border-radius:10px; font-size:14px; font-weight:600; }
 .pair { display:flex; gap:8px; margin:8px 0; }
 .card.in-use { flex-direction:row; align-items:center; margin-top:10px; padding:10px 14px; }
 .in-use > .icon { color:var(--yellow); }
@@ -227,19 +225,46 @@ dialog::backdrop { background:rgba(8,4,15,.72); }
 .minis button { display:flex; flex-direction:column; align-items:center; gap:6px; width:104px; padding:0; border:0; background:none; color:var(--soft); font-size:13px; font-weight:600; }
 .minis button[aria-checked="true"] { color:var(--white); }
 .screen { position:relative; display:block; width:100%; height:58px; overflow:hidden; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
-.screen.low::after, .screen.mid::after { content:""; position:absolute; left:22%; right:22%; height:9px; border-top:3px solid var(--yellow); border-bottom:3px solid var(--soft); box-sizing:content-box; height:4px; }
+.screen.low::after, .screen.mid::after { content:""; position:absolute; left:22%; right:22%; height:10px; background:var(--yellow-tile) 0 0/10px 3px repeat-x,linear-gradient(var(--soft),var(--soft)) 0 100%/100% 3px no-repeat; }
 .screen.low::after { bottom:8px; }
 .screen.mid::after { top:50%; margin-top:-5px; }
-.screen.panel::after { content:""; position:absolute; top:0; right:0; bottom:0; width:36%; background:repeating-linear-gradient(to bottom,transparent 0 9px,var(--white) 9px 11px) content-box var(--purple); padding:0 7px; }
-.screen.panel.short::after { bottom:auto; height:60%; border-radius:0 0 0 8px; }
-.screen.corner::after { content:""; position:absolute; top:6px; right:6px; width:26%; height:12px; border-radius:4px; background:var(--purple); }
+.screen.panel::before, .screen.panel::after, .screen.corner::after { content:""; position:absolute; top:-60px; right:0; width:36%; height:100%; background:#888; filter:drop-shadow(0 60px 0 var(--purple)); }
+.screen.panel::after { right:7px; width:calc(36% - 14px); background:repeating-linear-gradient(to bottom,transparent 0 9px,#888 9px 11px); filter:drop-shadow(0 60px 0 var(--white)); }
+.screen.panel.short::before, .screen.panel.short::after { height:60%; }
+.screen.panel.short::before { border-radius:0 0 0 8px; }
+.screen.corner::after { top:-54px; right:6px; width:26%; height:12px; border-radius:4px; }
 
 /* ---------- Avisos ---------- */
-.offline { display:flex; align-items:center; gap:12px; max-width:488px; margin:calc(12px + env(safe-area-inset-top)) auto -4px; padding:14px; border-radius:16px; background:#5A1F2E; font-size:14px; line-height:18px; }
+.offline { display:flex; align-items:center; gap:12px; max-width:488px; margin:calc(12px + env(safe-area-inset-top)) auto -4px; padding:14px; border-radius:16px; font-size:14px; line-height:18px; }
 @media (max-width:520px) { .offline { margin-left:var(--side); margin-right:var(--side); } }
 .offline b { display:block; font-size:16px; line-height:22px; }
 .offline .icon { color:var(--red); font-size:20px; }
 body.offline-now #queue, body.offline-now #results, body.offline-now #history, body.offline-now #today-list { opacity:.55; }
-.toast { position:fixed; inset:auto var(--side) calc(158px + env(safe-area-inset-bottom)); width:fit-content; max-width:min(488px,calc(100vw - var(--side) * 2)); margin:0 auto; padding:12px 18px; border:0; border-radius:14px; background:var(--white); color:var(--bg); font-weight:600; opacity:0; transition:opacity .2s ease; pointer-events:none; }
+.toast { position:fixed; inset:auto var(--side) calc(158px + env(safe-area-inset-bottom)); width:fit-content; max-width:min(488px,calc(100vw - var(--side) * 2)); margin:0 auto; padding:12px 18px; border:0; border-radius:14px; font-weight:600; opacity:0; transition:opacity .2s ease; pointer-events:none; }
 .toast.show { opacity:1; }
-.toast.error { background:var(--red); }
+
+/* ---------- Cores que resistem ao modo escuro forçado do navegador (spec 016) ---------- */
+/* Ele troca cor de fundo, borda e sombra e escurece imagem, mas não mexe na cor do filtro drop-shadow (medido no Samsung Internet).
+   Então cada fundo colorido é a sombra de um bloco que fica escondido acima do elemento, a --lift de distância (maior que a altura dele). */
+.btn.primary, .turn.soon, .add:not(.done), .tabs button[aria-current] .badge, .choices label:has(:checked) .dot, .ruler i.at { --fill:var(--yellow); }
+.chips button[aria-checked="true"], .segmented button[aria-selected="true"], .transport .main, .bubble, .toast { --fill:var(--white); }
+.btn.danger, .toast.error { --fill:var(--red); }
+.mini, .ctl-top { --fill:var(--purple); }
+.transport button:not(.main) { --fill:var(--purple-dark); }
+.offline { --fill:#5A1F2E; }
+.turn.soon, .toast, .offline { --lift:500px; }
+.ctl-top { --lift:1200px; }
+:where(.btn, .turn, .add, .badge, .dot, .ruler i, .chips button, .segmented button, .transport button, .mini, .ctl-top, .offline) { position:relative; }
+:is(.btn.primary, .btn.danger, .turn.soon, .add:not(.done), .tabs button[aria-current] .badge, .choices label:has(:checked) .dot, .ruler i.at, .chips button[aria-checked="true"], .segmented button[aria-selected="true"], .transport button, .bubble, .toast, .mini, .ctl-top, .offline) { overflow:hidden; isolation:isolate; background:none; }
+:is(.btn.primary, .btn.danger, .turn.soon, .add:not(.done), .tabs button[aria-current] .badge, .choices label:has(:checked) .dot, .ruler i.at, .chips button[aria-checked="true"], .segmented button[aria-selected="true"], .transport button, .bubble, .toast, .mini, .ctl-top, .offline)::before {
+  content:""; position:absolute; z-index:-1; top:calc(var(--lift, 200px) * -1); left:0; width:100%; height:100%; background:#888; filter:drop-shadow(0 var(--lift, 200px) 0 var(--fill)); pointer-events:none;
+}
+/* Texto escuro sobre esses fundos: um PNG escuro recortado nas letras. Por isso o texto fica dentro de um span. */
+:is(.btn.primary, .btn.danger, .turn.soon, .tabs button[aria-current] .badge, .ruler i.at, .chips button[aria-checked="true"], .segmented button[aria-selected="true"], .transport .main, .bubble, .toast) > :is(span, strong) { color:transparent; background:var(--ink-png); -webkit-background-clip:text; background-clip:text; }
+/* Ícones coloridos: a mesma sombra, com o desenho original escondido acima da área do ícone. */
+:where(.pill, .tabs button[aria-current], .warning, .choices label:has(:checked), .who-edit, .menu button, .in-use, .add, .choices label:has(:checked) .dot, .using, .offline, .segmented button[aria-selected="true"], .transport .main) > .icon { --tint:var(--yellow); overflow:hidden; }
+:is(.add, .dot, .segmented button, .transport .main) > .icon { --tint:var(--bg); }
+:is(.add.done, .using) > .icon { --tint:var(--green); }
+:is(.menu .danger, .offline) > .icon { --tint:var(--red); }
+.menu .row-text + .icon { --tint:var(--soft); }
+:is(.pill, .tabs button[aria-current], .warning, .choices label:has(:checked), .who-edit, .menu button, .in-use, .add, .choices label:has(:checked) .dot, .using, .offline, .segmented button[aria-selected="true"], .transport .main) > .icon > use { transform:translateY(-48px); filter:drop-shadow(0 48px 0 var(--tint)); }

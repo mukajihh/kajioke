@@ -7,17 +7,19 @@
 
 [Setup]
 AppId={{6F2C9A61-6C1E-4B8E-9C2D-7A1B5E3F0A11}
-AppName=Karaokê Central
+AppName=Kajiokê
 AppVersion={#AppVersion}
-AppVerName=Karaokê Central {#AppVersion}
-AppPublisher=Karaokê Central
+AppVerName=Kajiokê {#AppVersion}
+AppPublisher=Kajiokê
 AppPublisherURL=https://github.com/mukajihh/karaoke-central
-DefaultDirName={localappdata}\Programs\Karaoke Central
-DefaultGroupName=Karaokê Central
+DefaultDirName={localappdata}\Programs\Kajioke
+DefaultGroupName=Kajiokê
+; Sem isto, a atualização manteria a pasta "Karaokê Central" no Menu Iniciar (spec 017)
+UsePreviousGroup=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir={#OutputDir}
-OutputBaseFilename=KaraokeCentral-Setup-{#AppVersion}-x64
+OutputBaseFilename=Kajioke-Setup-{#AppVersion}-x64
 SetupIconFile={#IconFile}
 UninstallDisplayIcon={app}\icone.ico
 Compression=lzma2/max
@@ -40,13 +42,20 @@ Source: "{#IconFile}"; DestDir: "{app}"; DestName: "icone.ico"; Flags: ignorever
 [InstallDelete]
 ; Atualização: apaga o app antigo (os dados ficam em %APPDATA%\Karaoke Central)
 Type: filesandordirs; Name: "{app}\app"
+; Atalhos com o nome antigo, até a 1.1.0 (spec 017)
+Type: files; Name: "{userprograms}\Karaokê Central\Karaokê Central.lnk"
+Type: files; Name: "{userprograms}\Karaokê Central\Instalar separação de voz.lnk"
+Type: files; Name: "{userprograms}\Karaokê Central\Liberar no firewall.lnk"
+Type: files; Name: "{userprograms}\Karaokê Central\Desinstalar Karaokê Central.lnk"
+Type: dirifempty; Name: "{userprograms}\Karaokê Central"
+Type: files; Name: "{userdesktop}\Karaokê Central.lnk"
 
 [Icons]
-Name: "{group}\Karaokê Central"; Filename: "{app}\node\node.exe"; Parameters: """{app}\app\scripts\iniciar.js"""; WorkingDir: "{app}\app"; IconFilename: "{app}\icone.ico"; Comment: "Abre o karaokê e a tela da TV"
+Name: "{group}\Kajiokê"; Filename: "{app}\node\node.exe"; Parameters: """{app}\app\scripts\iniciar.js"""; WorkingDir: "{app}\app"; IconFilename: "{app}\icone.ico"; Comment: "Abre o karaokê e a tela da TV"
 Name: "{group}\Instalar separação de voz"; Filename: "{app}\node\node.exe"; Parameters: """{app}\app\scripts\separacao-app.js"""; WorkingDir: "{app}\app"; IconFilename: "{app}\icone.ico"; Comment: "Opcional: separa voz e banda das músicas (baixa ~5 GB)"
 Name: "{group}\Liberar no firewall"; Filename: "{app}\node\node.exe"; Parameters: """{app}\app\scripts\liberar-rede.js"""; WorkingDir: "{app}\app"; IconFilename: "{app}\icone.ico"; Comment: "Se os celulares não conectarem"
-Name: "{group}\Desinstalar Karaokê Central"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\Karaokê Central"; Filename: "{app}\node\node.exe"; Parameters: """{app}\app\scripts\iniciar.js"""; WorkingDir: "{app}\app"; IconFilename: "{app}\icone.ico"; Tasks: desktopicon
+Name: "{group}\Desinstalar Kajiokê"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\Kajiokê"; Filename: "{app}\node\node.exe"; Parameters: """{app}\app\scripts\iniciar.js"""; WorkingDir: "{app}\app"; IconFilename: "{app}\icone.ico"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\node\node.exe"; Parameters: """{app}\app\scripts\iniciar.js"""; WorkingDir: "{app}\app"; Description: "Abrir o Karaokê Central agora"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\node\node.exe"; Parameters: """{app}\app\scripts\iniciar.js"""; WorkingDir: "{app}\app"; Description: "Abrir o Kajiokê agora"; Flags: nowait postinstall skipifsilent
