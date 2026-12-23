@@ -36,8 +36,8 @@ Quem chega na festa abre o celular, busca, toca em **+**, escolhe como quer ouvi
 ### História 5: TV legível de longe (Prioridade: P1)
 1. **Dado** a espera, **então** o convite, o QR code e o endereço dominam a tela, com quem já cantou ao lado.
 2. **Dado** a próxima música, **então** o título da música ocupa a tela e se pinta de amarelo durante a contagem; abaixo vêm o artista e, menor, quem vai cantar.
-3. **Dado** uma música tocando, **então** a TV mostra só quem canta, a próxima pessoa com o QR code e a letra.
-4. **Quando** mexo o mouse, **então** aparecem um menu no topo (Letra, Som, Fila, Tela cheia) e a barra de reprodução embaixo, com a tecla de cada ação.
+3. **Dado** uma música tocando, **então** a TV mostra só o que está tocando (música, artista e quem canta, nessa ordem de destaque), a próxima pessoa com o QR code e a letra.
+4. **Quando** mexo o mouse, **então** aparecem um menu no topo (Letra, Som, Fila, Tela cheia) e a barra de reprodução embaixo, com botões pequenos para sobrar espaço para a barra; a tecla de cada botão aparece ao parar o mouse sobre ele.
 5. **Dado** uma mudança feita pelo celular, **então** a TV mostra só o tempo e a barra por 3 segundos.
 
 ### Casos de borda

@@ -482,7 +482,16 @@ function wakeMouse() {
 }
 document.addEventListener('mousemove', wakeMouse);
 
-/** Quem canta (esquerda) e a próxima pessoa (direita e rodapé da contagem). */
+/** Música, artista e quem canta, nessa ordem de destaque (canto da tela e painel da fila). */
+function showPlaying(prefix, item) {
+  const { track, artist } = songParts(item);
+  $(`#${prefix}-title`).textContent = track;
+  $(`#${prefix}-artist`).textContent = artist;
+  $(`#${prefix}-artist`).classList.toggle('hidden', !artist);
+  $(`#${prefix}-singer`).textContent = item.singer;
+}
+
+/** O que está tocando (esquerda) e a próxima pessoa (direita e rodapé da contagem). */
 function renderNow() {
   const cur = state.player.current;
   const next = state.queue[0];
@@ -490,8 +499,7 @@ function renderNow() {
   $('#now').classList.toggle('hidden', !onVideo);
   $('#corner').classList.toggle('hidden', !onVideo);
   if (cur) {
-    $('#now-singer').textContent = cur.singer;
-    $('#now-title').textContent = shortTitle(cur.video.title);
+    showPlaying('now', cur);
   }
   const title = next ? shortTitle(next.video.title) : 'Escolha uma música pelo celular';
   $('#corner-singer').textContent = next ? `Depois, ${next.singer}` : 'Fila vazia';
@@ -588,8 +596,7 @@ function renderSheet() {
   lastQueueIds = ids;
 
   if (cur) {
-    $('#sheet-now-singer').textContent = cur.singer;
-    $('#sheet-now-title').textContent = shortTitle(cur.video.title);
+    showPlaying('sheet-now', cur);
   }
   $('#sheet-count').textContent = queue.length ? `${queue.length} na fila` : '';
   $('#sheet-empty').classList.toggle('hidden', queue.length > 0);

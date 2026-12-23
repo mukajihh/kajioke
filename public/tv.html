@@ -64,8 +64,9 @@
   </div>
 
   <div id="now" class="now hidden">
-    <strong id="now-singer"></strong>
-    <p class="clamp"><span id="now-title" class="painted"></span></p>
+    <h2 class="clamp"><span id="now-title" class="painted"></span></h2>
+    <p id="now-artist"></p>
+    <p class="who"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mic-vocal"/></svg><span id="now-singer"></span></p>
   </div>
 
   <aside id="corner" class="corner hidden">
@@ -75,8 +76,9 @@
 
   <aside id="sheet" class="sheet" aria-label="Fila">
     <section class="sheet-now queue-only">
-      <strong id="sheet-now-singer"></strong>
-      <p class="sheet-now-title clamp"><span id="sheet-now-title" class="painted"></span></p>
+      <h2 class="clamp"><span id="sheet-now-title" class="painted"></span></h2>
+      <p id="sheet-now-artist"></p>
+      <p class="who"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mic-vocal"/></svg><span id="sheet-now-singer"></span></p>
       <p class="sheet-now-time"><span id="sheet-now-pos"></span><span id="sheet-now-total"></span></p>
     </section>
     <header class="sheet-head queue-only"><h2>Próximas</h2><span id="sheet-count"></span></header>
@@ -126,10 +128,10 @@
   <!-- Barra de reprodução (spec 011): completa com o mouse; só tempo e barra quando a mudança vem do celular -->
   <div id="playbar" class="playbar" role="toolbar" aria-label="Reprodução">
     <span class="pb-buttons">
-      <button id="pb-restart" aria-label="Voltar ao início"><svg class="icon" aria-hidden="true"><use href="/icons.svg#skip-back"/></svg><kbd>Home</kbd></button>
-      <button data-seek="-10" aria-label="Voltar 10 segundos"><svg class="icon" aria-hidden="true"><use href="/icons.svg#rotate-ccw"/></svg>10 s<kbd><svg class="icon" aria-hidden="true"><use href="/icons.svg#arrow-left"/></svg></kbd></button>
-      <button id="pb-play" aria-label="Pausar ou continuar"><span id="pb-play-icon"></span><kbd>Espaço</kbd></button>
-      <button data-seek="10" aria-label="Avançar 10 segundos"><svg class="icon" aria-hidden="true"><use href="/icons.svg#rotate-cw"/></svg>10 s<kbd><svg class="icon" aria-hidden="true"><use href="/icons.svg#arrow-right"/></svg></kbd></button>
+      <button id="pb-restart" title="Voltar ao início (Home)" aria-label="Voltar ao início"><svg class="icon" aria-hidden="true"><use href="/icons.svg#skip-back"/></svg></button>
+      <button data-seek="-10" title="Voltar 10 segundos (←)" aria-label="Voltar 10 segundos"><svg class="icon" aria-hidden="true"><use href="/icons.svg#rotate-ccw"/></svg>10 s</button>
+      <button id="pb-play" title="Pausar ou continuar (Espaço)" aria-label="Pausar ou continuar"><span id="pb-play-icon"></span></button>
+      <button data-seek="10" title="Avançar 10 segundos (→)" aria-label="Avançar 10 segundos"><svg class="icon" aria-hidden="true"><use href="/icons.svg#rotate-cw"/></svg>10 s</button>
       <button id="pb-skip" aria-label="Pular"><svg class="icon" aria-hidden="true"><use href="/icons.svg#skip-forward"/></svg><span id="pb-skip-text" class="hidden">Pular mesmo?</span></button>
     </span>
     <span id="pb-now" class="pb-time">0:00</span>

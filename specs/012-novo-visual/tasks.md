@@ -18,3 +18,4 @@ Formato: `- [x] T001 (#N) [H1] Descrição`. `(#N)` = issue no GitHub (rótulo `
 ## Fase 4: Acabamento
 - [x] T008 (#87) README e teste no navegador das telas do celular e da TV
 - [x] T009 (#89) [H5] Contagem da TV: música em destaque, depois artista e quem canta (`src/title.js`, `public/tv.*`, testes)
+- [x] T010 (#90) [H5] TV durante a música: música, artista e quem canta no canto; botões menores e barra maior (`public/tv.*`)
