@@ -159,3 +159,32 @@ test('modo de áudio por item (spec 007 RF-011): add, troca e readd mantém', ()
   assert.equal(s.readd(a.id).separate, true);
   assert.equal(s.readd(a.id, null, { separate: false }).separate, false);
 });
+
+test('tom por música (spec 009): só separada, limita, não passa para a próxima e volta no readd', () => {
+  const s = new Store();
+  const a = s.add(v('a'), 'Ana', { separate: true });
+  const b = s.add(v('b'), 'Bia');
+  assert.equal(a.tone, 0);
+  assert.equal(s.setTone(a.id, { step: 2 }), 2);
+  assert.equal(s.setTone(a.id, { step: -1 }), 1);
+  assert.throws(() => s.setTone(b.id, { step: 1 }), /separadas/);
+  assert.throws(() => s.setTone('nada', { step: 1 }), /fila/);
+  s.next(); // a vai para o histórico
+  assert.equal(s.state.player.current.tone, 0);
+  assert.equal(s.readd(a.id).tone, 1);
+});
+
+test('tom sobrevive a reinício e item gravado antes da spec 009 começa no original', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'karaoke-'));
+  const file = path.join(dir, 'state.json');
+  const s1 = new Store({ file });
+  const a = s1.add(v('a'), 'Ana', { separate: true });
+  const b = s1.add(v('b'), 'Bia', { separate: true });
+  s1.setTone(a.id, { tone: -3 });
+  delete b.tone;
+  s1.saveNow();
+  const s2 = new Store({ file });
+  assert.equal(s2.findItem(a.id).tone, -3);
+  assert.equal(s2.setTone(b.id, { step: 1 }), 1);
+  fs.rmSync(dir, { recursive: true });
+});
