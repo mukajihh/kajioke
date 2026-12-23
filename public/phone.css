@@ -39,6 +39,7 @@ button:disabled { opacity:.45; cursor:default; }
 .card h3 { margin:0; font:600 19px/24px var(--font); }
 .card p { color:var(--soft); }
 .row { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; }
+.tone-name small { display:inline-block; white-space:nowrap; }
 .row-text { display:flex; flex:1; flex-direction:column; min-width:0; text-align:left; }
 .row-text > * { overflow:hidden; text-overflow:ellipsis; }
 .msg { padding:28px 8px; text-align:center; color:var(--soft); }

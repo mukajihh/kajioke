@@ -159,6 +159,7 @@ body.mouse-active button, body.mouse-active .seek { cursor:pointer; }
 .menu-pane { width:calc(var(--u) * 680); padding:calc(var(--u) * 24) calc(var(--u) * 32); border-radius:calc(var(--u) * 28); background:var(--bg); }
 .menu-pane .row { display:flex; align-items:center; gap:calc(var(--u) * 12); min-height:calc(var(--u) * 88); font-weight:600; }
 .menu-pane .row > span { flex:1; }
+.tone-name small { display:inline-block; white-space:nowrap; margin-left:calc(var(--u) * 10); color:var(--soft); font-size:calc(var(--u) * 26); font-weight:500; }
 .menu-pane .row > span kbd, .menu-pane .note kbd { margin-left:calc(var(--u) * 14); }
 .menu-pane .row button:not(.switch):not(#tc-tone) { display:grid; place-items:center; width:calc(var(--u) * 80); height:calc(var(--u) * 72); padding:0; border:0; border-radius:calc(var(--u) * 16); background:var(--raised); }
 .menu-pane output, #tc-tone { width:calc(var(--u) * 144); padding:0; border:0; background:none; font:700 calc(var(--u) * 44)/1.1 var(--font-title); text-align:center; }

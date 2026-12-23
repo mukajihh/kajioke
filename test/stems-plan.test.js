@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  DEFAULT_MIX, GUIDE_VOCALS, normalizeMix, applyMixChange, wantedVideoIds, pickNext, pruneList, parseProgress, publicStatuses, isVideoId,
+  DEFAULT_MIX, GUIDE_VOCALS, normalizeMix, applyMixChange, wantedVideoIds, pickNext, pickNextKey, pruneList, parseProgress, publicStatuses, isVideoId,
 } from '../src/stems-plan.js';
 
 const item = (videoId, separate = true) => ({ id: `i-${videoId}`, video: { videoId }, separate });
@@ -29,6 +29,12 @@ test('wantedVideoIds: atual primeiro, sem repetir, ignora ids inválidos', () =>
 test('pickNext pega o primeiro sem status', () => {
   assert.equal(pickNext(['a', 'b', 'c'], { a: { status: 'ready' }, b: { status: 'error' } }), 'c');
   assert.equal(pickNext(['a'], { a: { status: 'separating' } }), null);
+});
+
+test('pickNextKey pega a primeira pronta que ainda não teve o tom procurado (spec 013)', () => {
+  const statuses = { a: { status: 'ready' }, b: { status: 'error' }, c: { status: 'ready' }, d: { status: 'ready' } };
+  assert.equal(pickNextKey(['a', 'b', 'c', 'd'], statuses, { a: null }), 'c'); // null: já tentou
+  assert.equal(pickNextKey(['a', 'b'], statuses, { a: { tonic: 0 } }), null);
 });
 
 test('pruneList apaga os mais antigos fora da fila até caber', () => {

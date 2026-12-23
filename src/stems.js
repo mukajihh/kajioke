@@ -3,7 +3,8 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { pickNext, pruneList, parseProgress, publicStatuses, isVideoId, STEM_NAMES } from './stems-plan.js';
+import { pickNext, pickNextKey, pruneList, parseProgress, publicStatuses, isVideoId, STEM_NAMES } from './stems-plan.js';
+import { keyLabel, parseKey } from './tone.js';
 
 const IS_WIN = process.platform === 'win32';
 const GB = 1024 ** 3;
@@ -64,6 +65,7 @@ export class StemsService {
     this.statuses = {};  // videoId -> { status, progress?, error? }
     this.wanted = [];
     this.running = null; // { id, child }
+    this.keys = {};      // videoId -> tom original (spec 013); null = não deu para identificar
     Object.assign(this, detectTools(home));
     if (this.enabled) this._scanCache();
   }
@@ -72,11 +74,24 @@ export class StemsService {
     let names = [];
     try { names = fs.readdirSync(this.dir); } catch { return; }
     for (const id of names) {
-      if (isVideoId(id) && STEM_NAMES.every((s) => fs.existsSync(this.filePath(id, s)))) this.statuses[id] = { status: 'ready' };
+      if (isVideoId(id) && STEM_NAMES.every((s) => fs.existsSync(this.filePath(id, s)))) this._ready(id, this._readMeta(id).key);
     }
   }
 
   filePath(id, stem) { return path.join(this.dir, id, `${stem}.ogg`); }
+
+  _metaPath(id) { return path.join(this.dir, id, 'meta.json'); }
+
+  _readMeta(id) {
+    try { return JSON.parse(fs.readFileSync(this._metaPath(id), 'utf8')) || {}; } catch { return {}; }
+  }
+
+  /** Marca como pronta, com o nome do tom original quando ele é conhecido. */
+  _ready(id, key) {
+    if (key !== undefined) this.keys[id] = key;
+    const label = keyLabel(this.keys[id]);
+    this.statuses[id] = { status: 'ready', ...(label && { key: label }) };
+  }
 
   isReady(id) { return this.statuses[id]?.status === 'ready'; }
 
@@ -105,10 +120,12 @@ export class StemsService {
 
   _pump() {
     if (!this.enabled || this.running) return;
+    // Separar vem primeiro: o tom original é só uma informação a mais.
     const id = pickNext(this.wanted, this.statuses);
-    if (!id) return;
-    this.running = { id, child: null };
-    this._process(id).finally(() => {
+    const keyId = id ? null : pickNextKey(this.wanted, this.statuses, this.keys);
+    if (!id && !keyId) return;
+    this.running = { id: id || keyId, child: null };
+    (id ? this._process(id) : this._findKey(keyId)).finally(() => {
       this.running = null;
       this._prune();
       this._pump();
@@ -137,7 +154,7 @@ export class StemsService {
         (p) => this._set(id, { status: 'separating', progress: p }));
       fs.rmSync(wav, { force: true });
       for (const s of STEM_NAMES) if (!fs.existsSync(this.filePath(id, s))) throw new Error(`faltou a faixa ${s}`);
-      fs.writeFileSync(path.join(out, 'meta.json'), JSON.stringify({ videoId: id, createdAt: Date.now(), seconds: (Date.now() - started) / 1000 }));
+      fs.writeFileSync(this._metaPath(id), JSON.stringify({ videoId: id, createdAt: Date.now(), seconds: (Date.now() - started) / 1000 }));
       this.log.log(`Voz e banda separadas: ${id} (${Math.round((Date.now() - started) / 1000)} s)`);
       this._set(id, { status: 'ready' });
     } catch (err) {
@@ -147,7 +164,25 @@ export class StemsService {
     }
   }
 
-  _run(cmd, args, onProgress) {
+  /** Identifica o tom original (spec 013). Se falhar, a música continua pronta, só sem essa informação. */
+  async _findKey(id) {
+    let key = null;
+    try {
+      const scripts = path.join(this.root, 'scripts');
+      const line = await this._run(this.tools.python, ['-I', path.join(scripts, 'tom.py'), path.join(this.dir, id), path.join(scripts, 'modelos', 'tom.onnx')]);
+      key = parseKey(line);
+      if (!key) throw new Error(`resposta inesperada: ${line}`);
+      fs.writeFileSync(this._metaPath(id), JSON.stringify({ ...this._readMeta(id), key }));
+      this.log.log(`Tom original de ${id}: ${keyLabel(key) || 'sem certeza'} (confiança ${Math.round(key.confidence * 100)}%)`);
+    } catch (err) {
+      this.log.warn(`Não deu para identificar o tom de ${id}: ${err.message}`);
+    }
+    this._ready(id, key);
+    this.onChange();
+  }
+
+  /** Roda uma ferramenta e devolve a última linha que ela escreveu na saída padrão. */
+  _run(cmd, args, onProgress = () => {}) {
     return new Promise((resolve, reject) => {
       const env = {
         ...process.env,
@@ -159,19 +194,21 @@ export class StemsService {
       if (this.running) this.running.child = child;
       const tail = [];
       let lastP = -1;
-      const onData = (buf) => {
+      let lastOut = '';
+      const onData = (buf, isOut) => {
         for (const line of buf.toString('utf8').split(/[\r\n]+/)) {
           if (!line.trim()) continue;
+          if (isOut) lastOut = line.trim();
           tail.push(line); if (tail.length > 8) tail.shift();
           const p = parseProgress(line);
           if (p != null && p !== lastP && (p - lastP >= 5 || p === 100)) { lastP = p; onProgress(p); }
         }
       };
-      child.stdout.on('data', onData);
-      child.stderr.on('data', onData);
+      child.stdout.on('data', (buf) => onData(buf, true));
+      child.stderr.on('data', (buf) => onData(buf, false));
       child.on('error', reject);
       child.on('close', (code) => {
-        if (code === 0) resolve();
+        if (code === 0) resolve(lastOut);
         else reject(new Error(`${path.basename(cmd)} saiu com código ${code}: ${tail.filter((l) => /error|erro/i.test(l)).at(-1) || tail.at(-1) || ''}`));
       });
     });
@@ -189,6 +226,7 @@ export class StemsService {
     for (const id of pruneList(entries, this.maxBytes, keep)) {
       fs.rmSync(path.join(this.dir, id), { recursive: true, force: true });
       delete this.statuses[id];
+      delete this.keys[id];
     }
   }
 }

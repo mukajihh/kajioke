@@ -42,6 +42,11 @@ export function pickNext(wanted, statuses) {
   return wanted.find((id) => !statuses[id]) ?? null;
 }
 
+/** Próximo vídeo já separado que ainda não teve o tom original procurado (spec 013). */
+export function pickNextKey(wanted, statuses, keys) {
+  return wanted.find((id) => statuses[id]?.status === 'ready' && keys[id] === undefined) ?? null;
+}
+
 /**
  * Escolhe pastas do cache para apagar até caber no limite.
  * @param {{id: string, bytes: number, usedAt: number}[]} entries
