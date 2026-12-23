@@ -14,7 +14,7 @@ MODELO_PADRAO = "model_bs_roformer_ep_317_sdr_12.9755.ckpt"
 
 
 def gravar_ogg(origem: str, destino: str) -> None:
-    """WAV para Ogg Vorbis sem usar o ffmpeg: o do Homebrew não tem Vorbis e grava FLAC, que o Safari não toca."""
+    """WAV para Ogg Vorbis sem usar o ffmpeg: o do Homebrew não tem o codificador Vorbis."""
     import soundfile as sf
 
     parcial = destino + ".parcial"

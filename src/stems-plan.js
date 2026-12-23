@@ -108,13 +108,6 @@ export function separationProgress() {
   };
 }
 
-/**
- * Começo de um arquivo Ogg com FLAC dentro? O Safari não toca, e versões até a 1.2.1 gravavam assim
- * quando o ffmpeg não tinha Vorbis (o do Homebrew).
- * @param {Buffer} head primeiros bytes do arquivo
- */
-export const isOggFlac = (head) => head.subarray(0, 4).toString('latin1') === 'OggS' && head.includes('\x7fFLAC', 0, 'latin1');
-
 /** Status resumido para as telas: só os vídeos da fila e da música atual. */
 export function publicStatuses(statuses, wanted) {
   const out = {};
