@@ -9,6 +9,7 @@ Dois SVGs desenhados à mão, servidos de `public/`, usados com `<img>` e `<link
 - `logo.svg` tem fundo transparente e funciona sobre o roxo da TV e o fundo escuro do celular.
 - `favicon.svg` tem fundo roxo, traço mais grosso e rosto menos inclinado, para os olhos caírem bem nos pixels a 16 px.
 - `favicon.ico` (16, 32 e 48 px) e `apple-touch-icon.png` (180 px, sem cantos arredondados: o iOS arredonda) são gerados do `favicon.svg`, assim como `instaladores/icone.*`. Nos `.ico`, o tamanho de 16 px vem do `favicon-16.svg`, desenhado na grade de pixels. Se ele mudar, precisam ser gerados de novo.
+- O celular usa `logo-topo.png` (de `favicon.svg`, 152 px) e `logo-celular.png` (de `logo.svg`, 420×504 px): o modo escuro forçado do navegador recolore SVG pequeno, mas não PNG.
 
 ## Verificação da Constituição
 | Princípio | Atende? | Observação |
