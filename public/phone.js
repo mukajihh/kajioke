@@ -165,6 +165,29 @@ socket.on('connect', () => socket.emit('hello', { role: 'phone' }));
 socket.on('disconnect', () => toast('Conexão perdida, reconectando…', 'error'));
 socket.on('state', (s) => { state = s; render(); });
 
+// ---------- Ponto da música (spec 011) ----------
+function seek(change) {
+  const cur = state?.player.current;
+  if (!cur) return;
+  socket.emit('player:seek', { id: cur.id, ...change }, (res) => {
+    if (!res?.ok) toast(res?.error || 'Não deu para mudar o ponto da música', 'error');
+  });
+}
+const seekBar = K.seekBar({ input: $('#seek'), now: $('#time-now'), total: $('#time-total'), onSeek: (_id, to) => seek({ to }) });
+function renderTimeline() {
+  const { current, position, duration } = state.player;
+  // Sem duração informada, a TV ainda não está tocando: mostra a do catálogo, desligada.
+  const enabled = Boolean(current && duration);
+  seekBar.update({ id: current?.id || null, position: enabled ? position : 0, duration: duration || current?.video.duration || 0, enabled });
+  document.querySelectorAll('[data-seek]').forEach((b) => { b.disabled = !enabled; });
+}
+socket.on('player:position', ({ itemId, position, duration }) => {
+  if (!state || state.player.current?.id !== itemId) return;
+  Object.assign(state.player, { position, duration });
+  renderTimeline();
+});
+document.querySelectorAll('[data-seek]').forEach((b) => b.addEventListener('click', () => seek({ delta: Number(b.dataset.seek) })));
+
 function render() {
   const { queue, player } = state;
   const cur = player.current;
@@ -183,6 +206,7 @@ function render() {
     $('#style-position').textContent = st.position === 'center' ? 'Centro' : 'Embaixo';
     renderSound(cur);
   }
+  renderTimeline();
   const panelLabels = { auto: '🔄 Automático', pinned: '📌 Sempre', hidden: '🚫 Oculto' };
   $('#btn-panel').textContent = panelLabels[player.queuePanel] || panelLabels.auto;
   $('#queue-count').textContent = queue.length;

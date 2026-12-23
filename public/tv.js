@@ -1,7 +1,7 @@
 /* global io, K, YT */
 const { $ } = K;
 const socket = io();
-const NEXT_SCREEN_MS = 5000;
+const NEXT_SCREEN_MS = 3000; // manter igual a TRANSITION em src/queue-eta.js
 const LYRICS_LEAD = 0.15; // mostra a linha um pouquinho antes para dar tempo de ler
 
 let state = null;
@@ -131,11 +131,13 @@ socket.on('state', (s) => {
   $('#secondary').classList.toggle('hidden', primary);
   sync();
 });
-socket.on('player:command', ({ action }) => {
+socket.on('player:command', ({ action, itemId, position }) => {
   if (!playerReady || !loadedId) return;
+  if (action === 'seek' && itemId === loadedId) seekPlayer(position);
   if (action === 'play') player.playVideo();
   if (action === 'pause') player.pauseVideo();
-  if (action === 'restart') { player.seekTo(0, true); player.playVideo(); }
+  if (action === 'restart') { seekPlayer(0); player.playVideo(); }
+  showPlaybar();
 });
 let toastTimer;
 socket.on('toast', ({ message }) => {
@@ -143,6 +145,24 @@ socket.on('toast', ({ message }) => {
   el.textContent = message; el.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 6000);
 });
+
+// ---------- Ponto da música (spec 011) ----------
+// Logo depois do seekTo, o player ainda devolve o tempo antigo: até ele chegar, vale o ponto pedido.
+const SEEK_SETTLE_MS = 4000;
+let pendingSeek = null; // { to, until }
+function seekPlayer(to) {
+  pendingSeek = { to, until: Date.now() + SEEK_SETTLE_MS };
+  player.seekTo(to, true);
+  stemsTick();
+  renderPlaybar();
+}
+function playerTime() {
+  const t = player.getCurrentTime?.() || 0;
+  if (!pendingSeek) return t;
+  const arrived = t > pendingSeek.to - 1 && t < pendingSeek.to + 3;
+  if (arrived || Date.now() > pendingSeek.until) { pendingSeek = null; return t; }
+  return pendingSeek.to;
+}
 
 // ---------- Sincroniza a tela com o estado ----------
 function sync() {
@@ -186,6 +206,7 @@ function startTransition(item) {
     }
     $('#next-stems').classList.add('hidden');
     loadedId = now.id;
+    pendingSeek = null;
     lastLine = null;
     player.loadVideoById({ videoId: now.video.videoId, startSeconds: 0 });
     hideCaptions();
@@ -254,6 +275,7 @@ const SEEK_IF_OFF = 0.25;  // s: acima disso, pula direto para o tempo do vídeo
 const NUDGE_IF_OFF = 0.04; // s: acima disso, acelera/freia um pouco até alinhar
 let stemsFor = null;       // videoId carregado nos <audio>
 let stemsMuted = false;
+let stemsLoaded = false;   // as faixas atuais já tocaram ou podem tocar
 let stemsAhead = 0;         // s: quanto as faixas tocam adiantadas para compensar o atraso da mudança de tom
 
 function stemsVideoId() {
@@ -272,13 +294,18 @@ function stemsTick() {
   const vid = stemsVideoId();
   if (vid !== stemsFor) {
     stemsFor = vid;
+    stemsLoaded = false;
     for (const [k, el] of Object.entries(stemEls)) {
       el.pause();
       el.playbackRate = 1;
       if (vid) { el.src = `/stems/${vid}/${STEM_FILES[k]}.ogg`; el.load(); } else { el.removeAttribute('src'); el.load(); }
     }
   }
-  const loaded = Boolean(vid) && Object.values(stemEls).every((el) => el.readyState >= 2);
+  // Depois de prontas, continuam valendo durante uma mudança de ponto (readyState cai enquanto o <audio> busca).
+  const els = Object.values(stemEls);
+  if (!vid || els.some((el) => el.error)) stemsLoaded = false;
+  else if (els.every((el) => el.readyState >= 2)) stemsLoaded = true;
+  const loaded = stemsLoaded;
   // Só tira o som do YouTube quando as faixas já podem tocar (sem buraco de silêncio).
   setYoutubeMuted(loaded);
   if (!loaded) return;
@@ -292,9 +319,13 @@ function stemsTick() {
   const ahead = applyTone(state.player.current.tone || 0);
   const realign = ahead !== stemsAhead; // entrou ou saiu da mudança de tom: alinha de uma vez
   stemsAhead = ahead;
-  const t = (player.getCurrentTime() || 0) + ahead;
+  const t = playerTime() + ahead;
   for (const el of Object.values(stemEls)) {
-    if (t >= el.duration) continue; // fim da faixa: play() aqui voltaria ao começo
+    if (t >= el.duration) { // fim da faixa: play() aqui voltaria ao começo
+      if (!el.paused) el.pause();
+      continue;
+    }
+    if (el.seeking) continue; // outra busca agora só atrasaria a que está em andamento
     const off = el.currentTime - t;
     if (!playing) {
       if (!el.paused) el.pause();
@@ -420,6 +451,56 @@ function renderCorner() {
   renderSheet();
 }
 
+// ---------- Barra de reprodução (spec 011) ----------
+const PLAYBAR_MS = 3000;
+const seekTo = (change) => { if (loadedId) socket.emit('player:seek', { id: loadedId, ...change }); };
+const togglePlay = () => { if (loadedId) socket.emit(state.player.status === 'paused' ? 'player:play' : 'player:pause'); };
+const restart = () => { if (loadedId) socket.emit('player:restart'); };
+const seekBar = K.seekBar({ input: $('#pb-seek'), now: $('#pb-now'), total: $('#pb-total'), onSeek: (_id, to) => seekTo({ to }) });
+
+let playbarTimer;
+function showPlaybar() {
+  document.body.classList.add('playbar-open');
+  clearTimeout(playbarTimer);
+  playbarTimer = setTimeout(() => document.body.classList.remove('playbar-open'), PLAYBAR_MS);
+}
+function renderPlaybar() {
+  const on = Boolean(started && playerReady && loadedId && loadedId === state?.player.current?.id);
+  document.body.classList.toggle('has-video', on);
+  const duration = on ? player.getDuration?.() || 0 : 0;
+  seekBar.update({ id: on ? loadedId : null, position: on ? playerTime() : 0, duration, enabled: duration > 0 });
+  $('#pb-play').textContent = state?.player.status === 'paused' ? '▶' : '⏸';
+}
+setInterval(renderPlaybar, 250);
+
+// Pular pede um segundo clique: aqui não há o aviso de confirmação do celular.
+let skipTimer;
+function armSkip(on) {
+  clearTimeout(skipTimer);
+  $('#pb-skip').classList.toggle('confirm', on);
+  $('#pb-skip').textContent = on ? 'Pular?' : '⏭';
+  if (on) skipTimer = setTimeout(() => armSkip(false), PLAYBAR_MS);
+}
+$('#pb-skip').addEventListener('click', () => {
+  const armed = $('#pb-skip').classList.contains('confirm');
+  armSkip(!armed);
+  if (armed && loadedId) socket.emit('player:skip');
+});
+$('#pb-play').addEventListener('click', togglePlay);
+$('#pb-restart').addEventListener('click', restart);
+document.querySelectorAll('#playbar [data-seek]').forEach((b) => b.addEventListener('click', () => seekTo({ delta: Number(b.dataset.seek) })));
+// Depois do mouse, devolve o foco à página para as teclas voltarem a valer.
+$('#playbar').addEventListener('pointerup', () => setTimeout(() => document.activeElement?.blur()));
+
+const PLAY_KEYS = { ArrowLeft: () => seekTo({ delta: -10 }), ArrowRight: () => seekTo({ delta: 10 }), ' ': togglePlay, Home: restart };
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || !loadedId || !PLAY_KEYS[e.key]) return;
+  if (e.target.closest?.('button, input, textarea, select')) return;
+  e.preventDefault();
+  if (e.repeat && !e.key.startsWith('Arrow')) return;
+  PLAY_KEYS[e.key]();
+});
+
 // ---------- Painel lateral da fila (spec 002) ----------
 const SHEET_MAX_ITEMS = 5;
 const AUTO_ON_CHANGE_MS = 10000;
@@ -473,7 +554,7 @@ function stemTag(item) {
 }
 
 function currentPosition() {
-  return playerReady && loadedId && loadedId === state?.player.current?.id ? player.getCurrentTime() || 0 : state?.player.position || 0;
+  return playerReady && loadedId && loadedId === state?.player.current?.id ? playerTime() : state?.player.position || 0;
 }
 
 function updateEtas() {
@@ -564,7 +645,7 @@ setInterval(() => {
   if (!primary || !playerReady || !loadedId) return;
   const st = player.getPlayerState();
   const status = st === YT.PlayerState.PLAYING ? 'playing' : st === YT.PlayerState.PAUSED ? 'paused' : null;
-  socket.emit('tv:progress', { itemId: loadedId, position: player.getCurrentTime() || 0, status });
+  socket.emit('tv:progress', { itemId: loadedId, position: playerTime(), duration: player.getDuration() || 0, status });
 }, 1000);
 
 // ---------- Letra ----------
@@ -633,7 +714,7 @@ function lyricsFrame() {
   const visible = started && playerReady && cur && loadedId === cur.id && state.player.showLyrics && cur.lyrics;
   if (!visible) { box.classList.add('hidden'); plain.classList.add('hidden'); document.body.classList.remove('ly-visible'); return; }
 
-  const t = (player.getCurrentTime() || 0) - state.player.lyricsOffset + LYRICS_LEAD;
+  const t = playerTime() - state.player.lyricsOffset + LYRICS_LEAD;
   const lines = cur.lyrics.synced || [];
   document.body.classList.toggle('ly-visible', lines.length > 0);
   if (lines.length) {
