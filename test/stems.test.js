@@ -75,7 +75,9 @@ test('tom original: vem do meta.json e, se a identificação falhar, a música c
     const svc = new StemsService({ root, dir, onChange: done, log: { log() {}, warn() {} } });
     svc.sync(['aaaaaaaaaaa', 'bbbbbbbbbbb']);
     assert.equal(svc.running.id, 'bbbbbbbbbbb');
-    assert.deepEqual(svc.publicState().items, { aaaaaaaaaaa: { status: 'ready', key: 'Lá menor' }, bbbbbbbbbbb: { status: 'ready' } });
+    const { items } = svc.publicState();
+    assert.equal(items.aaaaaaaaaaa.keys[0], 'Lá menor');
+    assert.deepEqual(items.bbbbbbbbbbb, { status: 'ready' });
     await finished;
     await new Promise((r) => setImmediate(r));
     assert.equal(svc.isReady('bbbbbbbbbbb'), true);

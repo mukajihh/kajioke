@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pickNext, pickNextKey, pruneList, parseProgress, publicStatuses, isVideoId, STEM_NAMES, pickNextWords, wordsKey } from './stems-plan.js';
 import { alignInput } from './word-timing.js';
-import { keyLabel, parseKey } from './tone.js';
+import { keyNames, parseKey } from './tone.js';
 
 const IS_WIN = process.platform === 'win32';
 const GB = 1024 ** 3;
@@ -91,11 +91,11 @@ export class StemsService {
     try { return JSON.parse(fs.readFileSync(this._metaPath(id), 'utf8')) || {}; } catch { return {}; }
   }
 
-  /** Marca como pronta, com o nome do tom original quando ele é conhecido. */
+  /** Marca como pronta, com os nomes do tom (keyNames) quando ele é conhecido. */
   _ready(id, key) {
     if (key !== undefined) this.keys[id] = key;
-    const label = keyLabel(this.keys[id]);
-    this.statuses[id] = { status: 'ready', ...(label && { key: label }) };
+    const keys = keyNames(this.keys[id]);
+    this.statuses[id] = { status: 'ready', ...(keys && { keys }) };
   }
 
   isReady(id) { return this.statuses[id]?.status === 'ready'; }
@@ -188,7 +188,7 @@ export class StemsService {
       key = parseKey(line);
       if (!key) throw new Error(`resposta inesperada: ${line}`);
       fs.writeFileSync(this._metaPath(id), JSON.stringify({ ...this._readMeta(id), key }));
-      this.log.log(`Tom original de ${id}: ${keyLabel(key) || 'sem certeza'} (confiança ${Math.round(key.confidence * 100)}%)`);
+      this.log.log(`Tom original de ${id}: ${keyNames(key)?.[0] || 'sem certeza'} (confiança ${Math.round(key.confidence * 100)}%)`);
     } catch (err) {
       this.log.warn(`Não deu para identificar o tom de ${id}: ${err.message}`);
     }

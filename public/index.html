@@ -132,7 +132,11 @@
           <p id="sound-card-text"></p>
           <button id="sound-card-btn" class="btn primary"></button>
         </div>
-        <p id="sound-note" class="note hidden">Os volumes e o tom aparecem quando a banda estiver pronta.</p>
+        <div id="sound-original" class="slider hidden">
+          <label for="mix-original"><svg class="icon" aria-hidden="true"><use href="/icons.svg#volume-2"/></svg>Volume da música</label><output id="mix-original-val" class="num"></output>
+          <input id="mix-original" class="seek" type="range" min="0" max="100" step="5" data-mix="original">
+        </div>
+        <p id="sound-note" class="note hidden">Os volumes da voz e da banda e o tom aparecem quando a banda estiver pronta.</p>
         <div id="sound-on" class="pane hidden">
           <div class="slider">
             <label for="mix-vocals"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mic-vocal"/></svg>Voz do artista</label><output id="mix-vocals-val" class="num"></output>

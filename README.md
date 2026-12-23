@@ -108,6 +108,8 @@ Separa a voz original da banda de cada música da fila, para cantar só com o in
 ou com uma "voz guia" baixinha. O vídeo continua tocando pelo YouTube, mudo, e o som vem das
 duas faixas, em sincronia. No celular, eles ficam no Controle, aba **Som** (Voz do artista, Voz guia, Banda e Tom);
 na TV, no menu **Som** que aparece ao mexer o mouse (atalho da voz guia: `V`).
+Quando a música toca no original (por escolha ou porque não deu para separar), a mesma aba e o mesmo menu
+mostram o **Volume da música**, que funciona mesmo sem a separação instalada.
 
 ```bash
 npm run instalar-separacao   # uma vez; depois reinicie com npm start
@@ -122,7 +124,7 @@ em menos de 1 minuto (só com CPU, vários minutos). Ocupa de 1 a 5 GB.
 - A separação começa assim que a música entra na fila, uma por vez, na ordem de tocar. O andamento aparece na fila do celular ("preparando, 40%", "banda pronta").
 - Se a vez chegar antes de terminar, a TV espera. **Tocar a original agora** começa sem esperar.
 - **Tom**: com a música separada, os botões **− Tom +** (aba Som do celular e menu Som da TV) sobem ou descem voz e banda juntas, de meio em meio tom (cada toque muda 0,5; até 3 tons). O tom vale só para aquela música e volta junto no "Cantar de novo". Em vídeo original do YouTube o controle não aparece. A TV precisa estar aberta em `localhost` (o normal).
-- **Tom original**: ao lado de "Tom" aparece o tom da gravação (ex.: "Lá menor"), identificado no próprio computador poucos segundos depois da separação. É uma estimativa: quando não há segurança, nada aparece.
+- **Nome do tom**: ao lado de "Tom" aparece o tom da gravação (ex.: "Lá menor"), identificado no próprio computador poucos segundos depois da separação. Ao mudar o tom, o nome acompanha ("Lá menor" vira "Si♭ menor" em +0,5). É uma estimativa: quando não há segurança, nada aparece.
 - **Letra pela voz**: quando a letra só tem tempo por linha, o tempo de cada palavra é achado na voz separada e o amarelo passa a acompanhar o canto. Na primeira vez baixa um modelo de 1,2 GB ([MMS](https://github.com/facebookresearch/fairseq/tree/main/examples/mms), licença CC-BY-NC 4.0, uso não comercial). Se a voz não bater com a letra, a linha fica inteira em amarelo.
 - As faixas ficam em `data/stems/` (até 5 GB, `KARAOKE_STEMS_MAX_GB` muda o limite). Uso local da festa, nada é redistribuído.
 - Sem o instalador, nada muda: o karaokê funciona como sempre.

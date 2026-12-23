@@ -8,14 +8,19 @@ const item = (videoId, separate = true) => ({ id: `i-${videoId}`, video: { video
 
 test('normalizeMix limita e arredonda; inválido volta ao padrão', () => {
   assert.deepEqual(normalizeMix(undefined), DEFAULT_MIX);
-  assert.deepEqual(normalizeMix({ vocals: 1.7, band: -2 }), { vocals: 1, band: 0 });
-  assert.deepEqual(normalizeMix({ vocals: 0.333, band: 'x' }), { vocals: 0.35, band: 1 });
+  assert.deepEqual(normalizeMix({ vocals: 1.7, band: -2, original: 3 }), { vocals: 1, band: 0, original: 1 });
+  assert.deepEqual(normalizeMix({ vocals: 0.333, band: 'x' }), { vocals: 0.35, band: 1, original: 1 });
 });
 
 test('applyMixChange muda só o que veio e alterna a voz guia', () => {
-  assert.deepEqual(applyMixChange({ vocals: 0, band: 1 }, { band: 0.5 }), { vocals: 0, band: 0.5 });
-  assert.deepEqual(applyMixChange({ vocals: 0, band: 1 }, { guide: true }), { vocals: GUIDE_VOCALS, band: 1 });
-  assert.deepEqual(applyMixChange({ vocals: 0.6, band: 1 }, { guide: true }), { vocals: 0, band: 1 });
+  assert.deepEqual(applyMixChange({ vocals: 0, band: 1 }, { band: 0.5 }), { vocals: 0, band: 0.5, original: 1 });
+  assert.deepEqual(applyMixChange({ vocals: 0, band: 1 }, { guide: true }), { vocals: GUIDE_VOCALS, band: 1, original: 1 });
+  assert.deepEqual(applyMixChange({ vocals: 0.6, band: 1, original: 0.4 }, { guide: true }), { vocals: 0, band: 1, original: 0.4 });
+});
+
+test('volume da música original (spec 014) não mexe em voz e banda', () => {
+  assert.deepEqual(applyMixChange({ vocals: 0.25, band: 0.8 }, { original: 0.3 }), { vocals: 0.25, band: 0.8, original: 0.3 });
+  assert.equal(applyMixChange({ original: 0.3 }, { original: 0 }).original, 0);
 });
 
 test('wantedVideoIds: atual primeiro, sem repetir, ignora ids inválidos', () => {
