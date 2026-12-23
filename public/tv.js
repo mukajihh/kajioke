@@ -1,7 +1,7 @@
 /* global io, K, YT */
 const { $ } = K;
 const socket = io();
-const NEXT_SCREEN_MS = 5000;
+const NEXT_SCREEN_MS = 3000; // manter igual a TRANSITION em src/queue-eta.js
 const LYRICS_LEAD = 0.15; // mostra a linha um pouquinho antes para dar tempo de ler
 
 let state = null;

@@ -40,6 +40,7 @@ Quem está no celular ou no computador da TV vê em que ponto a música está e 
 - **RF-004**: Depois de mudar o ponto, a TV não informa o tempo antigo enquanto o vídeo não chega ao novo.
 - **RF-005**: Com faixas separadas, o áudio do YouTube continua mudo durante a mudança de ponto.
 - **RF-006**: O controle na TV é opcional: nada fica fixo sobre o vídeo e a letra embaixo sobe para não ser coberta.
+- **RF-007**: A tela "Próxima música" conta 3 segundos (antes, 5), e o tempo estimado da fila usa o mesmo valor. A espera da separação de voz continua como antes.
 
 ### Entidades-chave
 - **Player**: ganha `duration` (segundos; 0 enquanto a TV não toca a música).

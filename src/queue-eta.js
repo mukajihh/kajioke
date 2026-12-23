@@ -1,6 +1,6 @@
 // Tempo estimado até cada item da fila começar. Puro: roda no Node (testes) e no navegador (TV).
 export const DEFAULT_DURATION = 240; // link colado sem duração conhecida
-export const TRANSITION = 5;         // tela "Próxima música" entre vídeos
+export const TRANSITION = 3;         // tela "Próxima música" entre vídeos
 
 const dur = (item) => (item?.video?.duration > 0 ? item.video.duration : DEFAULT_DURATION);
 
