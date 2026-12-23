@@ -87,8 +87,8 @@ button:disabled { opacity:.45; cursor:default; }
 #queue .singer { flex:1; min-width:0; overflow:hidden; color:var(--soft); font-size:12px; line-height:16px; text-overflow:ellipsis; white-space:nowrap; }
 #queue .singer .icon { margin-right:4px; }
 #queue li.mine { padding:8px 12px 8px 0; background:var(--raised); box-shadow:0 0 0 2px var(--yellow); margin:8px 2px; }
-.grip { display:grid; flex:none; place-items:center; width:44px; height:56px; margin:0 -4px 0 -12px; padding:0; border:0; background:none; color:var(--soft); touch-action:none; cursor:grab; }
-#queue li.mine .grip { margin-left:0; }
+.grip { display:grid; flex:none; place-items:center; width:44px; height:56px; margin:0 -4px 0 -17px; padding:0; border:0; background:none; color:var(--soft); touch-action:none; cursor:grab; }
+#queue li.mine .grip { margin-left:-5px; } /* pontinhos e tempo à mesma distância da borda */
 #queue li.dragging { z-index:2; background:var(--raised); box-shadow:0 10px 30px rgba(8,4,15,.6); }
 #queue.sorting li:not(.dragging) { transition:transform .18s ease; }
 #queue.sorting { user-select:none; -webkit-user-select:none; }
