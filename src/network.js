@@ -1,14 +1,14 @@
 import os from 'node:os';
 import QRCode from 'qrcode';
 
-/** Endereços IPv4 da rede local ({ name, address }),, os mais prováveis (Wi-Fi/Ethernet doméstica) primeiro. */
+/** Endereços IPv4 da rede local ({ name, address, netmask }), os mais prováveis (Wi-Fi/Ethernet doméstica) primeiro. */
 export function localAddresses() {
   const list = [];
   for (const [name, addrs] of Object.entries(os.networkInterfaces())) {
     for (const a of addrs || []) {
       if (a.family !== 'IPv4' && a.family !== 4) continue;
       if (a.internal) continue;
-      list.push({ name, address: a.address });
+      list.push({ name, address: a.address, netmask: a.netmask });
     }
   }
   const rank = ({ name, address }) => {
@@ -27,9 +27,19 @@ export function localIps() {
   return localAddresses().map((x) => x.address);
 }
 
+/** Endereço para digitar no navegador (a porta 80 é a padrão e não precisa aparecer). */
+export function urlFor(host, port) {
+  return port === 80 ? `http://${host}` : `http://${host}:${port}`;
+}
+
 export function urlsFor(port) {
   const ips = localIps();
-  return (ips.length ? ips : ['localhost']).map((ip) => `http://${ip}:${port}`);
+  return (ips.length ? ips : ['localhost']).map((ip) => urlFor(ip, port));
+}
+
+/** O pedido veio do próprio computador? */
+export function isLoopback(address) {
+  return address === '::1' || /^(::ffff:)?127\./.test(address || '');
 }
 
 export function qrDataUrl(text) {

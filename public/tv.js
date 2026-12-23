@@ -14,11 +14,18 @@ let transitionTimer = null;
 let countdownTimer = null;
 
 // ---------- Endereço e QR ----------
+let addressName = '';
 function loadInfo() {
-  fetch('/api/info').then((r) => r.json()).then(({ urls, qr, warnings = [] }) => {
+  fetch('/api/info').then((r) => r.json()).then(({ urls, qr, warnings = [], friendlyUrl, name, nameError, canRename }) => {
     $('#qr').src = qr; $('#qr-small').src = qr; $('#qr-sheet').src = qr;
-    const u = urls[0].replace(/^http:\/\//, '');
+    const bare = (url) => url.replace(/^http:\/\//, '');
+    const u = bare(friendlyUrl || urls[0]);
     $('#url').textContent = u; $('#url-small').textContent = u; $('#url-sheet').textContent = u;
+    // Nome escolhido (spec 010), com o IP embaixo para celulares que não entendem ".local".
+    addressName = name;
+    $('#btn-rename').classList.toggle('hidden', !canRename);
+    $('#url-alt').textContent = friendlyUrl ? `Não abriu? Use o QR code ou ${bare(urls[0])}` : nameError ? `⚠️ ${nameError}` : '';
+    $('#url-alt').classList.toggle('hidden', !friendlyUrl && !nameError);
     // Aviso de rede (spec 003): ex. Wi-Fi como Pública no Windows.
     $('#net-warning').textContent = warnings.length ? `⚠️ Celular não conecta? ${warnings[0]}` : '';
     $('#net-warning').classList.toggle('hidden', !warnings.length);
@@ -27,6 +34,38 @@ function loadInfo() {
 loadInfo();
 setTimeout(loadInfo, 6000);      // a checagem de rede termina logo depois do início
 setInterval(loadInfo, 60000);
+socket.on('address:changed', loadInfo);
+
+// Trocar o nome do endereço (spec 010): só aparece no computador do karaokê.
+function showRename(open) {
+  $('#rename-form').classList.toggle('hidden', !open);
+  $('#address').classList.toggle('hidden', open);
+  renameMessage('');
+  if (!open) return;
+  $('#rename-input').value = addressName;
+  $('#rename-input').select();
+}
+function renameMessage(text) {
+  $('#rename-msg').textContent = text;
+  $('#rename-msg').classList.toggle('hidden', !text);
+}
+$('#btn-rename').addEventListener('click', () => showRename(true));
+$('#rename-cancel').addEventListener('click', () => showRename(false));
+$('#rename-form').addEventListener('keydown', (e) => {
+  e.stopPropagation(); // as letras são atalhos da TV
+  if (e.key === 'Escape') showRename(false);
+});
+$('#rename-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  $('#rename-save').disabled = true;
+  renameMessage('Verificando se o nome está livre…');
+  socket.timeout(8000).emit('address:rename', { name: $('#rename-input').value }, (err, r) => {
+    $('#rename-save').disabled = false;
+    if (err || !r.ok) return renameMessage(`⚠️ ${err ? 'O karaokê não respondeu. Tente de novo.' : r.error}`);
+    showRename(false);
+    loadInfo();
+  });
+});
 
 // ---------- YouTube IFrame API ----------
 const tag = document.createElement('script');

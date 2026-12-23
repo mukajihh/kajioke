@@ -18,6 +18,7 @@ um novo `state` para todos (o estado é pequeno, então enviamos tudo em vez de 
 | `lyrics:toggle` | — | celular |
 | `lyrics:style` | `{ size?: delta, shadow?: 'toggle'\|bool, position?: 'bottom'\|'center'\|'toggle' }` → ack `{ ok, style }` (spec 005) | celular, TV |
 | `queuePanel:cycle` | — → ack `{ ok, mode }` (spec 002) | celular, TV (tecla F) |
+| `address:rename` | `{ name }` → ack `{ ok, url?, error? }` (spec 010) | TV no próprio computador |
 | `lyrics:set` | `{ itemId, lyricsId \| null }` | celular |
 | `tv:ended` | `{ itemId }` | TV principal |
 | `tv:error` | `{ itemId, code }` | TV principal |
@@ -28,6 +29,7 @@ um novo `state` para todos (o estado é pequeno, então enviamos tudo em vez de 
 |---|---|
 | `state` | `AppState` + `{ tvPrimary: boolean }` para a TV |
 | `toast` | `{ message, kind: "info" \| "error" }` |
+| `address:changed` | — recarregar `/api/info` (spec 010) |
 | `player:command` | `{ action: "play" \| "pause" \| "restart" }` (só TVs) |
 
 ## Regras
