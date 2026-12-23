@@ -31,7 +31,7 @@ test('logo e favicon usados nas páginas existem (spec 016)', () => {
   for (const f of ['index.html', 'tv.html']) {
     const html = read(f);
     for (const rel of ['icon', 'apple-touch-icon']) assert.match(html, new RegExp(`<link rel="${rel}"`), `${f}: falta ${rel}`);
-    const used = [...html.matchAll(/(?:href|src)="\/([\w-]+\.(?:svg|png|ico))"/g)].map((m) => m[1]);
+    const used = [...html.matchAll(/(?:href|src)="\/([\w-]+\.(?:svg|png|ico))(?:\?v=\d+)?"/g)].map((m) => m[1]);
     assert.ok(used.includes('logo.svg'), `${f}: falta o logo`);
     for (const name of used) assert.ok(fs.existsSync(path.join(DIR, name)), `${f}: ${name} não existe`);
   }
