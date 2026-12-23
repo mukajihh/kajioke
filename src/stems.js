@@ -260,7 +260,7 @@ export class StemsService {
           if (isOut) lastOut = line.trim();
           tail.push(line); if (tail.length > 8) tail.shift();
           const p = readProgress(line);
-          if (p != null && p !== lastP && (p - lastP >= 5 || p === 100)) { lastP = p; onProgress(p); }
+          if (p != null && p > lastP) { lastP = p; onProgress(p); }
         }
       };
       child.stdout.on('data', (buf) => onData(buf, true));
