@@ -34,6 +34,7 @@ Voz e banda mudam **juntas**, sem mudar a velocidade: a letra e o vídeo continu
 - **RF-004**: No tom 0, o som não passa pelo processamento (qualidade idêntica à de antes).
 - **RF-005**: O controle aparece no bloco Som do celular e na barra da TV só quando a música atual toca com as faixas separadas.
 - **RF-006**: Se a TV principal não conseguir mudar o tom, avisa (`tv:tone-error { itemId }`); o servidor volta o tom do item a 0 e mostra o aviso em todas as telas.
+- **RF-007**: As telas mostram o valor em **tons**: cada toque soma 0,5 (meio tom), de −3 a +3; no original, "Normal". Internamente, `tone` continua em semitons.
 
 ### Entidades-chave
 - **Item da fila**: ganha `tone` (semitons).
