@@ -8,7 +8,7 @@ Dois SVGs desenhados à mão, servidos de `public/`, usados com `<img>` e `<link
 ## Contexto técnico
 - `logo.svg` tem fundo transparente e funciona sobre o roxo da TV e o fundo escuro do celular.
 - `favicon.svg` tem fundo roxo, traço mais grosso e rosto menos inclinado, para os olhos caírem bem nos pixels a 16 px.
-- `favicon.ico` (16, 32 e 48 px) e `apple-touch-icon.png` (180 px, sem cantos arredondados: o iOS arredonda) são gerados do `favicon.svg`, assim como `instaladores/icone.*`. Se ele mudar, precisam ser gerados de novo.
+- `favicon.ico` (16, 32 e 48 px) e `apple-touch-icon.png` (180 px, sem cantos arredondados: o iOS arredonda) são gerados do `favicon.svg`, assim como `instaladores/icone.*`. Nos `.ico`, o tamanho de 16 px vem do `favicon-16.svg`, desenhado na grade de pixels. Se ele mudar, precisam ser gerados de novo.
 
 ## Verificação da Constituição
 | Princípio | Atende? | Observação |
@@ -23,7 +23,7 @@ Dois SVGs desenhados à mão, servidos de `public/`, usados com `<img>` e `<link
 | Arquivo | Mudança |
 |---|---|
 | `public/logo.svg` | Logo completo |
-| `public/favicon.svg`, `favicon.ico`, `apple-touch-icon.png` | Versão pequena |
+| `public/favicon.svg`, `favicon-16.svg`, `favicon.ico`, `apple-touch-icon.png` | Versão pequena |
 | `instaladores/icone.*` | Mesmo ícone nos instaladores e atalhos |
 | `public/index.html`, `phone.css` | Favicon, topo e palco livre |
 | `public/tv.html`, `tv.css` | Favicon, abertura e espera |
