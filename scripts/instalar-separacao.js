@@ -7,7 +7,7 @@
 //    audio-separator e PyTorch (CUDA quando há placa NVIDIA).
 // 3. Grava .separador/config.json com os caminhos, que o servidor lê ao iniciar.
 //
-// Ocupa de 1 GB (só CPU) a ~5 GB (com CUDA), mais ~640 MB do modelo no primeiro uso.
+// Ocupa de 1 GB (só CPU) a ~5 GB (com CUDA), mais 640 a 900 MB do modelo no primeiro uso.
 import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -156,7 +156,7 @@ async function main() {
 
   fs.writeFileSync(path.join(SEP, 'config.json'), JSON.stringify({ ytdlp, ffmpeg, python }, null, 2));
   console.log('\n✅ Pronto! Feche e abra o karaokê de novo (ou npm start). O terminal deve mostrar "Voz e banda: separação ligada".');
-  console.log('   O modelo de separação (~640 MB) é baixado na primeira música.\n');
+  console.log('   O modelo de separação (640 a 900 MB) é baixado na primeira música.\n');
 }
 
 try {

@@ -26,6 +26,7 @@ TV: vídeo mudo + 2 <audio> (/stems/<id>/*.ogg) presos a player.getCurrentTime()
 
 ## Decisões
 - **audio-separator + BS-Roformer** em vez de Demucs: o repositório oficial do Demucs foi arquivado em 2025, e os modelos Roformer têm SDR de voz maior (~12,9).
+- **MelBand Roformer (Kim) no Apple Silicon**: em um M4, uma música de 3:30 separa em 1 min 48 s, contra cerca de 5 min do BS-Roformer. O overlap 1 cortaria pela metade, mas dá estalos.
 - **overlap 2 + autocast**: 4 min de música em ~45 s na RTX 4080 (o padrão levava ~2 min). `use_native_fp16` foi mais lento nos testes.
 - **WAV antes de separar**: o `soundfile` não lê WebM/Opus.
 - **Ferramentas e Python dentro de `.separador/`** (ignorado pelo git): nada é instalado no Python do sistema. No Windows, rodar `uv` fora do `AppData` evita a virtualização de pastas de apps empacotados.

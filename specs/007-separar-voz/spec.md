@@ -26,7 +26,7 @@ Cada item da fila no celular e no painel da TV mostra: ⏳ aguardando, ⚙ separ
 ## Requisitos
 - **RF-001**: Ao entrar na fila (inclusive `queue:readd`) e ao iniciar o servidor, cada vídeo da música atual e da fila entra numa fila de processamento com **1 tarefa por vez**, na ordem de tocar (a atual primeiro).
 - **RF-002**: Download do áudio com `yt-dlp`, usando o Node do próprio servidor como runtime JS, convertido em WAV com `ffmpeg`.
-- **RF-003**: Separação com `audio-separator` (BS-Roformer de voz) na GPU NVIDIA quando houver, CPU como alternativa. Saída `vocals.ogg` e `instrumental.ogg`.
+- **RF-003**: Separação com `audio-separator` (BS-Roformer de voz) na GPU NVIDIA quando houver; na GPU dos Macs com Apple Silicon, MelBand Roformer em meia precisão; CPU como alternativa. Saída `vocals.ogg` e `instrumental.ogg`.
 - **RF-004**: Cache em `data/stems/<videoId>/`. Vídeo repetido não é processado de novo. Limite de espaço (padrão 5 GB, `KARAOKE_STEMS_MAX_GB`), apagando os mais antigos que não estão na fila. O WAV baixado é apagado ao terminar.
 - **RF-005**: `GET /stems/<videoId>/<vocals|instrumental>.ogg` serve as faixas com suporte a Range; id inválido → 404.
 - **RF-006**: Evento `mix:set { vocals?, band? }` (0 a 1) → `player.mix`, persistido e difundido.

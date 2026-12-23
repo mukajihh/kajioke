@@ -11,6 +11,7 @@ import sys
 
 BLOCO = 65536  # quadros por vez: gravar a música inteira de uma vez derruba a libsndfile
 MODELO_PADRAO = "model_bs_roformer_ep_317_sdr_12.9755.ckpt"
+MODELO_APPLE = "vocals_mel_band_roformer.ckpt"  # MelBand Roformer (Kim): ~3x mais rápido em um M4
 
 
 def gravar_ogg(origem: str, destino: str) -> None:
@@ -32,14 +33,15 @@ def main() -> int:
         print(__doc__, file=sys.stderr)
         return 2
     entrada, saida, modelos = sys.argv[1:4]
-    modelo = sys.argv[4] if len(sys.argv) > 4 else MODELO_PADRAO
     os.makedirs(saida, exist_ok=True)
 
     import logging
     import torch
     from audio_separator.separator import Separator
 
-    dispositivo = "cuda" if torch.cuda.is_available() else "cpu"
+    # mps é a GPU dos Macs com Apple Silicon (M1 em diante)
+    dispositivo = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
+    modelo = sys.argv[4] if len(sys.argv) > 4 else MODELO_APPLE if dispositivo == "mps" else MODELO_PADRAO
     print("PROGRESSO 5", flush=True)
     sep = Separator(
         log_level=logging.WARNING,
@@ -47,13 +49,14 @@ def main() -> int:
         output_dir=saida,
         output_format="WAV",
         use_autocast=dispositivo == "cuda",
+        **({"use_native_fp16": True} if dispositivo == "mps" else {}),  # meia precisão: mais rápido, sem diferença audível
         # overlap 2 em vez do padrão do modelo: ~4x mais rápido, diferença inaudível em karaokê
         mdxc_params={"segment_size": 256, "override_model_segment_size": False,
                      "batch_size": 4 if dispositivo == "cuda" else 1, "overlap": 2, "pitch_shift": 0},
     )
     sep.load_model(model_filename=modelo)
     print("PROGRESSO 20", flush=True)
-    arquivos = sep.separate(entrada, {"Vocals": "vocals", "Instrumental": "instrumental"})
+    arquivos = sep.separate(entrada, {"Vocals": "vocals", "Instrumental": "instrumental", "Other": "instrumental"})
     faltando = [n for n in ("vocals.wav", "instrumental.wav") if not os.path.exists(os.path.join(saida, n))]
     if faltando:
         print(f"ERRO faltam {faltando}; gerados: {arquivos}", file=sys.stderr)

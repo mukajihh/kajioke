@@ -122,8 +122,8 @@ npm run instalar-separacao   # uma vez; depois reinicie com npm start
 O instalador usa [yt-dlp](https://github.com/yt-dlp/yt-dlp), [ffmpeg](https://ffmpeg.org) e
 [uv](https://docs.astral.sh/uv/) (no Windows instala com `winget`, no macOS baixa sozinho, sem Homebrew) e cria
 um Python isolado em `.separador/` com [audio-separator](https://github.com/nomadkaraoke/python-audio-separator)
-(modelo BS-Roformer). Com placa NVIDIA, a separação usa a GPU: uma música de 4 minutos fica pronta
-em menos de 1 minuto (só com CPU, vários minutos). Ocupa de 1 a 5 GB.
+(modelo BS-Roformer; nos Macs com Apple Silicon, MelBand Roformer). Com placa NVIDIA, a separação usa a GPU: uma música de 4 minutos fica pronta
+em menos de 1 minuto (em um Mac M4, uns 2 minutos; só com CPU, vários). Ocupa de 1 a 5 GB.
 
 - A separação começa assim que a música entra na fila, uma por vez, na ordem de tocar. O andamento aparece na fila do celular ("preparando, 40%", "banda pronta").
 - Se a vez chegar antes de terminar, a TV espera. **Tocar a original agora** começa sem esperar.
