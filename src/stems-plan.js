@@ -51,6 +51,14 @@ export function pickNextKey(wanted, statuses, keys) {
   return wanted.find((id) => statuses[id]?.status === 'ready' && keys[id] === undefined) ?? null;
 }
 
+/** Chave do tempo das palavras: a mesma música pode trocar de letra (spec 015). */
+export const wordsKey = ({ videoId, lyrics }) => `${videoId}:${lyrics.id}`;
+
+/** Próxima música já separada que ainda não teve o tempo das palavras procurado (spec 015). */
+export function pickNextWords(songs, statuses, tried) {
+  return songs.find((s) => statuses[s.videoId]?.status === 'ready' && !tried.has(wordsKey(s))) ?? null;
+}
+
 /**
  * Escolhe pastas do cache para apagar até caber no limite.
  * @param {{id: string, bytes: number, usedAt: number}[]} entries

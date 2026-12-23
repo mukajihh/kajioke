@@ -1,6 +1,7 @@
 /* global io, K, YT */
 import { TRANSITION, etaList, minutesLabel } from '/queue-eta.js';
 import { shortTitle, songParts } from '/title.js';
+import { paintedUntil } from '/lyrics-paint.js';
 
 const { $, esc, icon, setHtml } = K;
 const $$ = (sel) => document.querySelectorAll(sel);
@@ -271,13 +272,15 @@ function show(which) {
 
 // ---------- Aparência da letra (spec 005) ----------
 function applyLyricsStyle() {
-  const st = state?.player.lyricsStyle || { size: 1, shadow: false, position: 'bottom' };
+  const st = state?.player.lyricsStyle || { size: 1, shadow: false, position: 'bottom', byWord: true };
   document.documentElement.style.setProperty('--ly-scale', st.size);
   document.body.classList.toggle('ly-center', st.position === 'center');
   document.body.classList.toggle('ly-shadow', Boolean(st.shadow));
+  document.body.classList.toggle('ly-whole-line', !st.byWord);
   $('#tc-size').textContent = K.pct(st.size);
   setSwitch('#tc-shadow', st.shadow);
   setSwitch('#tc-position', st.position === 'center');
+  setSwitch('#tc-by-word', st.byWord);
   $$('[data-panel]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.panel === state?.player.queuePanel)));
 }
 const setSwitch = (sel, on) => $(sel).setAttribute('aria-checked', String(Boolean(on)));
@@ -286,6 +289,7 @@ const STYLE_ACTIONS = {
   'size-up': () => socket.emit('lyrics:style', { size: 0.1 }),
   shadow: () => socket.emit('lyrics:style', { shadow: 'toggle' }),
   position: () => socket.emit('lyrics:style', { position: 'toggle' }),
+  'by-word': () => socket.emit('lyrics:style', { byWord: 'toggle' }),
   panel: () => socket.emit('queuePanel:cycle'),
 };
 $$('#menu [data-style]').forEach((b) => b.addEventListener('click', (e) => {
@@ -726,6 +730,14 @@ function buildTrack(item) {
     div.className = 'ly-line';
     const span = document.createElement('span');
     span.textContent = l.text || '♪';
+    if (l.words) { // cópia amarela por cima, que aparece conforme o canto (spec 015)
+      div.classList.add('by-word');
+      const paint = document.createElement('span');
+      paint.className = 'ly-paint';
+      paint.setAttribute('aria-hidden', 'true');
+      paint.textContent = l.text;
+      span.appendChild(paint);
+    }
     div.appendChild(span);
     track.appendChild(div);
     return div;
@@ -737,8 +749,10 @@ function buildTrack(item) {
 
 // Linhas longas encolhem para caber na largura (sem quebrar em duas).
 let lyFitKey = null;
+let lyEdges = null;      // onde termina cada caractere da linha atual (0 a 1 da largura), medido uma vez
 function fitLines() {
   lyFitKey = fitKey();
+  lyEdges = null;
   const width = $('#ly-track').clientWidth || window.innerWidth;
   for (const el of lyLines) {
     const w = el.firstChild.offsetWidth * 1.03;
@@ -762,6 +776,32 @@ function placeLines(i) {
   }
 }
 
+function measureEdges(span) {
+  const box = span.getBoundingClientRect(); // proporção: não depende da escala da linha
+  const range = document.createRange();
+  const text = span.firstChild;
+  const edges = [];
+  for (let n = 0; n <= text.length; n++) {
+    range.setStart(text, Math.max(0, n - 1));
+    range.setEnd(text, Math.max(1, n));
+    const r = range.getBoundingClientRect();
+    edges.push(((n ? r.right : r.left) - box.left) / box.width);
+  }
+  return edges;
+}
+
+function paintLine(i, words, t) {
+  const span = lyLines[i].firstChild;
+  lyEdges ||= measureEdges(span);
+  const at = paintedUntil(words, t);
+  const n = Math.floor(at);
+  const from = lyEdges[n];
+  const x = at ? from + ((lyEdges[n + 1] ?? from) - from) * (at - n) : 0;
+  const clip = `inset(-0.2em ${(100 - x * 100).toFixed(2)}% -0.2em 0)`;
+  const paint = span.lastChild;
+  if (paint._clip !== clip) { paint._clip = clip; paint.style.clipPath = clip; }
+}
+
 function lyricsFrame() {
   requestAnimationFrame(lyricsFrame);
   const box = $('#lyrics');
@@ -777,14 +817,14 @@ function lyricsFrame() {
   if (lines.length) {
     plain.classList.add('hidden');
     box.classList.remove('hidden');
-    const sig = `${cur.id}:${cur.lyrics.id}:${lines.length}`;
+    const sig = `${cur.id}:${cur.lyrics.id}:${lines.length}:${cur.lyrics.timing}`;
     if (lyTrackFor !== sig) { buildTrack(cur); lyTrackFor = sig; }
     else if (lyFitKey !== fitKey()) fitLines();
     // Antes da primeira linha, a primeira aparece como "próxima" (atual = -1).
     const i = K.lineAt(lines, t);
-    if (i === lastLine) return;
-    lastLine = i;
-    placeLines(i);
+    if (i !== lastLine) { lastLine = i; lyEdges = null; placeLines(i); }
+    // A linha entra um pouco antes; a pintura segue o canto.
+    if (lines[i]?.words) paintLine(i, lines[i].words, t - LYRICS_LEAD);
   } else if (cur.lyrics.plain) {
     box.classList.add('hidden');
     plain.classList.remove('hidden');

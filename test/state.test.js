@@ -111,10 +111,10 @@ test('aparência da letra é alterada e sobrevive a reinício', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'karaoke-'));
   const file = path.join(dir, 'state.json');
   const s1 = new Store({ file });
-  assert.deepEqual(s1.state.player.lyricsStyle, { size: 1, shadow: false, position: 'bottom' });
-  s1.updateLyricsStyle({ size: 0.2, shadow: 'toggle', position: 'center' });
+  assert.deepEqual(s1.state.player.lyricsStyle, { size: 1, shadow: false, position: 'bottom', byWord: true });
+  s1.updateLyricsStyle({ size: 0.2, shadow: 'toggle', position: 'center', byWord: false });
   s1.saveNow();
-  assert.deepEqual(new Store({ file }).state.player.lyricsStyle, { size: 1.2, shadow: true, position: 'center' });
+  assert.deepEqual(new Store({ file }).state.player.lyricsStyle, { size: 1.2, shadow: true, position: 'center', byWord: false });
   fs.rmSync(dir, { recursive: true });
 });
 
@@ -225,4 +225,13 @@ test('a duração zera ao trocar de música e quando a TV sai (spec 011)', () =>
   s.tvGone();
   assert.equal(s.state.player.duration, 0);
   assert.throws(() => s.seek(b.id, { to: 3 }), /ainda não começou/);
+});
+
+test('setVoiceTiming vale para todos os itens com o mesmo vídeo e a mesma letra (spec 015)', () => {
+  const s = new Store();
+  const video = { videoId: 'aaaaaaaaaaa', title: 'x' };
+  const [a, b, c] = ['A', 'B', 'C'].map((n) => s.add(video, n, { separate: true }));
+  for (const [it, id] of [[a, 7], [b, 7], [c, 8]]) s.setLyrics(it.id, { id, synced: [{ t: 1, text: 'oi' }] });
+  s.setVoiceTiming('aaaaaaaaaaa', 7, { shift: 0, agree: 1, lines: [[[1, 2]]] });
+  assert.deepEqual([a, b, c].map((i) => i.lyrics.timing), ['voice', 'voice', undefined]);
 });

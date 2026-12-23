@@ -6,6 +6,7 @@ import { nextPanelMode, PANEL_MODES } from './queue-eta.js';
 import { DEFAULT_STYLE, normalizeStyle, applyStyleChange } from './lyrics-style.js';
 import { DEFAULT_MIX, normalizeMix, applyMixChange } from './stems-plan.js';
 import { normalizeTone, applyToneChange } from './tone.js';
+import { applyVoice } from './word-timing.js';
 import { livePosition, seekTarget } from './playback.js';
 
 const HISTORY_MAX = 50;
@@ -279,6 +280,18 @@ export class Store {
     this.state.player.queuePanel = nextPanelMode(this.state.player.queuePanel);
     this._changed();
     return this.state.player.queuePanel;
+  }
+
+  /** Tempo das palavras achado na voz (spec 015): vale para todos os itens com o mesmo vídeo e a mesma letra. */
+  setVoiceTiming(videoId, lyricsId, found) {
+    let changed = false;
+    for (const item of [this.state.player.current, ...this.state.queue]) {
+      const l = item?.lyrics;
+      if (!l || l.timing || !l.synced?.length || l.id !== lyricsId || item.video.videoId !== videoId) continue;
+      item.lyrics = applyVoice(l, found);
+      changed = true;
+    }
+    if (changed) this._changed();
   }
 
   setLyrics(itemId, lyrics, status) {

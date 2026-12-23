@@ -87,3 +87,45 @@ test('tom original: vem do meta.json e, se a identificação falhar, a música c
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('tempo das palavras: reaproveita o que está guardado e não segura nada se o modelo faltar (spec 015)', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'karaoke-stems-'));
+  const fake = path.join(root, 'nao-executa');
+  fs.writeFileSync(fake, '');
+  const env = { KARAOKE_YTDLP: fake, KARAOKE_FFMPEG: fake, KARAOKE_PYTHON: fake };
+  const saved = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
+  Object.assign(process.env, env);
+  try {
+    const id = 'aaaaaaaaaaa';
+    const dir = path.join(root, 'stems');
+    fs.mkdirSync(path.join(dir, id), { recursive: true });
+    for (const s of ['vocals', 'instrumental']) fs.writeFileSync(path.join(dir, id, `${s}.ogg`), 'x');
+    fs.writeFileSync(path.join(dir, id, 'meta.json'), JSON.stringify({ key: { tonic: 9, mode: 'minor', confidence: 0.65 } }));
+    const found = { lyricsId: 7, shift: 0, agree: 1, lines: [[[1, 2]]] };
+    fs.writeFileSync(path.join(dir, id, 'palavras.json'), JSON.stringify(found));
+    const songs = [{ videoId: id, lyrics: { id: 7, synced: [{ t: 1, text: 'oi' }] } }];
+    const make = (onWords) => new StemsService({ root, dir, onWords, log: { log() {}, warn() {} } });
+
+    const semModelo = make(() => assert.fail('não devia ter resultado'));
+    semModelo.sync([id], songs);
+    assert.equal(semModelo.wordsModel, 'loading');
+    assert.equal(semModelo.running, null); // livre para separar outras
+    while (semModelo.wordsModel === 'loading') await new Promise((r) => setTimeout(r, 5));
+    assert.equal(semModelo.wordsModel, 'error');
+
+    fs.mkdirSync(path.join(root, '.separador', 'models', 'mms_fa'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.separador', 'models', 'mms_fa', 'model.pt'), 'x');
+    const got = [];
+    const svc = make((...a) => got.push(a));
+    const settle = () => new Promise((r) => setTimeout(r, 20));
+    svc.sync([id], songs);
+    await settle();
+    svc.sync([id], []);    // o resultado foi aplicado
+    svc.sync([id], songs); // a mesma música entrou de novo na fila
+    await settle();
+    assert.deepEqual(got, [[id, 7, found], [id, 7, found]]);
+  } finally {
+    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

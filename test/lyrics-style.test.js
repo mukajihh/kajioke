@@ -4,7 +4,7 @@ import { applyStyleChange, normalizeStyle, DEFAULT_STYLE } from '../src/lyrics-s
 
 test('normalizeStyle preenche padrões e corrige valores inválidos', () => {
   assert.deepEqual(normalizeStyle(undefined), { ...DEFAULT_STYLE });
-  assert.deepEqual(normalizeStyle({ size: 9, shadow: 'x', position: 'top' }), { size: 1.8, shadow: false, position: 'bottom' });
+  assert.deepEqual(normalizeStyle({ size: 9, shadow: 'x', position: 'top' }), { size: 1.8, shadow: false, position: 'bottom', byWord: true });
 });
 
 test('fonte muda em passos e respeita os limites', () => {
@@ -20,9 +20,21 @@ test('fonte muda em passos e respeita os limites', () => {
 
 test('sombra e posição alternam ou recebem valor explícito', () => {
   let s = applyStyleChange(DEFAULT_STYLE, { shadow: 'toggle', position: 'toggle' });
-  assert.deepEqual(s, { size: 1, shadow: true, position: 'center' });
+  assert.deepEqual(s, { size: 1, shadow: true, position: 'center', byWord: true });
   s = applyStyleChange(s, { position: 'toggle' });
   assert.equal(s.position, 'bottom');
   assert.equal(applyStyleChange(s, { position: 'center', shadow: false }).position, 'center');
   assert.equal(applyStyleChange(s, { position: 'lado' }).position, 'bottom');
+});
+
+test('letra acompanhada: ligada por padrão, alterna ou recebe valor explícito', () => {
+  assert.equal(normalizeStyle({ size: 1, shadow: true, position: 'center' }).byWord, true); // estilo salvo antes da opção
+  assert.equal(normalizeStyle({ byWord: false }).byWord, false);
+  assert.equal(normalizeStyle({ byWord: 'não' }).byWord, true);
+  const off = applyStyleChange(DEFAULT_STYLE, { byWord: 'toggle' });
+  assert.equal(off.byWord, false);
+  assert.equal(applyStyleChange(off, { size: 0.1 }).byWord, false);
+  assert.equal(applyStyleChange(off, { byWord: 'toggle' }).byWord, true);
+  assert.equal(applyStyleChange(off, { byWord: false }).byWord, false);
+  assert.equal(applyStyleChange(off, { byWord: 'lixo' }).byWord, false);
 });

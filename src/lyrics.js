@@ -1,4 +1,6 @@
 // Letras sincronizadas via LRCLIB (https://lrclib.net), gratuito e sem chave.
+import { fileLines } from './word-timing.js';
+
 const LRCLIB = 'https://lrclib.net/api';
 const UA = 'karaoke-central (https://github.com/mukajihh/karaoke-central)';
 
@@ -88,7 +90,7 @@ async function getJson(url, fetchImpl) {
 
 /**
  * Procura a melhor letra para um vídeo.
- * @returns {Promise<null | {id, artist, track, synced: {t,text}[], plain: string}>}
+ * @returns {Promise<null | {id, artist, track, synced: {t, text, words?}[], timing?: string, plain: string}>}
  */
 export async function findLyrics({ title, channel, duration, query }, fetchImpl = fetch) {
   const parsed = parseVideoTitle(title, channel);
@@ -109,7 +111,13 @@ export async function findLyrics({ title, channel, duration, query }, fetchImpl 
   }
   const best = pickBest([...seen.values()], info);
   if (!best || (!best.syncedLyrics && !best.plainLyrics)) return null;
-  return toLyrics(best);
+  return toLyrics(await withFile(best, fetchImpl));
+}
+
+/** A busca pode vir sem o arquivo com o tempo por palavra: pede a letra inteira. Se falhar, segue só com as linhas. */
+async function withFile(c, fetchImpl) {
+  if (!c.hasWordSync || c.lyricsfile) return c;
+  try { return await getJson(`${LRCLIB}/get/${encodeURIComponent(c.id)}`, fetchImpl) || c; } catch { return c; }
 }
 
 /** Lista candidatos para o usuário escolher manualmente. */
@@ -117,7 +125,7 @@ export async function searchLyrics(q, fetchImpl = fetch) {
   const list = await getJson(`${LRCLIB}/search?q=${encodeURIComponent(q)}`, fetchImpl);
   return (list || []).filter((c) => !c.instrumental).slice(0, 15).map((c) => ({
     id: c.id, artist: c.artistName, track: c.trackName, album: c.albumName,
-    duration: c.duration, synced: Boolean(c.syncedLyrics),
+    duration: c.duration, synced: Boolean(c.syncedLyrics), words: Boolean(c.syncedLyrics && c.hasWordSync),
   }));
 }
 
@@ -150,19 +158,24 @@ function matchScore(c, info) {
 export function pickBest(list, info) {
   let best = null; let bestScore = -Infinity;
   for (const c of list) {
+    // Tempo por palavra só desempata (spec 015).
     const s = matchScore(c, info);
-    if (s > bestScore) { best = c; bestScore = s; }
+    const words = Boolean(c.syncedLyrics && c.hasWordSync);
+    if (s > bestScore || (s === bestScore && words && !best.hasWordSync)) { best = c; bestScore = s; }
   }
   return bestScore > 20 ? best : null;
 }
 
 function toLyrics(c) {
+  const lines = parseLrc(c.syncedLyrics);
+  const withWords = fileLines(lines, c.lyricsfile);
   return {
     id: c.id,
     artist: c.artistName,
     track: c.trackName,
     duration: c.duration,
-    synced: parseLrc(c.syncedLyrics),
+    synced: withWords || lines,
+    ...(withWords && { timing: 'words' }),
     plain: c.plainLyrics || '',
   };
 }

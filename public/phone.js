@@ -581,6 +581,7 @@ function renderControl() {
   if (!cur) return;
   renderSound(cur);
   setSwitch('#btn-lyrics-toggle', showLyrics);
+  setSwitch('#style-by-word', st.byWord);
   setText('#offset', K.fmtOffset(lyricsOffset));
   setText('#lyrics-name', cur.lyrics?.track || 'Sem letra');
   setText('#lyrics-info', lyricsText(cur));
@@ -651,6 +652,7 @@ $('#btn-lyrics-change').addEventListener('click', () => openLyricsPicker(state.p
 $$('[data-size]').forEach((b) => b.addEventListener('click', () => send('lyrics:style', { size: Number(b.dataset.size) })));
 $$('[data-position]').forEach((b) => b.addEventListener('click', () => send('lyrics:style', { position: b.dataset.position })));
 $('#style-shadow').addEventListener('click', () => send('lyrics:style', { shadow: 'toggle' }));
+$('#style-by-word').addEventListener('click', () => send('lyrics:style', { byWord: 'toggle' }));
 $$('[data-panel]').forEach((b) => b.addEventListener('click', () => send('queuePanel:set', { mode: b.dataset.panel })));
 
 // ---------- Trocar a letra ----------
@@ -672,10 +674,10 @@ function lyricsRow(title, sub, id) {
         ${id == null ? `<span class="using">${icon('check')}Em uso</span>` : `<button class="use" data-id="${Number(id)}" aria-label="Usar a letra de ${esc(sub[0])}">Usar</button>`}
       </li>`;
 }
-const lyricsKind = (synced) => (synced ? 'sincronizada' : 'sem tempo');
+const lyricsKind = (synced, words) => (words ? 'palavra por palavra' : synced ? 'sincronizada' : 'sem tempo');
 /** A letra em uso abre a lista, mesmo que a busca não a encontre. */
 function usingRow({ lyrics, lyricsStatus }) {
-  if (lyrics) return lyricsRow(lyrics.track, [lyrics.artist, lyrics.duration && K.fmtTime(lyrics.duration), lyricsKind(lyrics.synced?.length)]);
+  if (lyrics) return lyricsRow(lyrics.track, [lyrics.artist, lyrics.duration && K.fmtTime(lyrics.duration), lyricsKind(lyrics.synced?.length, lyrics.timing === 'words' || lyrics.timing === 'voice')]);
   return lyricsStatus === 'none' ? lyricsRow('Sem letra', ['Escolha uma abaixo para mostrar na TV']) : '';
 }
 async function searchLyrics() {
@@ -688,7 +690,7 @@ async function searchLyrics() {
     if (seq !== lyricsSeq) return;
     const others = found.filter((r) => r.id !== pickerItem.lyrics?.id);
     const none = found.length ? 'Nenhuma outra letra encontrada.' : 'Nenhuma letra encontrada. Tente só o nome da música.';
-    setHtml(list, using + (others.map((r) => lyricsRow(r.track, [r.artist, K.fmtTime(r.duration), lyricsKind(r.synced)], r.id)).join('') || `<li class="msg">${none}</li>`));
+    setHtml(list, using + (others.map((r) => lyricsRow(r.track, [r.artist, K.fmtTime(r.duration), lyricsKind(r.synced, r.words)], r.id)).join('') || `<li class="msg">${none}</li>`));
   } catch (err) {
     if (seq === lyricsSeq) setHtml(list, `${using}<li class="msg">${esc(err.message)}</li>`);
   }
