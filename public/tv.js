@@ -469,17 +469,20 @@ $$('#menu [data-mix]').forEach((b) => b.addEventListener('click', (e) => {
   changeMix(b.dataset.mix, Number(b.dataset.step || 0));
 }));
 
-// Menu, barra e cursor aparecem ao mexer o mouse e somem após 3 s (ou quando o mouse sai de cima deles).
+// Menu, barra e cursor aparecem ao mexer o mouse e somem 1 s depois que ele para. Com o mouse em cima deles, ficam.
+const MOUSE_MS = 1000;
 let mouseTimer;
 function wakeMouse() {
   if (!started) return;
   document.body.classList.add('mouse-active');
   clearTimeout(mouseTimer);
   mouseTimer = setTimeout(function hide() {
-    if (document.querySelector('#menu:hover, #playbar:hover')) { mouseTimer = setTimeout(hide, 1000); return; }
+    if (document.querySelector('#menu:hover, #playbar:hover')) { mouseTimer = setTimeout(hide, MOUSE_MS); return; }
     document.body.classList.remove('mouse-active');
     openMenu(null);
-  }, 3000);
+    sheetAutoUntil = 0; // a fila que abriu sozinha sai junto
+    updateSheetVisibility();
+  }, MOUSE_MS);
 }
 document.addEventListener('mousemove', wakeMouse);
 
@@ -528,6 +531,7 @@ const seekBar = K.seekBar({ input: $('#pb-seek'), now: $('#pb-now'), total: $('#
 
 let playbarTimer;
 function showPlaybar() {
+  if (document.body.classList.contains('mouse-active')) return; // com o mouse, a barra já está na tela e some com ele
   document.body.classList.add('playbar-open');
   clearTimeout(playbarTimer);
   playbarTimer = setTimeout(() => document.body.classList.remove('playbar-open'), PLAYBAR_MS);

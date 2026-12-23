@@ -30,7 +30,7 @@ Controles disponíveis na TV (barra que aparece ao mexer o mouse e atalhos de te
 - **RF-001**: Uma camada transparente sobre o player DEVE impedir que o mouse chegue ao iframe do YouTube.
 - **RF-002**: `player.lyricsStyle = { size: number (0,6–1,8), shadow: boolean, position: 'bottom' | 'center' }`, padrão `{ 1, false, 'bottom' }`, persistido.
 - **RF-003**: Evento `lyrics:style` com `{ size?: delta, shadow?: 'toggle', position?: 'bottom'|'center'|'toggle' }`, validado no servidor.
-- **RF-004**: A barra de controle da TV DEVE aparecer ao mexer o mouse e sumir após 3 s parado, junto com o cursor.
+- **RF-004**: A barra de controle da TV DEVE aparecer ao mexer o mouse e sumir após 1 s parado, junto com o cursor (eram 3 s até a spec 012).
 
 ### Ajustes após o primeiro uso (2026-12-07)
 - **RF-005**: A barra de controle da TV DEVE surgir do topo da tela, para nunca cobrir a letra.
