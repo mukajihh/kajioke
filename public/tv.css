@@ -56,11 +56,12 @@ body.sheet-open .screen { right:var(--sheet-w); }
 /* Próxima música */
 .count { position:absolute; top:calc(var(--u) * 60); right:calc(var(--u) * 80); color:var(--yellow); font:800 calc(var(--u) * 260)/.88 var(--font-title); }
 .waiting .count { font-size:calc(var(--u) * 132); }
-.next-label { font:700 calc(var(--u) * 72)/1.05 var(--font-title); }
-.next-singer { font:800 calc(var(--u) * 260 * var(--fit, 1))/.95 var(--font-title); white-space:nowrap; }
-.next-singer .painted { padding-right:.03em; }
+.next-song { max-width:calc(100% - var(--u) * 200); font:800 calc(var(--u) * 260 * var(--fit, 1))/.92 var(--font-title); }
+.waiting .next-song { max-width:calc(100% - var(--u) * 300); }
+.next-artist { margin-top:calc(var(--u) * 20); font:700 calc(var(--u) * 72)/1.05 var(--font-title); }
+.next-singer { display:flex; align-items:center; gap:calc(var(--u) * 16); margin-top:calc(var(--u) * 28); color:#E4DCF8; font:700 calc(var(--u) * 44)/1.1 var(--font-title); }
+.next-singer .icon { color:var(--yellow); }
 @property --p { syntax:"<percentage>"; inherits:true; initial-value:0%; }
-.next-title { display:-webkit-box; overflow:hidden; max-width:calc(var(--u) * 1500); -webkit-box-orient:vertical; -webkit-line-clamp:2; font:700 calc(var(--u) * 72)/1.05 var(--font-title); }
 .next-screen { padding-bottom:calc(var(--u) * 220); }
 .next-foot { position:absolute; left:calc(var(--u) * 80); right:calc(var(--u) * 80); bottom:calc(var(--u) * 52); display:flex; align-items:center; justify-content:space-between; gap:calc(var(--u) * 40); }
 .next-foot b, .next-foot p span { display:block; }
@@ -184,5 +185,6 @@ body.sheet-open .playbar kbd { display:none; }
 .toast { position:fixed; z-index:16; top:calc(var(--u) * 60); left:calc(var(--u) * 80); right:calc(var(--u) * 80); display:flex; align-items:center; gap:calc(var(--u) * 24); padding:calc(var(--u) * 28) calc(var(--u) * 32); border-radius:calc(var(--u) * 22); background:var(--bg); font-weight:600; visibility:hidden; transform:translateY(-200%); transition:transform .3s ease, visibility 0s .3s; }
 .toast.show { visibility:visible; transform:none; transition:transform .3s ease; }
 .toast .icon { color:var(--yellow); font-size:calc(var(--u) * 40); }
-/* O aviso ocupa o topo: a contagem desce */
+/* O aviso ocupa o topo: a contagem e a música descem */
+body:has(.toast.show) .next-screen { padding-top:calc(var(--u) * 240); }
 body:has(.toast.show) .count { top:calc(var(--u) * 220); }

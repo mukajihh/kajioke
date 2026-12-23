@@ -1,6 +1,6 @@
 /* global io, K, YT */
 import { TRANSITION, etaList, minutesLabel } from '/queue-eta.js';
-import { shortTitle } from '/title.js';
+import { shortTitle, songParts } from '/title.js';
 
 const { $, esc, icon, setHtml } = K;
 const $$ = (sel) => document.querySelectorAll(sel);
@@ -183,17 +183,17 @@ function sync() {
   if (cur.id !== loadedId && !transitionTimer) startTransition(cur);
 }
 
-let namePaint = null;
+let songPaint = null;
 function startTransition(item) {
   clearTimers();
   if (loadedId) player.stopVideo();
   loadedId = null;
-  // O nome se pinta de amarelo durante a contagem.
-  namePaint?.cancel();
-  namePaint = $('#next-singer').animate([{ '--p': '0%' }, { '--p': '100%' }], { duration: NEXT_SCREEN_MS, fill: 'forwards' });
+  // A música se pinta de amarelo durante a contagem.
+  songPaint?.cancel();
+  songPaint = $('#next-track').animate([{ '--p': '0%' }, { '--p': '100%' }], { duration: NEXT_SCREEN_MS, fill: 'forwards' });
   const waitFrom = Date.now();
   show('next');
-  setNextScreen(item, 'Agora é a vez de'); // com a tela visível, mede o nome
+  setNextScreen(item); // com a tela visível, para medir o título
   updateSheetVisibility();
   let left = Math.round(NEXT_SCREEN_MS / 1000);
   $('#next-count').textContent = left;
@@ -224,24 +224,33 @@ function startTransition(item) {
 const STEMS_MAX_WAIT_MS = 4 * 60 * 1000; // depois disso toca com o áudio original
 function showStemsWait(item) {
   const { progress } = K.stemInfo(state, item.video.videoId);
-  namePaint?.cancel();
-  setNextScreen(item, 'Preparando a banda para', true);
+  songPaint?.cancel();
+  setNextScreen(item, true);
   $('#next-count').textContent = `${progress}%`;
-  K.paint($('#next-singer'), progress / 100);
+  K.paint($('#next-track'), progress / 100);
 }
-function setNextScreen(item, label, waiting = false) {
-  const singer = $('#next-singer');
-  $('#next-label').textContent = label;
-  if (singer.textContent !== item.singer) singer.textContent = item.singer;
-  $('#next-title').textContent = shortTitle(item.video.title);
+/** Contagem e espera da banda: a música em destaque, depois o artista e quem canta. */
+function setNextScreen(item, waiting = false) {
+  const { track, artist } = songParts(item);
+  $('#next-track').textContent = track;
+  $('#next-artist').textContent = artist;
+  $('#next-artist').classList.toggle('hidden', !artist);
+  $('#next-singer').textContent = waiting ? `${item.singer} canta assim que a banda ficar pronta` : `${item.singer} vai cantar`;
   $('#next-screen').classList.toggle('waiting', waiting);
   $('#next-stems').classList.toggle('hidden', !waiting);
   $('#next-foot').classList.toggle('hidden', waiting);
-  // Nomes longos diminuem até caber numa linha.
-  const box = singer.parentElement;
-  box.style.setProperty('--fit', 1);
-  box.style.setProperty('--fit', Math.min(1, Math.max(0.35, box.clientWidth / singer.offsetWidth)));
+  fitSong();
 }
+/** Título o maior possível em até 2 linhas. */
+function fitSong() {
+  const box = $('#next-song');
+  const text = $('#next-track');
+  for (let fit = 1; fit >= 0.4; fit -= 0.05) {
+    box.style.setProperty('--fit', fit);
+    if (text.getClientRects().length <= 2 && text.offsetWidth <= box.clientWidth) return;
+  }
+}
+window.addEventListener('resize', fitSong);
 $('#btn-skip-wait').addEventListener('click', (e) => {
   e.stopPropagation();
   const cur = state?.player.current;

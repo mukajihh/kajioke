@@ -1,4 +1,6 @@
 // Tempo estimado até cada item da fila começar. Puro: roda no Node (testes) e no navegador (TV).
+import { plain } from './title.js';
+
 export const DEFAULT_DURATION = 240; // link colado sem duração conhecida
 export const TRANSITION = 3;         // tela "Próxima música" entre vídeos
 
@@ -23,8 +25,6 @@ export function etaList(state, position = 0) {
 export function queueEnd(state, position = 0) {
   return etaList({ player: state?.player, queue: [...(state?.queue || []), {}] }, position).at(-1);
 }
-
-const plain = (s) => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 /** O mesmo nome, sem diferenciar maiúsculas, acentos e espaços sobrando. Nome vazio não é de ninguém. */
 export function sameSinger(a, b) {

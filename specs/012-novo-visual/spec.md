@@ -35,14 +35,15 @@ Quem chega na festa abre o celular, busca, toca em **+**, escolhe como quer ouvi
 
 ### História 5: TV legível de longe (Prioridade: P1)
 1. **Dado** a espera, **então** o convite, o QR code e o endereço dominam a tela, com quem já cantou ao lado.
-2. **Dado** a próxima música, **então** o nome de quem canta ocupa a tela e se pinta de amarelo durante a contagem.
+2. **Dado** a próxima música, **então** o título da música ocupa a tela e se pinta de amarelo durante a contagem; abaixo vêm o artista e, menor, quem vai cantar.
 3. **Dado** uma música tocando, **então** a TV mostra só quem canta, a próxima pessoa com o QR code e a letra.
 4. **Quando** mexo o mouse, **então** aparecem um menu no topo (Letra, Som, Fila, Tela cheia) e a barra de reprodução embaixo, com a tecla de cada ação.
 5. **Dado** uma mudança feita pelo celular, **então** a TV mostra só o tempo e a barra por 3 segundos.
 
 ### Casos de borda
 - Celular sem conexão: um aviso fica fixo no topo, a última fila continua visível e nada que dependa do karaokê é enviado.
-- Título muito longo: quebra em até 2 linhas no celular e na TV, sem empurrar os botões.
+- Título muito longo: quebra em até 2 linhas no celular e na TV, sem empurrar os botões; na contagem, a letra diminui para caber.
+- O vídeo não informa o artista: a contagem mostra só a música e quem canta.
 - Duas pessoas com o mesmo nome: as duas veem as músicas como suas.
 - Fila muda enquanto alguém arrasta: a lista só se redesenha depois de soltar.
 - Navegador da TV fora de 16:9: nada some nem é cortado.
@@ -53,7 +54,7 @@ Quem chega na festa abre o celular, busca, toca em **+**, escolhe como quer ouvi
 ### Funcionais
 - **RF-001**: Celular e TV usam as mesmas cores, a mesma família de letra (Barlow) e os mesmos ícones, servidos pelo próprio karaokê, sem depender da internet.
 - **RF-002**: Paleta: roxo `#5B1FD1`, roxo escuro `#4413A6`, fundo `#130A26`, superfície `#20123F`, elevado `#33205E`, linha `#7157B0`, amarelo `#FFE14D`, branco, suave `#C6B8EA`, vermelho `#FF6B6B`, verde `#4DE3A1`. Amarelo marca a ação principal, o que é meu e o andamento.
-- **RF-003**: O título (ou o nome, na contagem) se pinta de amarelo conforme o andamento.
+- **RF-003**: O título se pinta de amarelo conforme o andamento.
 - **RF-004**: O celular calcula o tempo até cada música com a mesma regra da TV (`src/queue-eta.js`).
 - **RF-005**: As músicas da pessoa são reconhecidas pelo nome salvo no aparelho, sem diferenciar maiúsculas e acentos.
 - **RF-006**: `queuePanel:set { mode }` escolhe direto quando a fila aparece na TV: `auto`, `pinned` ou `hidden`. `queuePanel:cycle` continua valendo (tecla F).
@@ -66,7 +67,7 @@ Quem chega na festa abre o celular, busca, toca em **+**, escolhe como quer ouvi
 ## Critérios de sucesso
 - **CS-001**: Do resultado da busca até entrar na fila: 2 toques (com nome salvo).
 - **CS-002**: Qualquer ajuste da música atual em até 3 toques a partir de qualquer aba.
-- **CS-003**: Em 1080p, o nome de quem vai cantar tem pelo menos 200 px de altura de letra e a linha atual da letra, 88 px.
+- **CS-003**: Em 1080p, o título da próxima música (até 20 letras) tem pelo menos 200 px de letra e a linha atual da letra, 88 px.
 
 ## Fora de escopo
 - Tema claro e escolha de cores.

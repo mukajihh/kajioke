@@ -11,7 +11,7 @@ Reescrever HTML e CSS das duas telas sobre uma base comum (`theme.css`, fontes, 
 - **Ícones**: um arquivo `public/icons.svg` com símbolos do Lucide (licença ISC), usados com `<use>`. No lugar de emojis e setas, que mudam de aparência em cada aparelho.
 - **Título pintado**: gradiente com corte seco em `background-clip: text`, controlado por `--p`. Num elemento em linha, o gradiente segue de uma linha para a outra.
 - **Painéis do celular**: `<dialog>` nativo (foco preso, Esc e voltar fecham). O aviso rápido usa `popover` para ficar acima deles.
-- **Lógica nova** em `src/`, servida ao navegador: `queue-eta.js` (minha vez, tempo da fila inteira) e `title.js` (título sem "Clipe Oficial" e afins, só para exibir).
+- **Lógica nova** em `src/`, servida ao navegador: `queue-eta.js` (minha vez, tempo da fila inteira) e `title.js` (título sem "Clipe Oficial" e afins, e música separada do artista, só para exibir).
 - **TV em pixels do desenho**: `--u` vale 1 px do quadro de 1920×1080 e escala pela menor dimensão da tela.
 - `phone.js` e `tv.js` passam a ser módulos, para importar a lógica de `src/` sem variáveis globais.
 
