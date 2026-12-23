@@ -378,10 +378,8 @@ function renderQueue() {
         <span class="meta">
           <span class="title">${esc(track)}</span>
           ${artist ? `<span class="artist">${esc(artist)}</span>` : ''}
-          <span class="foot">
-            <span class="info">${status ? `<span class="sub">${esc(status)}</span>` : ''}<span class="singer">${icon('mic-vocal')}${mine ? 'Você' : esc(item.singer)}</span></span>
-            <span class="when">${minutesLabel(etas[i])}</span>
-          </span>
+          ${status ? `<span class="sub">${esc(status)}</span>` : ''}
+          <span class="foot"><span class="singer">${icon('mic-vocal')}${mine ? 'Você' : esc(item.singer)}</span><span class="when">${minutesLabel(etas[i])}</span></span>
         </span>
       </button>
     </li>`;

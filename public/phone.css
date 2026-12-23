@@ -79,14 +79,12 @@ button:disabled { opacity:.45; cursor:default; }
 /* Ordem de destaque: música, artista, preparo da banda, tempo de espera e quem canta. O aviso de preparo quebra de linha em vez de ser cortado. */
 #queue .title { font-size:17px; }
 #queue .artist { overflow:hidden; color:#E4DCF8; font-size:15px; line-height:20px; text-overflow:ellipsis; white-space:nowrap; }
-/* Título e artista usam a largura toda; o tempo divide espaço só com o preparo e quem canta. */
-#queue .foot { display:flex; align-items:center; gap:8px; min-height:38px; }
-#queue .info { flex:1; min-width:0; }
-#queue .sub, #queue .singer { display:block; }
+/* Título, artista e preparo usam a largura toda; o tempo divide a última linha com quem canta. */
+#queue .foot { display:flex; align-items:center; gap:8px; margin-top:2px; }
 #queue .sub { white-space:normal; overflow-wrap:anywhere; line-height:18px; }
 #queue .sub::first-letter { text-transform:uppercase; }
-#queue .when { flex:none; align-self:flex-end; line-height:38px; color:var(--soft); font-size:13px; font-weight:600; white-space:nowrap; }
-#queue .singer { overflow:hidden; margin-top:2px; color:var(--soft); font-size:12px; line-height:16px; text-overflow:ellipsis; white-space:nowrap; }
+#queue .when { flex:none; line-height:16px; color:var(--soft); font-size:13px; font-weight:600; white-space:nowrap; }
+#queue .singer { flex:1; min-width:0; overflow:hidden; color:var(--soft); font-size:12px; line-height:16px; text-overflow:ellipsis; white-space:nowrap; }
 #queue .singer .icon { margin-right:4px; }
 #queue li.mine { padding:8px 12px 8px 0; background:var(--raised); box-shadow:0 0 0 2px var(--yellow); margin:8px 2px; }
 .grip { display:grid; flex:none; place-items:center; width:44px; height:56px; margin:0 -4px 0 -12px; padding:0; border:0; background:none; color:var(--soft); touch-action:none; cursor:grab; }
