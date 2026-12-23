@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  DEFAULT_MIX, GUIDE_VOCALS, normalizeMix, applyMixChange, wantedVideoIds, pickNext, pickNextKey, pruneList, parseProgress, publicStatuses, isVideoId,
+  DEFAULT_MIX, GUIDE_VOCALS, normalizeMix, applyMixChange, wantedVideoIds, pickNext, pickNextKey, pruneList, parseProgress, separationProgress, publicStatuses, isVideoId,
 } from '../src/stems-plan.js';
 
 const item = (videoId, separate = true) => ({ id: `i-${videoId}`, video: { videoId }, separate });
@@ -67,4 +67,11 @@ test('publicStatuses filtra para a fila', () => {
 test('isVideoId', () => {
   assert.ok(isVideoId('cxSzri346W0'));
   assert.ok(!isVideoId('../etc/pass'));
+});
+
+test('separationProgress: baixar o modelo não mostra 100% antes de a separação terminar', () => {
+  const read = separationProgress();
+  const lines = ['PROGRESSO 5', ' 50%|##| 320M/640M', '100%|##| 640M/640M', 'PROGRESSO 20', '  0%| | 0/64', ' 50%|##| 32/64', '100%|##| 64/64', 'PROGRESSO 100'];
+  assert.deepEqual(lines.map(read), [5, 13, 20, 20, 20, 58, 95, 100]);
+  assert.equal(read('uma linha qualquer'), null);
 });

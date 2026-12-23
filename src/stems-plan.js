@@ -86,6 +86,28 @@ export function parseProgress(line) {
   return m ? Math.min(100, Math.round(Number(m[1]))) : null;
 }
 
+/**
+ * Leitor do progresso de scripts/separar.py, que tem duas barras: a do download do modelo (só na primeira vez)
+ * e a da separação. Cada uma ocupa um trecho, e o valor nunca volta: 100% só quando as faixas foram gravadas.
+ * @returns {(line: string) => number | null}
+ */
+export function separationProgress() {
+  let from = 5;  // antes de "PROGRESSO 20": carregando ou baixando o modelo
+  let to = 20;
+  let best = 0;
+  return (line) => {
+    const p = parseProgress(line);
+    if (p == null) return null;
+    let value = Math.round(from + ((to - from) * p) / 100);
+    if (line.startsWith('PROGRESSO')) {
+      value = p;
+      if (p >= 20) { from = 20; to = 95; }
+    }
+    best = Math.max(best, value);
+    return best;
+  };
+}
+
 /** Status resumido para as telas: só os vídeos da fila e da música atual. */
 export function publicStatuses(statuses, wanted) {
   const out = {};
