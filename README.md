@@ -108,6 +108,8 @@ Separa a voz original da banda de cada música da fila, para cantar só com o in
 ou com uma "voz guia" baixinha. O vídeo continua tocando pelo YouTube, mudo, e o som vem das
 duas faixas, em sincronia. No celular, eles ficam no Controle, aba **Som** (Voz do artista, Voz guia, Banda e Tom);
 na TV, no menu **Som** que aparece ao mexer o mouse (atalho da voz guia: `V`).
+Quando a música toca no original (por escolha ou porque não deu para separar), a mesma aba e o mesmo menu
+mostram o **Volume da música**, que funciona mesmo sem a separação instalada.
 
 ```bash
 npm run instalar-separacao   # uma vez; depois reinicie com npm start

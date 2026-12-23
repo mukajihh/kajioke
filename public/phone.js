@@ -497,7 +497,7 @@ const setAudio = (item, separate) => send('queue:audio', { id: item.id, separate
 // ---------- Barra roxa e Controle ----------
 function openControl() {
   if (!state?.player.current) return;
-  showControlPane(state.stems?.enabled ? 'sound' : 'lyrics');
+  showControlPane('sound');
   openDialog($('#control'));
 }
 $('#mini-open').addEventListener('click', openControl);
@@ -594,23 +594,22 @@ const setRadio = (attr, value) => $$(`[data-${attr}]`).forEach((b) => b.setAttri
 
 function renderSound(cur) {
   const enabled = Boolean(state.stems?.enabled);
-  $('[data-ctl="sound"]').classList.toggle('hidden', !enabled);
-  if (!enabled) { if ($('[data-ctl="sound"]').getAttribute('aria-selected') === 'true') showControlPane('lyrics'); return; }
   const info = K.stemInfo(state, cur.video.videoId);
-  const ready = cur.separate && info.ready;
+  const ready = Boolean(cur.separate && info.ready);
   const card = !cur.separate ? ['Tocando a música original', 'Dá para tirar a voz do artista. A troca acontece sozinha quando a banda ficar pronta.', 'Tirar a voz do artista']
     : info.failed ? ['Não deu para separar esta música', 'Ela toca com a voz do artista. Outra versão da música pode funcionar.', '']
       : isWaiting() ? ['Não quer esperar?', 'Comece já com a música original. Quando quiser, dá para tirar a voz aqui mesmo.', 'Tocar a original agora']
         : [`Preparando a banda, ${info.progress}%`, 'Por enquanto toca a música original. A troca acontece sozinha.', 'Ficar com a original'];
-  $('#sound-card').classList.toggle('hidden', ready);
+  $('#sound-card').classList.toggle('hidden', ready || !enabled);
   setText('#sound-card-title', card[0]);
   setText('#sound-card-text', card[1]);
   setText('#sound-card-btn', card[2]);
   $('#sound-card-btn').classList.toggle('hidden', !card[2]);
-  $('#sound-note').classList.toggle('hidden', ready || info.failed);
+  $('#sound-note').classList.toggle('hidden', ready || info.failed || !enabled);
+  $('#sound-original').classList.toggle('hidden', ready || isWaiting()); // som do vídeo (spec 014)
   $('#sound-on').classList.toggle('hidden', !ready);
   const mix = state.player.mix;
-  for (const kind of ['vocals', 'band']) if (slider !== kind) paintSlider(kind, Math.round(mix[kind] * 100));
+  for (const kind of ['vocals', 'band', 'original']) if (slider !== kind) paintSlider(kind, Math.round(mix[kind] * 100));
   setSwitch('#mix-guide', mix.vocals > 0);
   setText('#tone', cur.tone ? K.fmtTone(cur.tone) : '0');
   setText('#tone-key', info.key || '');

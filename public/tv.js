@@ -329,6 +329,13 @@ function setYoutubeMuted(on) {
   if (on) player.mute(); else player.unMute();
 }
 
+/** Volume da música original (spec 014): vale sempre que o som vem do vídeo. */
+function applyOriginalVolume() {
+  if (!state || !playerReady) return;
+  const volume = Math.round((state.player.mix?.original ?? 1) * 100);
+  if (player.getVolume() !== volume) player.setVolume(volume);
+}
+
 function stemsTick() {
   const vid = stemsVideoId();
   if (vid !== stemsFor) {
@@ -347,9 +354,9 @@ function stemsTick() {
   const loaded = stemsLoaded;
   // Só tira o som do YouTube quando as faixas já podem tocar (sem buraco de silêncio).
   setYoutubeMuted(loaded);
-  if (!loaded) return;
+  if (!loaded) { applyOriginalVolume(); return; }
 
-  const mix = state.player.mix || { vocals: 0, band: 1 };
+  const mix = state.player.mix || { vocals: 0, band: 1, original: 1 };
   stemEls.vocals.volume = mix.vocals;
   stemEls.band.volume = mix.band;
   // Anúncio ou outro vídeo no player: as faixas esperam.
@@ -447,20 +454,21 @@ $$('#menu [data-tone]').forEach((b) => b.addEventListener('click', (e) => {
 function renderSound() {
   const cur = state?.player.current;
   const info = cur?.separate ? K.stemInfo(state, cur.video.videoId) : { ready: false };
-  const mix = state?.player.mix || { vocals: 0, band: 1 };
-  $('[data-menu="sound"]').classList.toggle('hidden', !state?.stems?.enabled);
+  const mix = state?.player.mix || { vocals: 0, band: 1, original: 1 };
   $('#tc-sound-on').classList.toggle('hidden', !info.ready);
   $('#tc-sound-off').classList.toggle('hidden', info.ready);
-  $('#tc-sound-off').textContent = !cur?.separate ? 'Tocando a música original. Para tirar a voz do artista, use o celular.'
+  $('#tc-sound-note').classList.toggle('hidden', !state?.stems?.enabled);
+  $('#tc-sound-note').textContent = !cur?.separate ? 'Tocando a música original. Para tirar a voz do artista, use o celular.'
     : info.failed ? 'Não deu para separar esta música. Ela toca com a voz do artista.' : `Preparando a banda: ${info.label}, ${info.progress}%`;
   $('#tc-vocals').textContent = K.pct(mix.vocals);
   $('#tc-band').textContent = K.pct(mix.band);
+  $('#tc-original').textContent = K.pct(mix.original);
   setSwitch('#tc-guide', mix.vocals > 0);
   $('#tc-key').textContent = info.key || '';
   $('#tc-tone').textContent = cur?.tone ? K.fmtTone(cur.tone) : '0';
 }
 function changeMix(kind, step) {
-  const mix = state?.player.mix || { vocals: 0, band: 1 };
+  const mix = state?.player.mix || { vocals: 0, band: 1, original: 1 };
   if (kind === 'guide') return socket.emit('mix:set', { guide: true });
   socket.emit('mix:set', { [kind]: Math.round((mix[kind] + step) * 10) / 10 });
 }

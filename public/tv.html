@@ -108,7 +108,10 @@
       <div class="row"><span id="l-center">Letra no centro <kbd>P</kbd></span><button data-style="position" id="tc-position" class="switch" role="switch" aria-checked="false" aria-labelledby="l-center"></button></div>
     </div>
     <div id="menu-sound" class="menu-pane hidden">
-      <p id="tc-sound-off" class="note"></p>
+      <div id="tc-sound-off">
+        <p id="tc-sound-note" class="note"></p>
+        <div class="row"><span>Volume da música</span><button data-mix="original" data-step="-0.1" aria-label="Diminuir o volume"><svg class="icon" aria-hidden="true"><use href="/icons.svg#minus"/></svg></button><output id="tc-original"></output><button data-mix="original" data-step="0.1" aria-label="Aumentar o volume"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"/></svg></button></div>
+      </div>
       <div id="tc-sound-on">
         <div class="row"><span>Voz do artista</span><button data-mix="vocals" data-step="-0.1" aria-label="Menos voz"><svg class="icon" aria-hidden="true"><use href="/icons.svg#minus"/></svg></button><output id="tc-vocals"></output><button data-mix="vocals" data-step="0.1" aria-label="Mais voz"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"/></svg></button></div>
         <div class="row"><span>Banda</span><button data-mix="band" data-step="-0.1" aria-label="Menos banda"><svg class="icon" aria-hidden="true"><use href="/icons.svg#minus"/></svg></button><output id="tc-band"></output><button data-mix="band" data-step="0.1" aria-label="Mais banda"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"/></svg></button></div>

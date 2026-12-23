@@ -142,15 +142,16 @@ test('readd com nada tocando começa a tocar', () => {
   assert.equal(s.state.player.current.id, r.id);
 });
 
-test('volumes de voz e banda (spec 007) têm padrão, limites e sobrevivem a reinício', () => {
+test('volumes de voz e banda (spec 007) e da música original (spec 014) têm padrão, limites e sobrevivem a reinício', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'karaoke-'));
   const file = path.join(dir, 'state.json');
   const s1 = new Store({ file });
-  assert.deepEqual(s1.state.player.mix, { vocals: 0, band: 1 });
+  assert.deepEqual(s1.state.player.mix, { vocals: 0, band: 1, original: 1 });
   s1.setMix({ vocals: 0.3 });
   s1.setMix({ band: 2 });
+  s1.setMix({ original: 0.4 });
   s1.saveNow();
-  assert.deepEqual(new Store({ file }).state.player.mix, { vocals: 0.3, band: 1 });
+  assert.deepEqual(new Store({ file }).state.player.mix, { vocals: 0.3, band: 1, original: 0.4 });
   fs.rmSync(dir, { recursive: true });
 });
 

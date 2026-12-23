@@ -1,6 +1,6 @@
 // Lógica pura da separação de voz e banda (spec 007): ordem das tarefas, cache e mix.
 
-export const DEFAULT_MIX = Object.freeze({ vocals: 0, band: 1 });
+export const DEFAULT_MIX = Object.freeze({ vocals: 0, band: 1, original: 1 }); // original: som do vídeo (spec 014)
 export const GUIDE_VOCALS = 0.25;
 export const STEM_NAMES = ['vocals', 'instrumental'];
 const VIDEO_ID = /^[\w-]{11}$/;
@@ -15,14 +15,18 @@ function level(v, fallback) {
 }
 
 export function normalizeMix(mix) {
-  return { vocals: level(mix?.vocals, DEFAULT_MIX.vocals), band: level(mix?.band, DEFAULT_MIX.band) };
+  return {
+    vocals: level(mix?.vocals, DEFAULT_MIX.vocals),
+    band: level(mix?.band, DEFAULT_MIX.band),
+    original: level(mix?.original, DEFAULT_MIX.original),
+  };
 }
 
-/** Aplica { vocals?, band? } (valores absolutos de 0 a 1) ou { guide: true } (alterna a voz guia). */
+/** Aplica { vocals?, band?, original? } (valores absolutos de 0 a 1) ou { guide: true } (alterna a voz guia). */
 export function applyMixChange(mix, change = {}) {
   const cur = normalizeMix(mix);
   if (change.guide) return { ...cur, vocals: cur.vocals > 0 ? 0 : GUIDE_VOCALS };
-  return normalizeMix({ vocals: change.vocals ?? cur.vocals, band: change.band ?? cur.band });
+  return normalizeMix({ vocals: change.vocals ?? cur.vocals, band: change.band ?? cur.band, original: change.original ?? cur.original });
 }
 
 /** Ids de vídeo que pediram voz e banda separadas, na ordem em que vão tocar (atual primeiro), sem repetição. */
