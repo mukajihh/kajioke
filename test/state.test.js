@@ -99,6 +99,14 @@ test('modo do painel da fila alterna e sobrevive a reinício', () => {
   fs.rmSync(dir, { recursive: true });
 });
 
+test('modo do painel da fila pode ser escolhido direto', () => {
+  const s = new Store();
+  assert.equal(s.setPanel('hidden'), 'hidden');
+  assert.equal(s.state.player.queuePanel, 'hidden');
+  assert.throws(() => s.setPanel('lixo'));
+  assert.equal(s.state.player.queuePanel, 'hidden');
+});
+
 test('aparência da letra é alterada e sobrevive a reinício', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'karaoke-'));
   const file = path.join(dir, 'state.json');

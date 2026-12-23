@@ -21,7 +21,7 @@ Quem está no celular ou no computador da TV vê em que ponto a música está e 
 2. **Dado** três toques rápidos em **+10s**, **então** ela avança 30 segundos.
 
 ### História 3: Os mesmos controles na TV (Prioridade: P1)
-1. **Dado** uma música na TV, **quando** mexo o mouse, **então** aparece embaixo uma barra com recomeçar, −10s, pausar, +10s, pular e o progresso; ela some 3 segundos depois.
+1. **Dado** uma música na TV, **quando** mexo o mouse, **então** aparece embaixo uma barra com recomeçar, −10s, pausar, +10s, pular e o progresso; ela some 1 segundo depois que o mouse para (eram 3 até a spec 012).
 2. **Dado** que alguém mudou o ponto, pausou ou continuou pelo celular, **então** a TV mostra a barra por 3 segundos.
 3. **Dado** um teclado, **então** ← e → andam 10 segundos, Espaço pausa ou continua e Home recomeça.
 

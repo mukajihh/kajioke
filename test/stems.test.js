@@ -39,14 +39,47 @@ test('faixas já separadas no cache são reconhecidas como prontas', () => {
     const dir = path.join(root, 'stems');
     fs.mkdirSync(path.join(dir, 'dQw4w9WgXcQ'), { recursive: true });
     for (const s of ['vocals', 'instrumental']) fs.writeFileSync(path.join(dir, 'dQw4w9WgXcQ', `${s}.ogg`), 'x');
+    fs.writeFileSync(path.join(dir, 'dQw4w9WgXcQ', 'meta.json'), JSON.stringify({ key: { tonic: 0, mode: 'major', confidence: 0.1 } }));
     fs.mkdirSync(path.join(dir, 'incompleto1'), { recursive: true });
     const svc = new StemsService({ root, dir });
     assert.equal(svc.enabled, true);
     assert.equal(svc.isReady('dQw4w9WgXcQ'), true);
     assert.equal(svc.isReady('incompleto1'), false);
-    svc.sync(['dQw4w9WgXcQ']); // pronto: nada a processar
+    svc.sync(['dQw4w9WgXcQ']); // pronto e com o tom já procurado: nada a processar
     assert.equal(svc.running, null);
     assert.deepEqual(svc.publicState().items, { dQw4w9WgXcQ: { status: 'ready' } });
+  } finally {
+    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('tom original: vem do meta.json e, se a identificação falhar, a música continua pronta (spec 013)', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'karaoke-stems-'));
+  const fake = path.join(root, 'nao-executa');
+  fs.writeFileSync(fake, '');
+  const env = { KARAOKE_YTDLP: fake, KARAOKE_FFMPEG: fake, KARAOKE_PYTHON: fake };
+  const saved = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
+  Object.assign(process.env, env);
+  try {
+    const dir = path.join(root, 'stems');
+    const add = (id, meta) => {
+      fs.mkdirSync(path.join(dir, id), { recursive: true });
+      for (const s of ['vocals', 'instrumental']) fs.writeFileSync(path.join(dir, id, `${s}.ogg`), 'x');
+      fs.writeFileSync(path.join(dir, id, 'meta.json'), JSON.stringify(meta));
+    };
+    add('aaaaaaaaaaa', { key: { tonic: 9, mode: 'minor', confidence: 0.65 } });
+    add('bbbbbbbbbbb', {});
+    let done;
+    const finished = new Promise((r) => { done = r; });
+    const svc = new StemsService({ root, dir, onChange: done, log: { log() {}, warn() {} } });
+    svc.sync(['aaaaaaaaaaa', 'bbbbbbbbbbb']);
+    assert.equal(svc.running.id, 'bbbbbbbbbbb');
+    assert.deepEqual(svc.publicState().items, { aaaaaaaaaaa: { status: 'ready', key: 'Lá menor' }, bbbbbbbbbbb: { status: 'ready' } });
+    await finished;
+    await new Promise((r) => setImmediate(r));
+    assert.equal(svc.isReady('bbbbbbbbbbb'), true);
+    assert.equal(svc.running, null); // não tenta de novo
   } finally {
     for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
     fs.rmSync(root, { recursive: true, force: true });

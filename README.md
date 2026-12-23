@@ -4,7 +4,7 @@ Transforma um computador ligado à TV numa central de karaokê. Os vídeos vêm 
 a letra aparece sincronizada na tela e qualquer pessoa no mesmo Wi-Fi monta a fila pelo celular.
 
 - **TV**: toca o vídeo em tela cheia, mostra a letra sincronizada (via [LRCLIB](https://lrclib.net)), o próximo cantor e um QR code para entrar.
-- **Celular**: busca no YouTube (clipes oficiais primeiro, versões karaokê por último), adiciona com seu nome, vê a fila, reordena, pula, pausa e ajusta o atraso da letra.
+- **Celular**: busca no YouTube (clipes oficiais primeiro, versões karaokê por último), entra na fila com seu nome, mostra quanto falta para a sua vez, arruma a fila e controla a TV (tempo, som, letra e tela).
 - **Som**: sai pela saída de áudio padrão do computador. Ligue a caixa/mesa externa nela (P2, HDMI, óptica ou Bluetooth).
 - Roda em **Windows, macOS e Linux**. Sem conta, sem chave de API, sem banco de dados.
 
@@ -53,24 +53,31 @@ O terminal mostra o endereço para os celulares e um QR code:
 
 1. No computador da TV, abra `http://localhost/tv`, aperte **F11** (tela cheia) e clique em **Começar** (os navegadores só liberam som depois de um clique).
 2. Nos celulares, leia o QR code da TV ou digite o endereço.
-3. Busque a música, toque em **+** e cante!
+3. Busque a música, toque em **+**, depois em **Entrar na fila**, e cante!
+
+### No celular
+
+- **Cantar**: busca, quanto falta para a sua vez e o que já tocou hoje.
+- **Fila**: arraste pelos pontinhos para mudar a ordem; toque numa música para cantar em seguida, trocar a letra ou o som, ou tirar da fila. A sua aparece destacada (vale o nome salvo no celular).
+- **Barra roxa**: a música que está na TV. Toque nela para abrir o Controle, com o tempo e as abas **Som**, **Letra** e **Tela**.
 
 ### Dicas
 
 | Situação | O que fazer |
 |---|---|
-| A letra está adiantada/atrasada | No celular, use **−0,5s / +0,5s** |
-| Quero voltar, avançar ou ir para um trecho | No celular, arraste a barra ou use **−10s / +10s**. Na TV, mexa o mouse para ver a barra embaixo. Atalhos na TV: `←` `→` (10 s), `Espaço` (pausar/continuar), `Home` (recomeçar) |
-| Letra pequena, ilegível ou no lugar errado | No celular (Aparência) ou na TV (mexa o mouse): **A−/A+**, **Sombra**, **Centro/Embaixo**. Atalhos na TV: `+` `−` `S` `P` `F` |
-| O vídeo já tem letra na imagem | No celular, toque em **Ocultar** a letra |
-| A letra é de outra música | Toque em **Trocar** (ou ♪ na fila) e escolha outra |
-| "Pulei a música: o dono não permite tocar fora do YouTube" | Alguns vídeos bloqueiam incorporação. Escolha outra versão |
+| A letra está adiantada/atrasada | No celular, Controle > **Letra** > **Mais cedo / Mais tarde** |
+| Quero voltar, avançar ou ir para um trecho | No celular, arraste a barra ou use **−10 s / +10 s** no Controle. Na TV, mexa o mouse para ver a barra embaixo. Atalhos na TV: `←` `→` (10 s), `Espaço` (pausar/continuar), `Home` (recomeçar) |
+| Letra pequena, ilegível ou no lugar errado | No celular, Controle > **Tela**; na TV, mexa o mouse e abra **Letra**: tamanho, faixa escura e lugar. Atalhos na TV: `+` `−` `S` `P` |
+| A fila cobre a TV, ou não aparece | Controle > **Tela** > **Fila na TV**: Quando mudar, Sempre ou Nunca. Atalho na TV: `F` |
+| O vídeo já tem letra na imagem | No celular, Controle > **Letra** > desligue **Mostrar a letra na TV** |
+| A letra é de outra música | Controle > **Letra** > **Trocar**, ou toque na música na fila > **Trocar a letra** |
+| "Pulamos...: o dono do vídeo não deixa tocar fora do YouTube" | Alguns vídeos bloqueiam incorporação. Escolha outra versão |
 | A busca falhou | Cole o link do vídeo do YouTube no campo de busca |
 | Mudar a porta | `PORT=8080 npm start` (Windows PowerShell: `$env:PORT=8080; npm start`) |
 
 ### Escolher o endereço
 
-Os celulares entram por `karaoke.local`. Para trocar o nome, clique no **✎** ao lado do endereço
+Os celulares entram por `karaoke.local`. Para trocar o nome, clique no **lápis** ao lado do endereço
 na tela de espera da TV (só aparece no próprio computador do karaokê) e digite outro: "Festa do João"
 vira `festa-do-joao.local`. Vale na hora e continua valendo nas próximas vezes.
 
@@ -99,8 +106,8 @@ detecta o problema mais comum.
 
 Separa a voz original da banda de cada música da fila, para cantar só com o instrumental
 ou com uma "voz guia" baixinha. O vídeo continua tocando pelo YouTube, mudo, e o som vem das
-duas faixas, em sincronia. No celular aparece a linha **Som** (Voz, Banda e 🎤 Voz guia);
-na TV, os mesmos controles ficam na barra que aparece ao mexer o mouse (atalho `V`).
+duas faixas, em sincronia. No celular, eles ficam no Controle, aba **Som** (Voz do artista, Voz guia, Banda e Tom);
+na TV, no menu **Som** que aparece ao mexer o mouse (atalho da voz guia: `V`).
 
 ```bash
 npm run instalar-separacao   # uma vez; depois reinicie com npm start
@@ -112,9 +119,10 @@ um Python isolado em `.separador/` com [audio-separator](https://github.com/noma
 (modelo BS-Roformer). Com placa NVIDIA, a separação usa a GPU: uma música de 4 minutos fica pronta
 em menos de 1 minuto (só com CPU, vários minutos). Ocupa de 1 a 5 GB.
 
-- A separação começa assim que a música entra na fila, uma por vez, na ordem de tocar. O status aparece na fila: ⏬ baixando, ⚙ separando, 🎚 pronta, ⚠ falhou.
-- Se a música chegar antes de terminar, toca com o áudio original e troca sozinha quando ficar pronta.
-- **Tom**: com a música separada, os botões **− Tom +** (celular e barra da TV) sobem ou descem voz e banda juntas, de meio em meio tom (cada toque muda 0,5; até 3 tons). O tom vale só para aquela música e volta junto no "Cantar de novo". Em vídeo original do YouTube o controle não aparece. A TV precisa estar aberta em `localhost` (o normal).
+- A separação começa assim que a música entra na fila, uma por vez, na ordem de tocar. O andamento aparece na fila do celular ("preparando, 40%", "banda pronta").
+- Se a vez chegar antes de terminar, a TV espera. **Tocar a original agora** começa sem esperar.
+- **Tom**: com a música separada, os botões **− Tom +** (aba Som do celular e menu Som da TV) sobem ou descem voz e banda juntas, de meio em meio tom (cada toque muda 0,5; até 3 tons). O tom vale só para aquela música e volta junto no "Cantar de novo". Em vídeo original do YouTube o controle não aparece. A TV precisa estar aberta em `localhost` (o normal).
+- **Tom original**: ao lado de "Tom" aparece o tom da gravação (ex.: "Lá menor"), identificado no próprio computador poucos segundos depois da separação. É uma estimativa: quando não há segurança, nada aparece.
 - As faixas ficam em `data/stems/` (até 5 GB, `KARAOKE_STEMS_MAX_GB` muda o limite). Uso local da festa, nada é redistribuído.
 - Sem o instalador, nada muda: o karaokê funciona como sempre.
 
@@ -172,11 +180,12 @@ Nova funcionalidade? Crie `specs/NNN-nome/` a partir de `.specify/templates/`, a
 src/server.js    servidor HTTP + Socket.IO
 src/state.js     fila, player e persistência
 src/youtube.js   busca no YouTube (youtubei.js) e links colados
+src/title.js     título curto para mostrar na tela
 src/lyrics.js    letras LRCLIB: limpeza de título, LRC, pontuação
 src/network.js   IPs locais e QR code
 src/address*.js  nome na rede (karaoke.local, mDNS)
 src/stems*.js    separação opcional de voz e banda (fila de tarefas, cache)
-src/tone.js      tom da música (limites e passos)
+src/tone.js      tom da música (limites, passos e nome do tom original)
 src/playback.js  ponto da música (avançar, voltar e barra)
 scripts/         liberar a rede, instalar e rodar a separação
 public/          páginas da TV e do celular (HTML/CSS/JS puros)

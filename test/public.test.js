@@ -1,0 +1,28 @@
+// As telas não têm build: este teste pega ícone, fonte ou id que não existe (spec 012).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const DIR = fileURLToPath(new URL('../public/', import.meta.url));
+const read = (f) => fs.readFileSync(path.join(DIR, f), 'utf8');
+
+test('todo ícone usado existe em icons.svg', () => {
+  const have = new Set([...read('icons.svg').matchAll(/<symbol id="([^"]+)"/g)].map((m) => m[1]));
+  for (const f of ['index.html', 'tv.html', 'phone.js', 'tv.js']) {
+    const used = [...read(f).matchAll(/icons\.svg#([\w-]+)|icon\('([\w-]+)'\)/g)].map((m) => m[1] || m[2]);
+    for (const name of used) assert.ok(have.has(name), `${f}: ícone "${name}" não existe`);
+  }
+});
+
+test('toda fonte de theme.css está no projeto', () => {
+  for (const [, f] of read('theme.css').matchAll(/url\("\/([^"]+)"\)/g)) assert.ok(fs.existsSync(path.join(DIR, f)), f);
+});
+
+test('todo #id procurado pelo JavaScript existe no HTML', () => {
+  for (const [js, html] of [['phone.js', 'index.html'], ['tv.js', 'tv.html']]) {
+    const ids = new Set([...`${read(html)}${read(js)}`.matchAll(/\bid="([\w-]+)"/g)].map((m) => m[1]));
+    for (const [, id] of read(js).matchAll(/\$\(['"]#([\w-]+)/g)) assert.ok(ids.has(id), `${js}: #${id} não existe`);
+  }
+});

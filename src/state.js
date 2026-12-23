@@ -268,6 +268,13 @@ export class Store {
     return this.state.player.mix;
   }
 
+  /** Escolhe direto quando a fila aparece na TV (spec 012). */
+  setPanel(mode) {
+    if (!PANEL_MODES.includes(mode)) throw new Error('Opção inválida para a fila na TV');
+    if (this.state.player.queuePanel !== mode) { this.state.player.queuePanel = mode; this._changed(); }
+    return mode;
+  }
+
   cyclePanel() {
     this.state.player.queuePanel = nextPanelMode(this.state.player.queuePanel);
     this._changed();

@@ -15,3 +15,24 @@ export function applyToneChange(tone, change = {}) {
   if (change.tone != null) return normalizeTone(change.tone);
   return normalizeTone(cur + normalizeTone(change.step));
 }
+
+// ---------- Tom original (spec 013) ----------
+const MAJOR = ['Dó', 'Ré♭', 'Ré', 'Mi♭', 'Mi', 'Fá', 'Fá♯', 'Sol', 'Lá♭', 'Lá', 'Si♭', 'Si'];
+const MINOR = ['Dó', 'Dó♯', 'Ré', 'Mi♭', 'Mi', 'Fá', 'Fá♯', 'Sol', 'Sol♯', 'Lá', 'Si♭', 'Si'];
+/** Abaixo disto a identificação erra demais: melhor não mostrar nada. */
+export const KEY_MIN_CONFIDENCE = 0.5;
+
+/** Lê a linha JSON de scripts/tom.py; null se não for um tom válido. */
+export function parseKey(text) {
+  let k;
+  try { k = JSON.parse(text); } catch { return null; }
+  if (!Number.isInteger(k?.tonic) || k.tonic < 0 || k.tonic > 11) return null;
+  if (!['major', 'minor'].includes(k.mode) || !Number.isFinite(k.confidence)) return null;
+  return { tonic: k.tonic, mode: k.mode, confidence: k.confidence };
+}
+
+/** "Lá menor", ou '' quando não há tom identificado com segurança. */
+export function keyLabel(key) {
+  if (!key || !(key.confidence >= KEY_MIN_CONFIDENCE)) return '';
+  return key.mode === 'minor' ? `${MINOR[key.tonic]} menor` : `${MAJOR[key.tonic]} maior`;
+}

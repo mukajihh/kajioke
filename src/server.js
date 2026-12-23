@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import { Store } from './state.js';
+import { shortTitle } from './title.js';
 import { searchVideos, resolveVideo } from './youtube.js';
 import { findLyrics, searchLyrics, getLyricsById } from './lyrics.js';
 import { urlFor, urlsFor, isLoopback, qrDataUrl, qrTerminal, localAddresses } from './network.js';
@@ -87,6 +88,7 @@ app.disable('x-powered-by');
 app.use(express.static(path.join(ROOT, 'public'), { extensions: ['html'] }));
 app.get('/lyrics-style.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'lyrics-style.js')));
 app.get('/queue-eta.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'queue-eta.js')));
+app.get('/title.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'title.js')));
 // Mudança de tom no navegador da TV (spec 009): AudioWorklet + WASM num arquivo só.
 app.get('/pitch-shift.js', (_req, res) => res.type('text/javascript').sendFile(fileURLToPath(import.meta.resolve('signalsmith-stretch'))));
 app.get('/tv', (_req, res) => res.sendFile(path.join(ROOT, 'public', 'tv.html')));
@@ -207,6 +209,7 @@ io.on('connection', (socket) => {
     if (separate) stems.retry(item.video.videoId);
     return { item };
   }));
+  socket.on('queuePanel:set', safe(({ mode } = {}) => ({ mode: store.setPanel(mode) })));
   socket.on('queuePanel:cycle', safe(() => ({ mode: store.cyclePanel() })));
   // Só o computador do karaokê troca o endereço: no meio da festa, isso derrubaria quem digitou o antigo.
   socket.on('address:rename', ({ name } = {}, ack) => {
@@ -230,10 +233,10 @@ io.on('connection', (socket) => {
   socket.on('tv:ended', ({ itemId } = {}) => { if (isPrimaryTv(socket)) store.finish(itemId); });
   socket.on('tv:error', ({ itemId, code } = {}) => {
     if (!isPrimaryTv(socket)) return;
-    const title = store.state.player.current?.video.title;
+    const cur = store.state.player.current;
     if (store.finish(itemId)) {
-      const why = code === 101 || code === 150 ? 'o dono não permite tocar fora do YouTube' : `erro ${code}`;
-      toast(`Pulei "${title}": ${why}. Escolha outra versão.`, 'error');
+      const why = code === 101 || code === 150 ? 'o dono do vídeo não deixa tocar fora do YouTube' : `o YouTube não conseguiu tocar (erro ${code})`;
+      toast(`Pulamos ${shortTitle(cur.video.title)}, de ${cur.singer}: ${why}. Escolha outra versão.`, 'error');
     }
   });
   socket.on('tv:tone-error', safe(({ itemId } = {}) => {
