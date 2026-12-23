@@ -420,7 +420,9 @@ $('#queue').addEventListener('pointerdown', (e) => {
   const pane = $('#queue-next');
   const box = getComputedStyle(pane).overflowY === 'auto' ? pane : document.scrollingElement; // deitado, rola a página
   const end = box.scrollHeight - box.clientHeight; // a música arrastada não pode esticar a lista
-  drag = { li, rows, tops, box, from, to: from, startY: e.clientY + box.scrollTop, y: e.clientY, id: li.dataset.id };
+  // Quanto os vizinhos andam para fechar o lugar da música: a altura dela com a margem entre os cartões.
+  const gap = from + 1 < rows.length ? tops[from + 1] - tops[from] : from ? tops[from] + li.offsetHeight - tops[from - 1] - rows[from - 1].offsetHeight : 0;
+  drag = { li, rows, tops, gap, box, from, to: from, startY: e.clientY + box.scrollTop, y: e.clientY, id: li.dataset.id };
   grip.setPointerCapture(e.pointerId);
   li.classList.add('dragging');
   $('#queue').classList.add('sorting');
@@ -433,12 +435,11 @@ $('#queue').addEventListener('pointerdown', (e) => {
 });
 $('#queue').addEventListener('pointermove', (e) => { if (drag) { drag.y = e.clientY; placeDrag(); } });
 function placeDrag() {
-  const { li, rows, tops, box, from } = drag;
+  const { li, rows, tops, box, from, gap } = drag;
   const dy = drag.y + box.scrollTop - drag.startY;
   const mid = tops[from] + dy + li.offsetHeight / 2;
   drag.to = Math.max(0, tops.filter((t, i) => i !== from && mid > t + rows[i].offsetHeight / 2).length);
   li.style.transform = `translateY(${dy}px)`;
-  const gap = li.offsetHeight + (parseFloat(getComputedStyle(li).marginTop) || 0) * 2;
   rows.forEach((r, i) => {
     if (r === li) return;
     const shift = i > from && i <= drag.to ? -gap : i < from && i >= drag.to ? gap : 0;
