@@ -503,6 +503,13 @@ const seekBar = K.seekBar({
   },
 });
 
+/** Título com as letras já tocadas em amarelo. Usa cor de texto, que o modo escuro forçado do navegador respeita. */
+function paintTitle(el, title, part) {
+  const letters = [...title];
+  const at = Math.round(Math.max(0, Math.min(1, part || 0)) * letters.length);
+  setHtml(el, `<span class="sung">${esc(letters.slice(0, at).join(''))}</span>${esc(letters.slice(at).join(''))}`);
+}
+
 /** Barra roxa e topo do Controle. */
 function renderPlaying() {
   const { current: cur, status, position, duration } = state.player;
@@ -515,16 +522,14 @@ function renderPlaying() {
   const part = waiting ? stem.progress / 100 : duration ? position / duration : 0;
   const paused = status === 'paused';
 
-  setText('#mini-title', title);
-  K.paint($('#mini-title'), part);
+  paintTitle($('#mini-title'), title, part);
   setText('#mini-sub', waiting ? `Preparando a banda, ${stem.progress}%` : paused ? 'Em pausa' : `${cur.singer} está cantando`);
   setHtml($('#mini-play'), icon(paused ? 'play' : 'pause'));
   $('#mini-play').disabled = waiting;
 
   setText('#ctl-state', waiting ? 'A TV está esperando' : 'Na TV agora');
-  setText('#ctl-title', title);
   $('#ctl-title').parentElement.classList.toggle('long', title.length > 22);
-  K.paint($('#ctl-title'), part);
+  paintTitle($('#ctl-title'), title, part);
   setText('#ctl-singer', waiting ? `${cur.singer} canta assim que a banda ficar pronta` : `${cur.singer} está cantando`);
   $('#ctl-timeline').classList.toggle('hidden', waiting);
   $('#ctl-preparing').classList.toggle('hidden', !waiting);
