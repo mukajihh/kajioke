@@ -51,6 +51,9 @@ button:disabled { opacity:.45; cursor:default; }
 .row-text > * { overflow:hidden; text-overflow:ellipsis; }
 .msg { padding:28px 8px; text-align:center; color:var(--soft); }
 
+/* Contorno amarelo do que é meu ou está escolhido. É um fundo, e não borda ou sombra colorida, porque o modo escuro forçado do navegador apaga as duas. */
+#queue li.mine, .choices label:has(:checked), .minis [aria-checked="true"] .screen { border:2px solid transparent; background:linear-gradient(var(--raised),var(--raised)) padding-box,var(--yellow-tile) border-box; }
+
 /* ---------- Listas de músicas ---------- */
 .list { list-style:none; margin:0; padding:0; }
 .list li { display:flex; align-items:center; gap:10px; min-height:72px; padding:8px 0; }
@@ -90,12 +93,12 @@ button:disabled { opacity:.45; cursor:default; }
 #queue .when { flex:none; line-height:16px; color:var(--soft); font-size:13px; font-weight:600; white-space:nowrap; }
 #queue .singer { flex:1; min-width:0; overflow:hidden; color:var(--soft); font-size:12px; line-height:16px; text-overflow:ellipsis; white-space:nowrap; }
 #queue .singer .icon { margin-right:4px; }
-/* A borda amarela é uma sombra de 2 px, que não ocupa lugar: 14 px de margem deixam 10 px livres entre dois cartões. */
-#queue li.mine { padding:8px 12px 8px 0; background:var(--raised); box-shadow:0 0 0 2px var(--yellow); margin:14px 2px; }
-#queue li.mine:first-child { margin-top:2px; }
+#queue li.mine { padding:8px 12px 8px 0; margin:10px 0; }
+#queue li.mine:first-child { margin-top:0; }
 .grip { display:grid; flex:none; place-items:center; width:44px; height:56px; margin:0 -4px 0 -17px; padding:0; border:0; background:none; color:var(--soft); touch-action:none; cursor:grab; }
 #queue li.mine .grip { margin-left:-7px; }
-#queue li.dragging { z-index:2; background:var(--raised); box-shadow:0 10px 30px rgba(8,4,15,.6); }
+#queue li.dragging { z-index:2; box-shadow:0 10px 30px rgba(8,4,15,.6); }
+#queue li.dragging:not(.mine) { background:var(--raised); }
 #queue.sorting li:not(.dragging) { transition:transform .18s ease; }
 #queue.sorting { user-select:none; -webkit-user-select:none; }
 #queue-hint { margin-top:12px; }
@@ -155,7 +158,7 @@ dialog::backdrop { background:rgba(8,4,15,.72); }
 .choices label > .icon { font-size:18px; color:var(--soft); }
 .choices input { position:absolute; opacity:0; }
 .choices .dot { display:grid; flex:none; place-items:center; width:24px; height:24px; border:2px solid var(--line); border-radius:50%; color:transparent; font-size:12px; }
-.choices label:has(:checked) { border-color:var(--yellow); box-shadow:inset 0 0 0 1px var(--yellow); background:var(--raised); }
+.choices label:has(:checked) { padding:11px 13px; }
 .choices label:has(:checked) > .icon { color:var(--yellow); }
 .choices label:has(:checked) .dot { border-color:var(--yellow); background:var(--yellow); color:var(--bg); }
 .choices label:has(:focus-visible) { outline:3px solid var(--yellow); outline-offset:2px; }
@@ -224,7 +227,6 @@ dialog::backdrop { background:rgba(8,4,15,.72); }
 .minis button { display:flex; flex-direction:column; align-items:center; gap:6px; width:104px; padding:0; border:0; background:none; color:var(--soft); font-size:13px; font-weight:600; }
 .minis button[aria-checked="true"] { color:var(--white); }
 .screen { position:relative; display:block; width:100%; height:58px; overflow:hidden; border:1px solid var(--line); border-radius:12px; background:var(--surface); }
-.minis [aria-checked="true"] .screen { border-color:var(--yellow); box-shadow:inset 0 0 0 1px var(--yellow); background:var(--raised); }
 .screen.low::after, .screen.mid::after { content:""; position:absolute; left:22%; right:22%; height:9px; border-top:3px solid var(--yellow); border-bottom:3px solid var(--soft); box-sizing:content-box; height:4px; }
 .screen.low::after { bottom:8px; }
 .screen.mid::after { top:50%; margin-top:-5px; }
