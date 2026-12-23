@@ -2,7 +2,7 @@
 import { fileLines } from './word-timing.js';
 
 const LRCLIB = 'https://lrclib.net/api';
-const UA = 'karaoke-central (https://github.com/mukajihh/karaoke-central)';
+const UA = 'kajioke (https://github.com/mukajihh/kajioke)';
 
 const NOISE = [
   'karaok[eê]', 'vers[aã]o karaok[eê]', 'playback', 'instrumental', 'lyrics?', 'letra',

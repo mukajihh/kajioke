@@ -10,7 +10,7 @@ a letra aparece sincronizada na tela e qualquer pessoa no mesmo Wi-Fi monta a fi
 
 ## Instalar (sem programar)
 
-Baixe o instalador do seu sistema na [página de versões](https://github.com/mukajihh/karaoke-central/releases/latest):
+Baixe o instalador do seu sistema na [página de versões](https://github.com/mukajihh/kajioke/releases/latest):
 
 | Sistema | Arquivo | Como instalar |
 |---|---|---|
@@ -39,8 +39,8 @@ Para encerrar, feche essa janela. Abrir de novo com o karaokê já aberto só ab
 ## Instalação e uso
 
 ```bash
-git clone https://github.com/mukajihh/karaoke-central
-cd karaoke-central
+git clone https://github.com/mukajihh/kajioke
+cd kajioke
 npm install
 npm start
 ```

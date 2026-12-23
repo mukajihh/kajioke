@@ -11,7 +11,7 @@ AppName=Kajiokê
 AppVersion={#AppVersion}
 AppVerName=Kajiokê {#AppVersion}
 AppPublisher=Kajiokê
-AppPublisherURL=https://github.com/mukajihh/karaoke-central
+AppPublisherURL=https://github.com/mukajihh/kajioke
 DefaultDirName={localappdata}\Programs\Kajioke
 DefaultGroupName=Kajiokê
 ; Sem isto, a atualização manteria a pasta "Karaokê Central" no Menu Iniciar (spec 017)
