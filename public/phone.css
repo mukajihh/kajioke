@@ -97,6 +97,23 @@ button:disabled { opacity:.45; cursor:default; }
 .badge { min-width:24px; padding:2px 7px; border-radius:12px; background:var(--raised); color:var(--white); font-size:13px; line-height:20px; text-align:center; }
 .tabs button[aria-current] .badge { background:var(--yellow); color:var(--bg); }
 
+/* ---------- O que fica parado e o que rola ----------
+   Cabeçalho, busca, filtros e abas ficam parados e só a lista (.scroll) rola.
+   Com o celular deitado não sobra altura: aí a página inteira rola. */
+@media (min-height:520px) {
+  body { display:flex; flex-direction:column; height:100vh; height:100dvh; overflow:hidden; }
+  .offline, .dock { flex:none; }
+  main { display:flex; flex:1; flex-direction:column; width:100%; min-height:0; padding-bottom:0; }
+  .tab { display:flex; flex:1; flex-direction:column; min-height:0; }
+  .tab > * { flex:none; }
+  .tab > .scroll { display:flex; flex:1; flex-direction:column; min-height:0; margin:0 calc(var(--side) * -1); padding:0 var(--side) 16px; overflow:hidden auto; overscroll-behavior:contain; scrollbar-width:none; }
+  .scroll::-webkit-scrollbar { display:none; }
+  .scroll > * { flex:none; }
+  #home { display:flex; flex:1 0 auto; flex-direction:column; }
+  .scroll > .msg, #home > .msg, #home > .stage-free { margin:auto 0; }
+  .dock { position:relative; width:100%; }
+}
+
 /* ---------- Painéis que sobem de baixo ---------- */
 dialog { border:0; color:inherit; }
 dialog::backdrop { background:rgba(8,4,15,.72); }

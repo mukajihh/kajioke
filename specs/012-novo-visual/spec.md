@@ -42,6 +42,7 @@ Quem chega na festa abre o celular, busca, toca em **+**, escolhe como quer ouvi
 
 ### Casos de borda
 - Celular sem conexão: um aviso fica fixo no topo, a última fila continua visível e nada que dependa do karaokê é enviado.
+- Lista maior que a tela: em **Cantar** e **Fila**, o cabeçalho, a busca, os filtros e as abas ficam parados e só a lista rola. Lista vazia: a mensagem fica no centro da área livre. Em **Cantar**, sem nada para mostrar, aparece "Procure uma música para cantar."
 - Título muito longo: quebra em até 2 linhas no celular e na TV, sem empurrar os botões; na contagem, a letra diminui para caber.
 - O vídeo não informa o artista: a contagem mostra só a música e quem canta.
 - Duas pessoas com o mesmo nome: as duas veem as músicas como suas.

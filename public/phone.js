@@ -124,8 +124,9 @@ function showTab(name) {
   $$('.tabs button').forEach((b) => { if (b.dataset.tab === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   $('#tab-search').classList.toggle('hidden', name !== 'search');
   $('#tab-queue').classList.toggle('hidden', name !== 'queue');
-  window.scrollTo(0, 0);
+  scrollToTop();
 }
+function scrollToTop() { for (const el of [document.scrollingElement, ...$$('.scroll')]) el.scrollTop = 0; }
 /** Liga um grupo de abas: marca a escolhida e mostra o painel dela. */
 function wireTabs(attr, panels) {
   const buttons = [...$$(`[data-${attr}]`)];
@@ -137,6 +138,7 @@ function wireTabs(attr, panels) {
   return select;
 }
 const showQueuePane = wireTabs('queue', { next: '#queue-next', history: '#queue-history' });
+$$('[data-queue]').forEach((b) => b.addEventListener('click', scrollToTop));
 const showControlPane = wireTabs('ctl', { sound: '#ctl-sound', lyrics: '#ctl-lyrics', screen: '#ctl-screen' });
 
 // ---------- Busca ----------
@@ -157,7 +159,7 @@ $$('#filters button').forEach((b) => b.addEventListener('click', () => {
   if ($('#q').value.trim()) search();
 }));
 
-function closeResults() { searchSeq += 1; results = null; searchMessage(''); renderResults(); }
+function closeResults() { searchSeq += 1; results = null; scrollToTop(); searchMessage(''); renderResults(); }
 function searchMessage(text) {
   $('#search-msg').textContent = text;
   $('#search-msg').classList.toggle('hidden', !text);
@@ -167,6 +169,7 @@ async function search() {
   if (!q) return;
   const seq = ++searchSeq;
   results = [];
+  scrollToTop();
   renderResults();
   searchMessage('Buscando…');
   try {
@@ -306,6 +309,7 @@ function renderTurn() {
   const turn = nextTurn(state, myName(), player.position);
   $('#stage-free').classList.toggle('hidden', Boolean(player.current || queue.length));
   $('#turn').classList.toggle('hidden', !turn);
+  $('#home-empty').classList.toggle('hidden', !$('#stage-free').classList.contains('hidden') || !$('#today').classList.contains('hidden'));
   if (!turn) return;
   const title = shortTitle(turn.item.video.title);
   const wait = minutesLabel(turn.seconds);
@@ -398,7 +402,7 @@ function moveSong(id, to) {
 }
 
 // Arrastar pelos pontinhos: a música segue o dedo e as outras abrem espaço.
-const EDGE = 90; // px perto da borda em que a página rola sozinha
+const EDGE = 60; // px perto da borda em que a lista rola sozinha
 let drag = null;
 $('#queue').addEventListener('pointerdown', (e) => {
   const grip = e.target.closest('.grip');
@@ -407,20 +411,24 @@ $('#queue').addEventListener('pointerdown', (e) => {
   const rows = [...$('#queue').children];
   const tops = rows.map((r) => r.offsetTop);
   const from = rows.indexOf(li);
-  drag = { li, rows, tops, from, to: from, startY: e.clientY + window.scrollY, y: e.clientY, id: li.dataset.id };
+  const pane = $('#queue-next');
+  const box = getComputedStyle(pane).overflowY === 'auto' ? pane : document.scrollingElement; // deitado, rola a página
+  const end = box.scrollHeight - box.clientHeight; // a música arrastada não pode esticar a lista
+  drag = { li, rows, tops, box, from, to: from, startY: e.clientY + box.scrollTop, y: e.clientY, id: li.dataset.id };
   grip.setPointerCapture(e.pointerId);
   li.classList.add('dragging');
   $('#queue').classList.add('sorting');
   drag.scroll = setInterval(() => {
     const bottom = window.innerHeight - $('.dock').offsetHeight;
-    const by = drag.y < EDGE ? -8 : drag.y > bottom - EDGE / 2 ? 8 : 0;
-    if (by) { window.scrollBy(0, by); placeDrag(); }
+    const top = box === pane ? pane.getBoundingClientRect().top : 0;
+    const by = drag.y < top + EDGE ? -8 : drag.y > bottom - EDGE ? 8 : 0;
+    if (by) { box.scrollTop = Math.min(end, box.scrollTop + by); placeDrag(); }
   }, 16);
 });
 $('#queue').addEventListener('pointermove', (e) => { if (drag) { drag.y = e.clientY; placeDrag(); } });
 function placeDrag() {
-  const { li, rows, tops, from } = drag;
-  const dy = drag.y + window.scrollY - drag.startY;
+  const { li, rows, tops, box, from } = drag;
+  const dy = drag.y + box.scrollTop - drag.startY;
   const mid = tops[from] + dy + li.offsetHeight / 2;
   drag.to = Math.max(0, tops.filter((t, i) => i !== from && mid > t + rows[i].offsetHeight / 2).length);
   li.style.transform = `translateY(${dy}px)`;

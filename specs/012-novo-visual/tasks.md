@@ -22,3 +22,4 @@ Formato: `- [x] T001 (#N) [H1] Descrição`. `(#N)` = issue no GitHub (rótulo `
 - [x] T011 (#91) Celular legível com o modo escuro forçado do navegador, sem barra de rolagem visível e com margens laterais de 20 px (`public/theme.css`, `public/phone.*`)
 - [x] T012 (#96) Trocar a letra: a que está em uso fica sempre na primeira linha (`public/phone.js`)
 - [x] T013 (#98) [H3] Controle do celular: topo e abas parados, só o conteúdo da aba rola; rolar sobre um volume não muda o volume (`public/phone.*`)
+- [x] T014 (#99) Celular: em Cantar e Fila só a lista rola; mensagens de lista vazia no centro (`public/index.html`, `public/phone.*`)

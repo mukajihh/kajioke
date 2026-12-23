@@ -32,24 +32,27 @@
         <button type="button" role="radio" data-karaoke="1" aria-checked="false">Só karaokê</button>
       </div>
 
-      <p id="search-msg" class="msg hidden" role="status"></p>
-      <ul id="results" class="list hidden"></ul>
+      <div id="search-body" class="scroll">
+        <p id="search-msg" class="msg hidden" role="status"></p>
+        <ul id="results" class="list hidden"></ul>
 
-      <div id="home">
-        <div id="stage-free" class="stage-free hidden">
-          <h2>O palco está livre</h2>
-          <p class="lead">Escolha uma música e ela começa na TV em seguida.</p>
-          <p>Também dá para colar um link do YouTube na busca.</p>
+        <div id="home">
+          <div id="stage-free" class="stage-free hidden">
+            <h2>O palco está livre</h2>
+            <p class="lead">Escolha uma música e ela começa na TV em seguida.</p>
+            <p>Também dá para colar um link do YouTube na busca.</p>
+          </div>
+          <button id="turn" class="turn hidden">
+            <span id="turn-label"></span>
+            <strong id="turn-when"></strong>
+            <span id="turn-what"></span>
+          </button>
+          <section id="today" class="hidden">
+            <h2 class="sub-head">Já tocaram hoje</h2>
+            <ul id="today-list" class="list"></ul>
+          </section>
+          <p id="home-empty" class="msg hidden">Procure uma música para cantar.</p>
         </div>
-        <button id="turn" class="turn hidden">
-          <span id="turn-label"></span>
-          <strong id="turn-when"></strong>
-          <span id="turn-what"></span>
-        </button>
-        <section id="today" class="hidden">
-          <h2 class="sub-head">Já tocaram hoje</h2>
-          <ul id="today-list" class="list"></ul>
-        </section>
       </div>
     </section>
 
@@ -62,12 +65,12 @@
         <button role="tab" data-queue="next" aria-selected="true">Próximas</button>
         <button role="tab" data-queue="history" aria-selected="false">Já tocaram</button>
       </div>
-      <div id="queue-next">
+      <div id="queue-next" class="scroll">
         <ol id="queue" class="list"></ol>
         <p id="queue-hint" class="note hidden">Arraste pelos pontinhos para mudar a ordem. Toque na música para ver mais.</p>
         <p id="queue-empty" class="msg">A fila está vazia. Busque uma música em Cantar.</p>
       </div>
-      <div id="queue-history" class="hidden">
+      <div id="queue-history" class="scroll hidden">
         <ul id="history" class="list"></ul>
         <p id="history-empty" class="msg">Quem cantar aparece aqui.</p>
       </div>
