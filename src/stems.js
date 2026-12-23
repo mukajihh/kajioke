@@ -126,12 +126,12 @@ export class StemsService {
     if (this.statuses[id]?.status === 'error') { delete this.statuses[id]; this._pump(); }
   }
 
-  stop() { this.running?.child?.kill(); this.modelChild?.kill(); }
+  stop() { this.stopped = true; this.running?.child?.kill(); this.modelChild?.kill(); }
 
   _set(id, status) { this.statuses[id] = status; this.onChange(); }
 
   _pump() {
-    if (!this.enabled || this.running) return;
+    if (!this.enabled || this.stopped || this.running) return;
     // Separar vem primeiro: o tom original é só uma informação a mais.
     const id = pickNext(this.wanted, this.statuses);
     const song = id ? null : pickNextWords(this.songs, this.statuses, this.wordsTried);

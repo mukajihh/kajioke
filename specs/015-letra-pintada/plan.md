@@ -9,7 +9,7 @@ separação pronta → scripts/palavras.py (voz + letra → MMS_FA) → palavras
 ```
 
 ## Contexto técnico
-- **LRCLIB**: a API indica `hasWordSync` e devolve o `lyricsfile` (YAML) com as palavras. Leitura com o pacote `yaml` (JavaScript puro, sem dependências).
+- **LRCLIB**: a API indica `hasWordSync` e devolve o `lyricsfile` (YAML) com as palavras. Leitura com o pacote `yaml` (JavaScript puro, sem dependências). O arquivo divide e marca as linhas de outro jeito que o LRC (medido em 4 músicas), então as linhas vêm dele; do LRC ficam só as pausas. Exige palavras em 80% das linhas.
 - **Alinhamento forçado com MMS_FA** (torchaudio, já instalado com a separação). Primeiro, a letra inteira contra a música inteira, para achar o atraso; depois, cada linha no seu trecho.
 - **Modelo**: 1,2 GB, baixado uma vez para `.separador/models/mms_fa/`, em segundo plano. Licença **CC-BY-NC 4.0** (uso não comercial); não é distribuído com o app.
 - **Pintura**: cópia amarela da linha, cortada com `clip-path` até a palavra atual. O corte é calculado do tempo do vídeo a cada quadro, então pausa, −10s/+10s e atraso não precisam de tratamento próprio.
@@ -53,4 +53,4 @@ O corte de 60% foi escolhido olhando estas mesmas músicas: amostra pequena, a r
 
 ## Riscos
 - Voz muito processada ou coros: algumas palavras podem sair adiantadas ou atrasadas.
-- Sem placa NVIDIA o alinhamento roda na CPU, mais devagar (não medido).
+- Sem placa NVIDIA o alinhamento roda na CPU, mais devagar: 22 s em uma música de 4 min, contra 5 s com a placa.

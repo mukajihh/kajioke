@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addFileWords, alignInput, applyVoice, normWord, sameLyrics, voiceJobs, withoutWords } from '../src/word-timing.js';
+import { alignInput, applyVoice, fileLines, normWord, sameLyrics, voiceJobs, withoutWords } from '../src/word-timing.js';
 import { paintedUntil } from '../src/lyrics-paint.js';
 
 const FILE = `version: '1.0'
@@ -12,21 +12,20 @@ lines:
       - { text: 'Olá, ', start_ms: 1000 }
       - { text: 'meu ', start_ms: 1500 }
       - { text: bem, start_ms: 2000 }
-  - text: sem palavras
-    start_ms: 10000
 `;
 
-test('lyricsfile: põe o tempo de cada palavra na linha certa', () => {
-  const synced = [{ t: 1, text: 'Olá, meu bem' }, { t: 9, text: '' }, { t: 10, text: 'sem palavras' }];
-  const out = addFileWords(synced, FILE);
-  assert.deepEqual(out[0].words, [[1, 1.5, 0, 4], [1.5, 2, 5, 8], [2, 4, 9, 12]]); // última: no máximo 2 s
-  assert.equal(out[1].words, undefined);
-  assert.equal(out[2].words, undefined);
+test('lyricsfile: vale o arquivo, mesmo com linhas e tempos diferentes do LRC, e as pausas do LRC ficam', () => {
+  const synced = [{ t: 0, text: '' }, { t: 1.4, text: 'Ola meu' }, { t: 1.8, text: '' }, { t: 2.2, text: 'bem' }, { t: 9, text: '' }];
+  assert.deepEqual(fileLines(synced, FILE), [
+    { t: 0, text: '' },
+    { t: 1, text: 'Olá, meu bem', words: [[1, 1.5, 0, 4], [1.5, 2, 5, 8], [2, 4, 9, 12]] }, // última palavra: no máximo 2 s
+    { t: 9, text: '' },
+  ]);
 });
 
-test('lyricsfile sem palavras, inválido ou que não bate com o texto: null', () => {
-  const synced = [{ t: 1, text: 'Outra linha' }];
-  for (const f of [undefined, '', 'a: [', 'lines: 3', FILE]) assert.equal(addFileWords(synced, f), null);
+test('lyricsfile inválido, sem palavras ou com poucas linhas com palavras: null', () => {
+  const poucas = `${FILE}  - { text: sem palavras, start_ms: 10000 }\n`;
+  for (const f of [undefined, '', 'a: [', 'lines: 3', 'lines:\n  - {text: oi, start_ms: 1}\n', poucas]) assert.equal(fileLines([], f), null);
 });
 
 test('paintedUntil avança dentro da palavra, espera na pausa e volta se o tempo voltar', () => {

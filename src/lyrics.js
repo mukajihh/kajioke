@@ -1,5 +1,5 @@
 // Letras sincronizadas via LRCLIB (https://lrclib.net), gratuito e sem chave.
-import { addFileWords } from './word-timing.js';
+import { fileLines } from './word-timing.js';
 
 const LRCLIB = 'https://lrclib.net/api';
 const UA = 'karaoke-central (https://github.com/mukajihh/karaoke-central)';
@@ -168,7 +168,7 @@ export function pickBest(list, info) {
 
 function toLyrics(c) {
   const lines = parseLrc(c.syncedLyrics);
-  const withWords = addFileWords(lines, c.lyricsfile);
+  const withWords = fileLines(lines, c.lyricsfile);
   return {
     id: c.id,
     artist: c.artistName,

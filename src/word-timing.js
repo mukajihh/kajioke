@@ -6,6 +6,8 @@ import { parse } from 'yaml';
 
 /** Parte mínima das linhas que precisa concordar com o mesmo atraso para confiar na voz. */
 export const MIN_AGREE = 0.6;
+/** Parte mínima das linhas do arquivo do LRCLIB que precisa ter tempo por palavra. */
+const MIN_FILE_WORDS = 0.8;
 const LAST_WORD_MAX = 2; // s: limite da última palavra, porque o fim da linha pode incluir uma pausa
 
 const round = (v) => Math.round(v * 1000) / 1000;
@@ -20,21 +22,28 @@ export function wordsOf(text) {
   return [...String(text).matchAll(/\S+/g)].map((m) => ({ from: m.index, to: m.index + m[0].length, norm: normWord(m[0]) }));
 }
 
-/** Coloca o tempo por palavra do "lyricsfile" (YAML do LRCLIB) nas linhas. Devolve null se ele não tiver. */
-export function addFileWords(synced, lyricsfile) {
-  let lines;
-  try { lines = parse(String(lyricsfile || ''))?.lines; } catch { return null; }
-  if (!Array.isArray(lines)) return null;
-  let found = 0;
-  const out = synced.map((line) => {
-    const src = lines.find((l) => Array.isArray(l?.words) && l.words.length
-      && Math.abs(l.start_ms / 1000 - line.t) < 0.05 && String(l.text ?? '').trim() === line.text);
-    const words = src && placeWords(line.text, src);
-    if (!words) return line;
-    found++;
-    return { ...line, words };
-  });
-  return found ? out : null;
+/**
+ * Linhas com tempo por palavra a partir do "lyricsfile" (YAML do LRCLIB).
+ * Ele costuma dividir e marcar as linhas de outro jeito que o LRC, então vale o arquivo inteiro;
+ * do LRC ficam só as pausas (linhas vazias). Devolve null se faltar tempo em muitas linhas.
+ */
+export function fileLines(synced, lyricsfile) {
+  let raw;
+  try { raw = parse(String(lyricsfile || ''))?.lines; } catch { return null; }
+  if (!Array.isArray(raw)) return null;
+  const lines = [];
+  for (const l of raw) {
+    const text = String(l?.text ?? '').trim();
+    if (!text || !Number.isFinite(l.start_ms)) continue;
+    const words = Array.isArray(l.words) ? placeWords(text, l) : null;
+    // A linha entra no máximo junto com a primeira palavra.
+    lines.push({ t: round(Math.min(l.start_ms / 1000, words?.[0][0] ?? Infinity)), text, ...(words && { words }) });
+  }
+  if (!lines.length || lines.filter((l) => l.words).length / lines.length < MIN_FILE_WORDS) return null;
+  lines.sort((x, y) => x.t - y.t);
+  const sung = lines.map((l) => [l.t, l.words ? l.words.at(-1)[1] : l.t + LAST_WORD_MAX]);
+  const pauses = synced.filter((p) => !p.text && !sung.some(([start, end]) => p.t >= start - 0.5 && p.t < end));
+  return [...lines, ...pauses].sort((x, y) => x.t - y.t);
 }
 
 function placeWords(text, { words, end_ms: lineEnd }) {
