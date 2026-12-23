@@ -612,7 +612,7 @@ function renderSound(cur) {
   for (const kind of ['vocals', 'band', 'original']) if (slider !== kind) paintSlider(kind, Math.round(mix[kind] * 100));
   setSwitch('#mix-guide', mix.vocals > 0);
   setText('#tone', cur.tone ? K.fmtTone(cur.tone) : '0');
-  setText('#tone-key', info.key || '');
+  setText('#tone-key', K.keyName(info, cur.tone));
   $('#tone-reset').disabled = !cur.tone;
   setHtml($('#tone-ruler'), Array.from({ length: 13 }, (_, i) => i - 6).map((n) => (n === cur.tone && n ? `<i class="at">${K.fmtTone(n)}</i>` : `<i class="${n ? '' : 'zero'}"></i>`)).join(''));
 }

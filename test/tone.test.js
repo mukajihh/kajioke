@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TONE_LIMIT, normalizeTone, applyToneChange, KEY_MIN_CONFIDENCE, keyLabel, parseKey } from '../src/tone.js';
+import { TONE_LIMIT, normalizeTone, applyToneChange, KEY_MIN_CONFIDENCE, keyNames, parseKey } from '../src/tone.js';
 
 test('normalizeTone arredonda, limita e trata inválido como tom original', () => {
   assert.equal(normalizeTone(undefined), 0);
@@ -19,14 +19,15 @@ test('applyToneChange soma passos, aceita valor absoluto e respeita o limite', (
   assert.equal(applyToneChange(4), 4);
 });
 
-test('keyLabel escreve o tom em português e se cala quando não há certeza (spec 013)', () => {
-  assert.equal(keyLabel({ tonic: 9, mode: 'minor', confidence: 0.65 }), 'Lá menor');
-  assert.equal(keyLabel({ tonic: 10, mode: 'major', confidence: 0.83 }), 'Si♭ maior');
-  assert.equal(keyLabel({ tonic: 1, mode: 'minor', confidence: 0.74 }), 'Dó♯ menor');
-  assert.equal(keyLabel({ tonic: 1, mode: 'major', confidence: KEY_MIN_CONFIDENCE }), 'Ré♭ maior');
-  assert.equal(keyLabel({ tonic: 11, mode: 'major', confidence: 0.26 }), '');
-  assert.equal(keyLabel(null), '');
-  assert.equal(keyLabel(undefined), '');
+test('keyNames dá o tom original e os de cada mudança, e se cala quando não há certeza (spec 013)', () => {
+  const am = keyNames({ tonic: 9, mode: 'minor', confidence: 0.65 });
+  assert.equal(am.length, 12);
+  assert.equal(am[0], 'Lá menor');
+  assert.equal(am[1], 'Si♭ menor'); // +0,5
+  assert.equal(am[11], 'Sol♯ menor'); // −0,5
+  assert.equal(keyNames({ tonic: 10, mode: 'major', confidence: 0.83 })[3], 'Ré♭ maior');
+  assert.equal(keyNames({ tonic: 1, mode: 'major', confidence: KEY_MIN_CONFIDENCE })[0], 'Ré♭ maior');
+  for (const none of [{ tonic: 11, mode: 'major', confidence: 0.26 }, null, undefined]) assert.equal(keyNames(none), null);
 });
 
 test('parseKey só aceita a resposta de scripts/tom.py', () => {
