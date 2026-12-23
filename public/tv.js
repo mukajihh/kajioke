@@ -1,7 +1,11 @@
 /* global io, K, YT */
-const { $ } = K;
+import { TRANSITION, etaList, minutesLabel } from '/queue-eta.js';
+import { shortTitle } from '/title.js';
+
+const { $, esc, icon, setHtml } = K;
+const $$ = (sel) => document.querySelectorAll(sel);
 const socket = io();
-const NEXT_SCREEN_MS = 3000; // manter igual a TRANSITION em src/queue-eta.js
+const NEXT_SCREEN_MS = TRANSITION * 1000;
 const LYRICS_LEAD = 0.15; // mostra a linha um pouquinho antes para dar tempo de ler
 
 let state = null;
@@ -13,21 +17,24 @@ let loadedId = null;     // id do item da fila carregado no player
 let transitionTimer = null;
 let countdownTimer = null;
 
+// Carrega já as letras da festa, para o nome e a letra nunca aparecerem com outra fonte.
+for (const f of ['800 1em "Barlow Condensed"', '700 1em "Barlow Condensed"', '700 1em "Barlow Semi Condensed"', '600 1em "Barlow"']) document.fonts.load(f).catch(() => {});
+
 // ---------- Endereço e QR ----------
 let addressName = '';
 function loadInfo() {
   fetch('/api/info').then((r) => r.json()).then(({ urls, qr, warnings = [], friendlyUrl, name, nameError, canRename }) => {
-    $('#qr').src = qr; $('#qr-small').src = qr; $('#qr-sheet').src = qr;
+    for (const id of ['#qr', '#qr-small', '#qr-sheet', '#qr-corner']) $(id).src = qr;
     const bare = (url) => url.replace(/^http:\/\//, '');
     const u = bare(friendlyUrl || urls[0]);
     $('#url').textContent = u; $('#url-small').textContent = u; $('#url-sheet').textContent = u;
     // Nome escolhido (spec 010), com o IP embaixo para celulares que não entendem ".local".
     addressName = name;
     $('#btn-rename').classList.toggle('hidden', !canRename);
-    $('#url-alt').textContent = friendlyUrl ? `Não abriu? Use o QR code ou ${bare(urls[0])}` : nameError ? `⚠️ ${nameError}` : '';
+    $('#url-alt').textContent = friendlyUrl ? `Não abriu? ${bare(urls[0])}` : nameError || '';
     $('#url-alt').classList.toggle('hidden', !friendlyUrl && !nameError);
     // Aviso de rede (spec 003): ex. Wi-Fi como Pública no Windows.
-    $('#net-warning').textContent = warnings.length ? `⚠️ Celular não conecta? ${warnings[0]}` : '';
+    $('#net-warning-text').textContent = warnings[0] || '';
     $('#net-warning').classList.toggle('hidden', !warnings.length);
   }).catch(() => {});
 }
@@ -42,12 +49,11 @@ function showRename(open) {
   $('#address').classList.toggle('hidden', open);
   renameMessage('');
   if (!open) return;
-  $('#rename-input').value = addressName;
+  $('#rename-input').value = String(addressName).replace(/\.local$/, '');
   $('#rename-input').select();
 }
 function renameMessage(text) {
-  $('#rename-msg').textContent = text;
-  $('#rename-msg').classList.toggle('hidden', !text);
+  $('#rename-msg').textContent = text || 'Letras, números e hífen';
 }
 $('#btn-rename').addEventListener('click', () => showRename(true));
 $('#rename-cancel').addEventListener('click', () => showRename(false));
@@ -61,7 +67,7 @@ $('#rename-form').addEventListener('submit', (e) => {
   renameMessage('Verificando se o nome está livre…');
   socket.timeout(8000).emit('address:rename', { name: $('#rename-input').value }, (err, r) => {
     $('#rename-save').disabled = false;
-    if (err || !r.ok) return renameMessage(`⚠️ ${err ? 'O karaokê não respondeu. Tente de novo.' : r.error}`);
+    if (err || !r.ok) return renameMessage(`${err ? 'O karaokê não respondeu. Tente de novo.' : r.error}`);
     showRename(false);
     loadInfo();
   });
@@ -101,20 +107,17 @@ window.onYouTubeIframeAPIReady = () => {
 };
 
 // ---------- Tela cheia ----------
-const FS_ENTER = 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5';
-const FS_EXIT = 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5';
 function toggleFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
   else document.documentElement.requestFullscreen?.().catch(() => {});
 }
 function updateFsButton() {
   const on = Boolean(document.fullscreenElement);
-  $('#fs-icon').setAttribute('d', on ? FS_EXIT : FS_ENTER);
-  $('#btn-fullscreen').setAttribute('aria-label', on ? 'Sair da tela cheia' : 'Entrar em tela cheia');
-  $('#btn-fullscreen').title = on ? 'Sair da tela cheia (Esc)' : 'Tela cheia (F11)';
+  for (const b of $$('[data-fullscreen]')) setHtml(b, on ? `${icon('minimize')}Sair da tela cheia` : `${icon('maximize')}Tela cheia`);
 }
-$('#btn-fullscreen').addEventListener('click', toggleFullscreen);
+$$('[data-fullscreen]').forEach((b) => b.addEventListener('click', toggleFullscreen));
 document.addEventListener('fullscreenchange', updateFsButton);
+updateFsButton();
 
 $('#btn-start').addEventListener('click', () => {
   started = true;
@@ -142,7 +145,7 @@ socket.on('player:command', ({ action, itemId, position }) => {
 let toastTimer;
 socket.on('toast', ({ message }) => {
   const el = $('#toast');
-  el.textContent = message; el.classList.add('show');
+  $('#toast-text').textContent = message; el.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 6000);
 });
 
@@ -180,16 +183,17 @@ function sync() {
   if (cur.id !== loadedId && !transitionTimer) startTransition(cur);
 }
 
+let namePaint = null;
 function startTransition(item) {
   clearTimers();
   if (loadedId) player.stopVideo();
   loadedId = null;
-  $('#next-title').textContent = item.video.title;
-  $('#next-singer').textContent = item.singer;
-  $('#next-stems').classList.add('hidden');
-  $('#next-count').classList.remove('hidden');
+  // O nome se pinta de amarelo durante a contagem.
+  namePaint?.cancel();
+  namePaint = $('#next-singer').animate([{ '--p': '0%' }, { '--p': '100%' }], { duration: NEXT_SCREEN_MS, fill: 'forwards' });
   const waitFrom = Date.now();
   show('next');
+  setNextScreen(item, 'Agora é a vez de'); // com a tela visível, mede o nome
   updateSheetVisibility();
   let left = Math.round(NEXT_SCREEN_MS / 1000);
   $('#next-count').textContent = left;
@@ -198,13 +202,14 @@ function startTransition(item) {
     clearTimers();
     const now = state.player.current;
     if (!now) return sync();
+    // Alguém pulou durante a contagem: anuncia quem canta de verdade.
+    if (now.id !== item.id) return startTransition(now);
     // Voz e banda ainda separando: espera aqui, com o andamento (spec 007, RF-010).
-    if (now.id === item.id && K.waitingStems(state, now) && Date.now() - waitFrom < STEMS_MAX_WAIT_MS) {
+    if (K.waitingStems(state, now) && Date.now() - waitFrom < STEMS_MAX_WAIT_MS) {
       showStemsWait(now);
       transitionTimer = setTimeout(tryStart, 500);
       return;
     }
-    $('#next-stems').classList.add('hidden');
     loadedId = now.id;
     pendingSeek = null;
     lastLine = null;
@@ -218,14 +223,24 @@ function startTransition(item) {
 
 const STEMS_MAX_WAIT_MS = 4 * 60 * 1000; // depois disso toca com o áudio original
 function showStemsWait(item) {
-  const st = state.stems.items?.[item.video.videoId];
-  const info = K.stemInfo(state, item.video.videoId);
-  $('#next-count').classList.add('hidden');
-  $('#next-stems').classList.remove('hidden');
-  $('#next-stems-text').textContent = `${info.icon} Preparando voz e banda: ${info.label}`;
-  // download ≈ 15% do tempo, separação ≈ 85%
-  const p = st?.status === 'separating' ? 15 + 0.85 * (st.progress || 0) : st?.status === 'downloading' ? 0.15 * (st.progress || 0) : 0;
-  $('#next-stems-bar').style.width = `${Math.round(p)}%`;
+  const { progress } = K.stemInfo(state, item.video.videoId);
+  namePaint?.cancel();
+  setNextScreen(item, 'Preparando a banda para', true);
+  $('#next-count').textContent = `${progress}%`;
+  K.paint($('#next-singer'), progress / 100);
+}
+function setNextScreen(item, label, waiting = false) {
+  const singer = $('#next-singer');
+  $('#next-label').textContent = label;
+  if (singer.textContent !== item.singer) singer.textContent = item.singer;
+  $('#next-title').textContent = shortTitle(item.video.title);
+  $('#next-screen').classList.toggle('waiting', waiting);
+  $('#next-stems').classList.toggle('hidden', !waiting);
+  $('#next-foot').classList.toggle('hidden', waiting);
+  // Nomes longos diminuem até caber numa linha.
+  const box = singer.parentElement;
+  box.style.setProperty('--fit', 1);
+  box.style.setProperty('--fit', Math.min(1, Math.max(0.35, box.clientWidth / singer.offsetWidth)));
 }
 $('#btn-skip-wait').addEventListener('click', (e) => {
   e.stopPropagation();
@@ -241,6 +256,8 @@ function clearTimers() {
 function show(which) {
   $('#idle').classList.toggle('hidden', which !== 'idle');
   $('#next-screen').classList.toggle('hidden', which !== 'next');
+  document.body.classList.toggle('on-video', which === 'video');
+  if (state) renderNow();
 }
 
 // ---------- Aparência da letra (spec 005) ----------
@@ -249,12 +266,12 @@ function applyLyricsStyle() {
   document.documentElement.style.setProperty('--ly-scale', st.size);
   document.body.classList.toggle('ly-center', st.position === 'center');
   document.body.classList.toggle('ly-shadow', Boolean(st.shadow));
-  $('#tc-size').textContent = `${Math.round(st.size * 100)}%`;
-  $('#tc-shadow').classList.toggle('on', Boolean(st.shadow));
-  $('#tc-position').textContent = st.position === 'center' ? 'Centro' : 'Embaixo';
-  const panelLabels = { auto: 'Fila: auto', pinned: 'Fila: sempre', hidden: 'Fila: oculta' };
-  $('#tc-panel').textContent = panelLabels[state?.player.queuePanel] || 'Fila: auto';
+  $('#tc-size').textContent = K.pct(st.size);
+  setSwitch('#tc-shadow', st.shadow);
+  setSwitch('#tc-position', st.position === 'center');
+  $$('[data-panel]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.panel === state?.player.queuePanel)));
 }
+const setSwitch = (sel, on) => $(sel).setAttribute('aria-checked', String(Boolean(on)));
 const STYLE_ACTIONS = {
   'size-down': () => socket.emit('lyrics:style', { size: -0.1 }),
   'size-up': () => socket.emit('lyrics:style', { size: 0.1 }),
@@ -262,10 +279,23 @@ const STYLE_ACTIONS = {
   position: () => socket.emit('lyrics:style', { position: 'toggle' }),
   panel: () => socket.emit('queuePanel:cycle'),
 };
-document.querySelectorAll('#tv-controls [data-style]').forEach((b) => b.addEventListener('click', (e) => {
+$$('#menu [data-style]').forEach((b) => b.addEventListener('click', (e) => {
   e.stopPropagation();
   STYLE_ACTIONS[b.dataset.style]();
 }));
+$$('#menu [data-panel]').forEach((b) => b.addEventListener('click', () => socket.emit('queuePanel:set', { mode: b.dataset.panel })));
+
+// Menu do mouse: um painel aberto por vez (spec 012).
+function openMenu(name) {
+  $$('[data-menu]').forEach((b) => {
+    const on = b.dataset.menu === name;
+    b.setAttribute('aria-expanded', String(on));
+    $(`#menu-${b.dataset.menu}`).classList.toggle('hidden', !on);
+  });
+}
+$$('[data-menu]').forEach((b) => b.addEventListener('click', () => openMenu(b.getAttribute('aria-expanded') === 'true' ? null : b.dataset.menu)));
+// Depois do mouse, devolve o foco à página para as teclas voltarem a valer.
+$('#menu').addEventListener('pointerup', () => setTimeout(() => document.activeElement?.blur()));
 
 // ---------- Voz e banda (spec 007) ----------
 // Com as faixas prontas, o vídeo toca mudo e o som vem de dois <audio> presos ao tempo do player.
@@ -398,7 +428,7 @@ function applyTone(tone) {
   return tone ? latency : 0;
 }
 
-document.querySelectorAll('#tv-controls [data-tone]').forEach((b) => b.addEventListener('click', (e) => {
+$$('#menu [data-tone]').forEach((b) => b.addEventListener('click', (e) => {
   e.stopPropagation();
   const cur = state?.player.current;
   const step = Number(b.dataset.tone);
@@ -407,47 +437,67 @@ document.querySelectorAll('#tv-controls [data-tone]').forEach((b) => b.addEventL
 
 function renderSound() {
   const cur = state?.player.current;
-  const info = cur?.separate ? K.stemInfo(state, cur.video.videoId) : { ready: false, label: '' };
+  const info = cur?.separate ? K.stemInfo(state, cur.video.videoId) : { ready: false };
   const mix = state?.player.mix || { vocals: 0, band: 1 };
-  $('#tc-sound').classList.toggle('hidden', !state?.stems?.enabled);
+  $('[data-menu="sound"]').classList.toggle('hidden', !state?.stems?.enabled);
   $('#tc-sound-on').classList.toggle('hidden', !info.ready);
   $('#tc-sound-off').classList.toggle('hidden', info.ready);
-  $('#tc-sound-off').textContent = cur?.separate ? `Áudio original (${info.label})` : 'Áudio original';
+  $('#tc-sound-off').textContent = !cur?.separate ? 'Tocando a música original. Para tirar a voz do artista, use o celular.'
+    : info.failed ? 'Não deu para separar esta música. Ela toca com a voz do artista.' : `Preparando a banda: ${info.label}, ${info.progress}%`;
   $('#tc-vocals').textContent = K.pct(mix.vocals);
   $('#tc-band').textContent = K.pct(mix.band);
-  $('#tc-guide').classList.toggle('on', mix.vocals > 0);
-  $('#tc-tone').textContent = K.fmtTone(cur?.tone);
-  $('#tc-tone').classList.toggle('on', Boolean(cur?.tone));
+  setSwitch('#tc-guide', mix.vocals > 0);
+  $('#tc-tone').textContent = cur?.tone ? K.fmtTone(cur.tone) : '0';
 }
 function changeMix(kind, step) {
   const mix = state?.player.mix || { vocals: 0, band: 1 };
   if (kind === 'guide') return socket.emit('mix:set', { guide: true });
   socket.emit('mix:set', { [kind]: Math.round((mix[kind] + step) * 10) / 10 });
 }
-document.querySelectorAll('#tv-controls [data-mix]').forEach((b) => b.addEventListener('click', (e) => {
+$$('#menu [data-mix]').forEach((b) => b.addEventListener('click', (e) => {
   e.stopPropagation();
   changeMix(b.dataset.mix, Number(b.dataset.step || 0));
 }));
 
-// Barra de controle e cursor aparecem ao mexer o mouse e somem após 3 s.
+// Menu, barra e cursor aparecem ao mexer o mouse e somem após 3 s (ou quando o mouse sai de cima deles).
 let mouseTimer;
-document.addEventListener('mousemove', () => {
+function wakeMouse() {
   if (!started) return;
   document.body.classList.add('mouse-active');
   clearTimeout(mouseTimer);
-  mouseTimer = setTimeout(() => document.body.classList.remove('mouse-active'), 3000);
-});
+  mouseTimer = setTimeout(function hide() {
+    if (document.querySelector('#menu:hover, #playbar:hover')) { mouseTimer = setTimeout(hide, 1000); return; }
+    document.body.classList.remove('mouse-active');
+    openMenu(null);
+  }, 3000);
+}
+document.addEventListener('mousemove', wakeMouse);
 
+/** Quem canta (esquerda) e a próxima pessoa (direita e rodapé da contagem). */
+function renderNow() {
+  const cur = state.player.current;
+  const next = state.queue[0];
+  const onVideo = Boolean(cur) && document.body.classList.contains('on-video');
+  $('#now').classList.toggle('hidden', !onVideo);
+  $('#corner').classList.toggle('hidden', !onVideo);
+  if (cur) {
+    $('#now-singer').textContent = cur.singer;
+    $('#now-title').textContent = shortTitle(cur.video.title);
+  }
+  const title = next ? shortTitle(next.video.title) : 'Escolha uma música pelo celular';
+  $('#corner-singer').textContent = next ? `Depois, ${next.singer}` : 'Fila vazia';
+  $('#corner-title').textContent = title;
+  $('#after').classList.toggle('hidden', !next);
+  if (next) {
+    $('#after-thumb').src = next.video.thumbnail;
+    $('#after-singer').textContent = `Depois, ${next.singer}`;
+    $('#after-title').textContent = title;
+  }
+}
 function renderCorner() {
   applyLyricsStyle();
   renderSound();
-  const cur = state.player.current;
-  $('#corner').classList.toggle('hidden', !cur);
-  if (cur) $("#now-singer").textContent = `Agora: 🎤 ${cur.singer}`;
-  const next = state.queue[0];
-  $('#corner-next').classList.toggle('empty', !next);
-  $('#corner-next-singer').textContent = next ? `🎤 ${next.singer}` : 'Fila vazia';
-  $('#corner-next-title').textContent = next ? next.video.title : 'Adicione pelo celular';
+  renderNow();
   renderSheet();
 }
 
@@ -469,7 +519,12 @@ function renderPlaybar() {
   document.body.classList.toggle('has-video', on);
   const duration = on ? player.getDuration?.() || 0 : 0;
   seekBar.update({ id: on ? loadedId : null, position: on ? playerTime() : 0, duration, enabled: duration > 0 });
-  $('#pb-play').textContent = state?.player.status === 'paused' ? '▶' : '⏸';
+  setHtml($('#pb-play-icon'), icon(state?.player.status === 'paused' ? 'play' : 'pause'));
+  const part = duration ? playerTime() / duration : 0;
+  K.paint($('#now-title'), part);
+  K.paint($('#sheet-now-title'), part);
+  $('#sheet-now-pos').textContent = K.fmtTime(on ? playerTime() : 0);
+  $('#sheet-now-total').textContent = duration ? K.fmtTime(duration) : '';
 }
 setInterval(renderPlaybar, 250);
 
@@ -478,7 +533,7 @@ let skipTimer;
 function armSkip(on) {
   clearTimeout(skipTimer);
   $('#pb-skip').classList.toggle('confirm', on);
-  $('#pb-skip').textContent = on ? 'Pular?' : '⏭';
+  $('#pb-skip-text').classList.toggle('hidden', !on);
   if (on) skipTimer = setTimeout(() => armSkip(false), PLAYBAR_MS);
 }
 $('#pb-skip').addEventListener('click', () => {
@@ -488,7 +543,7 @@ $('#pb-skip').addEventListener('click', () => {
 });
 $('#pb-play').addEventListener('click', togglePlay);
 $('#pb-restart').addEventListener('click', restart);
-document.querySelectorAll('#playbar [data-seek]').forEach((b) => b.addEventListener('click', () => seekTo({ delta: Number(b.dataset.seek) })));
+$$('#playbar [data-seek]').forEach((b) => b.addEventListener('click', () => seekTo({ delta: Number(b.dataset.seek) })));
 // Depois do mouse, devolve o foco à página para as teclas voltarem a valer.
 $('#playbar').addEventListener('pointerup', () => setTimeout(() => document.activeElement?.blur()));
 
@@ -524,33 +579,22 @@ function renderSheet() {
   lastQueueIds = ids;
 
   if (cur) {
-    $('#sheet-now-thumb').src = cur.video.thumbnail;
-    $('#sheet-now-title').textContent = cur.video.title;
     $('#sheet-now-singer').textContent = cur.singer;
+    $('#sheet-now-title').textContent = shortTitle(cur.video.title);
   }
   $('#sheet-count').textContent = queue.length ? `${queue.length} na fila` : '';
   $('#sheet-empty').classList.toggle('hidden', queue.length > 0);
-  $('#sheet-list').innerHTML = queue.slice(0, SHEET_MAX_ITEMS).map((i, n) => `
-    <li class="${n === 0 ? 'first' : ''} ${freshIds.has(i.id) ? 'fresh' : ''}" data-id="${K.esc(i.id)}">
-      <span class="pos">${n + 1}</span>
-      <img src="${K.esc(i.video.thumbnail)}" alt="">
-      <div class="meta">
-        <span class="who">${K.esc(i.singer)}</span>
-        <span class="title">${K.esc(i.video.title)}</span>
-        <span class="eta"><span data-eta="${n}"></span>${stemTag(i)}</span>
-      </div>
-    </li>`).join('');
+  setHtml($('#sheet-list'), queue.slice(0, SHEET_MAX_ITEMS).map((i, n) => `
+    <li class="${n === 0 ? 'first' : ''} ${freshIds.has(i.id) ? 'fresh' : ''}">
+      <img src="${esc(i.video.thumbnail)}" alt="">
+      <p><b>${esc(i.singer)}</b><span>${esc(shortTitle(i.video.title))}</span></p>
+      <strong data-eta="${n}"></strong>
+    </li>`).join(''));
   const more = queue.length - SHEET_MAX_ITEMS;
-  $('#sheet-more').textContent = more > 0 ? `+${more} música${more > 1 ? 's' : ''}` : '';
+  $('#sheet-more').textContent = more > 0 ? `e mais ${more} música${more > 1 ? 's' : ''}` : '';
   updateEtas();
   renderHistory();
   updateSheetVisibility();
-}
-
-function stemTag(item) {
-  if (!item.separate) return '';
-  const info = K.stemInfo(state, item.video.videoId);
-  return info.icon ? ` <span class="stem-tag" title="${K.esc(info.label)}">${info.icon}</span>` : '';
 }
 
 function currentPosition() {
@@ -558,44 +602,30 @@ function currentPosition() {
 }
 
 function updateEtas() {
-  if (!state || !window.QueueEta) return;
-  const etas = window.QueueEta.etaList(state, currentPosition());
-  document.querySelectorAll('#sheet-list [data-eta]').forEach((el) => {
-    el.textContent = window.QueueEta.formatEta(etas[Number(el.dataset.eta)] || 0);
-  });
+  if (!state) return;
+  const etas = etaList(state, currentPosition());
+  $$('#sheet-list [data-eta]').forEach((el) => { el.textContent = minutesLabel(etas[Number(el.dataset.eta)] || 0); });
 }
-window.addEventListener('queue-eta-ready', updateEtas);
 
 function updateSheetVisibility() {
   const mode = state?.player.queuePanel || 'auto';
-  const hasSomething = Boolean(state?.player.current) && started;
-  // Tela de espera (QR grande): o painel mostra o histórico, se houver e o modo não for "oculto".
+  // Tela de espera (QR grande): o painel mostra o histórico, se houver e o modo não for "nunca".
   const idleHistory = started && !state?.player.current && !transitionTimer && mode !== 'hidden' && (state?.history.length || 0) > 0;
-  const open = idleHistory || (hasSomething && (mode === 'pinned' || (mode === 'auto' && (Date.now() < sheetAutoUntil || Boolean(transitionTimer)))));
+  // Na contagem, a tela já diz quem vem depois: a fila só fica se for "sempre".
+  const onVideo = started && Boolean(state?.player.current) && document.body.classList.contains('on-video');
+  const open = idleHistory || (onVideo && mode === 'auto' && Date.now() < sheetAutoUntil) || (started && Boolean(state?.player.current) && mode === 'pinned');
   document.body.classList.toggle('sheet-history', idleHistory);
   document.body.classList.toggle('sheet-open', open);
 }
 
-const HIST_MAX_ITEMS = 8;
-function timeAgo(ts) {
-  const min = Math.round((Date.now() - ts) / 60000);
-  if (min < 1) return 'agora há pouco';
-  if (min < 60) return `há ${min} min`;
-  return `há ${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;
-}
+const HIST_MAX_ITEMS = 7;
 function renderHistory() {
-  const hist = state.history || [];
-  $('#hist-count').textContent = hist.length ? `${hist.length} música${hist.length > 1 ? 's' : ''}` : '';
-  $('#hist-list').innerHTML = hist.slice(0, HIST_MAX_ITEMS).map((i) => `
+  setHtml($('#hist-list'), (state.history || []).slice(0, HIST_MAX_ITEMS).map((i) => `
     <li>
-      <img src="${K.esc(i.video.thumbnail)}" alt="">
-      <div class="meta">
-        <span class="who">${K.esc(i.singer)}</span>
-        <span class="title">${K.esc(i.video.title)}</span>
-        <span class="eta" data-played="${Number(i.playedAt) || 0}">${i.playedAt ? timeAgo(i.playedAt) : ''}</span>
-      </div>
-      <button class="again" data-id="${K.esc(i.id)}" title="Cantar de novo" aria-label="Cantar de novo">↻</button>
-    </li>`).join('');
+      <img src="${esc(i.video.thumbnail)}" alt="">
+      <p><b>${esc(i.singer)}</b><span>${esc([shortTitle(i.video.title), K.timeAgo(i.playedAt)].filter(Boolean).join(' · '))}</span></p>
+      <button class="again" data-id="${esc(i.id)}">De novo</button>
+    </li>`).join(''));
 }
 $('#hist-list').addEventListener('click', (e) => {
   const btn = e.target.closest('.again');
@@ -605,11 +635,8 @@ $('#hist-list').addEventListener('click', (e) => {
 setInterval(() => {
   if (!state) return;
   updateEtas();
-  document.querySelectorAll('#hist-list [data-played]').forEach((el) => { const t = Number(el.dataset.played); if (t) el.textContent = timeAgo(t); });
+  renderHistory();
   updateSheetVisibility();
-  const cur = state.player.current;
-  const d = cur?.video.duration || (playerReady && loadedId ? player.getDuration() : 0);
-  $('#sheet-progress').style.width = d ? `${Math.min(100, (currentPosition() / d) * 100)}%` : '0';
 }, 1000);
 
 // Tecla F alterna o modo do painel (automático → sempre → oculto).
@@ -650,13 +677,13 @@ setInterval(() => {
 
 // ---------- Letra ----------
 // Posição de cada linha relativa à atual (d = índice - atual), em "em" do tamanho da linha atual.
-// prev ≈ 2,5/6,5 do tamanho, next ≈ 4,4/6,5 (spec 005 RF-007).
+// A anterior e a próxima têm 54/88 do tamanho (spec 012).
 const LY_ROLES = {
-  '-2': { y: -1.75, s: 0.3, o: 0 },
-  '-1': { y: -1.05, s: 0.385, o: 0.4 },
+  '-2': { y: -1.9, s: 0.5, o: 0 },
+  '-1': { y: -1.07, s: 0.61, o: 0.75 },
   '0': { y: 0, s: 1, o: 1 },
-  '1': { y: 1.12, s: 0.68, o: 0.85 },
-  '2': { y: 2.0, s: 0.5, o: 0 },
+  '1': { y: 1.07, s: 0.61, o: 1 },
+  '2': { y: 1.9, s: 0.5, o: 0 },
 };
 let lyTrackFor = null;   // id do item cuja letra está montada no trilho
 let lyLines = [];        // elementos .ly-line
@@ -689,9 +716,9 @@ function fitLines() {
     el.style.setProperty('--fit', w > width ? (width / w).toFixed(3) : 1);
   }
 }
-// Tamanho, sombra (padding) e largura da tela mudam a largura das linhas.
+// Tamanho, sombra (padding), largura da tela e a fonte terminar de carregar mudam a largura das linhas.
 function fitKey() {
-  return `${state?.player.lyricsStyle?.size}:${document.body.classList.contains('ly-shadow')}:${window.innerWidth}`;
+  return `${state?.player.lyricsStyle?.size}:${document.body.classList.contains('ly-shadow')}:${window.innerWidth}:${document.fonts.status}`;
 }
 
 function placeLines(i) {
@@ -712,11 +739,12 @@ function lyricsFrame() {
   const plain = $('#lyrics-plain');
   const cur = state?.player.current;
   const visible = started && playerReady && cur && loadedId === cur.id && state.player.showLyrics && cur.lyrics;
-  if (!visible) { box.classList.add('hidden'); plain.classList.add('hidden'); document.body.classList.remove('ly-visible'); return; }
+  if (!visible) { box.classList.add('hidden'); plain.classList.add('hidden'); document.body.classList.remove('ly-visible', 'ly-plain'); return; }
 
   const t = playerTime() - state.player.lyricsOffset + LYRICS_LEAD;
   const lines = cur.lyrics.synced || [];
   document.body.classList.toggle('ly-visible', lines.length > 0);
+  document.body.classList.toggle('ly-plain', !lines.length && Boolean(cur.lyrics.plain));
   if (lines.length) {
     plain.classList.add('hidden');
     box.classList.remove('hidden');
@@ -731,9 +759,11 @@ function lyricsFrame() {
   } else if (cur.lyrics.plain) {
     box.classList.add('hidden');
     plain.classList.remove('hidden');
-    if (plain.dataset.id !== cur.id) { plain.textContent = cur.lyrics.plain; plain.dataset.id = cur.id; plain.scrollTop = 0; }
+    const text = $('#lyrics-plain-text');
+    const sig = `${cur.id}:${cur.lyrics.id}`;
+    if (plain.dataset.sig !== sig) { text.textContent = cur.lyrics.plain; plain.dataset.sig = sig; }
     const dur = player.getDuration() || 1;
-    plain.scrollTop = (plain.scrollHeight - plain.clientHeight) * Math.min(1, Math.max(0, t / dur));
+    text.scrollTop = (text.scrollHeight - text.clientHeight) * Math.min(1, Math.max(0, t / dur));
   }
 }
 requestAnimationFrame(lyricsFrame);

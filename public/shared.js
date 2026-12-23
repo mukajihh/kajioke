@@ -4,9 +4,23 @@ window.K = {
   esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   },
+  /** Ícone de /icons.svg (spec 012). */
+  icon(name) { return `<svg class="icon" aria-hidden="true"><use href="/icons.svg#${name}"/></svg>`; },
+  /** Troca o conteúdo só se mudou: redesenhar à toa engole toques e tira o foco. */
+  setHtml(el, html) { if (el._html !== html) { el._html = html; el.innerHTML = html; } },
+  /** Pinta de amarelo a parte já tocada do texto (0 a 1). */
+  paint(el, part) { el.style.setProperty('--p', `${(Math.max(0, Math.min(1, part || 0)) * 100).toFixed(1)}%`); },
+  /** "há 12 min" */
+  timeAgo(ts) {
+    if (!ts) return '';
+    const min = Math.round((Date.now() - ts) / 60000);
+    if (min < 1) return 'agora há pouco';
+    if (min < 60) return `há ${min} min`;
+    return `há ${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;
+  },
   fmtOffset(v) {
     const n = Number(v) || 0;
-    return `${n > 0 ? '+' : ''}${n.toFixed(1).replace('.', ',')}s`;
+    return `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(1).replace('.', ',')} s`;
   },
   /** Índice da linha atual da letra no tempo t (segundos). */
   lineAt(lines, t) {
@@ -40,10 +54,11 @@ window.K = {
   },
   /**
    * Barra de progresso arrastável (spec 011). Enquanto a pessoa arrasta, os avisos de tempo não mexem na barra.
-   * @param {{input: HTMLInputElement, now: Element, total: Element, onSeek: (id: string, to: number) => void}} o
+   * @param {{input: HTMLInputElement, now: Element, total: Element, onSeek: (id: string, to: number) => void, onDrag?: (pos: number|null) => void}} o
+   *   onDrag recebe o ponto durante o arraste e null ao soltar
    * @returns {{update: (t: {id: string|null, position: number, duration: number, enabled: boolean}) => void}}
    */
-  seekBar({ input, now, total, onSeek }) {
+  seekBar({ input, now, total, onSeek, onDrag = () => {} }) {
     let cur = { id: null, position: 0, duration: 0, enabled: false };
     let draggingId = null; // música que estava tocando quando o arraste começou
     const paint = (pos) => {
@@ -58,12 +73,13 @@ window.K = {
       input.value = cur.position;
       paint(cur.position);
     };
-    const release = () => { if (draggingId) { draggingId = null; draw(); } };
-    input.addEventListener('input', () => { draggingId ||= cur.id; paint(Number(input.value)); });
+    const release = () => { if (draggingId) { draggingId = null; onDrag(null); draw(); } };
+    input.addEventListener('input', () => { draggingId ||= cur.id; paint(Number(input.value)); onDrag(Number(input.value)); });
     input.addEventListener('change', () => {
       const id = draggingId || cur.id;
       const to = Number(input.value);
       draggingId = null;
+      onDrag(null);
       if (id && id === cur.id && cur.enabled) { cur.position = to; onSeek(id, to); }
       draw();
     });
@@ -71,7 +87,7 @@ window.K = {
     for (const ev of ['pointerup', 'pointercancel', 'blur']) input.addEventListener(ev, () => setTimeout(release));
     return {
       update(t) {
-        if (draggingId && (t.id !== draggingId || !t.enabled)) draggingId = null;
+        if (draggingId && (t.id !== draggingId || !t.enabled)) { draggingId = null; onDrag(null); }
         cur = { ...t };
         if (!draggingId) draw();
       },
@@ -85,18 +101,20 @@ window.K = {
     const st = s.items?.[item.video.videoId]?.status;
     return st !== 'ready' && st !== 'error';
   },
-  /** Status da separação de voz e banda de um vídeo (spec 007): { ready, icon, label }. */
+  /** Status da separação de voz e banda de um vídeo (spec 007): { ready, failed, progress (0 a 100), label }. */
   stemInfo(state, videoId) {
     const s = state?.stems;
-    if (!s?.enabled) return { ready: false, icon: '', label: s?.reason ? 'separação desligada' : '' };
+    if (!s?.enabled) return { ready: false, failed: false, progress: 0, label: '' };
     const st = s.items?.[videoId];
-    const p = st?.progress ? ` ${st.progress}%` : '';
+    const p = st?.progress || 0;
+    const info = (label, progress = 0, extra = {}) => ({ ready: false, failed: false, progress, label, ...extra });
     switch (st?.status) {
-      case 'ready': return { ready: true, icon: '🎚', label: 'voz e banda separadas' };
-      case 'downloading': return { ready: false, icon: '⏬', label: `baixando áudio${p}` };
-      case 'separating': return { ready: false, icon: '⚙', label: `separando voz${p}` };
-      case 'error': return { ready: false, icon: '⚠', label: 'não deu para separar' };
-      default: return { ready: false, icon: '⏳', label: 'aguardando separação' };
+      case 'ready': return info('banda pronta', 100, { ready: true });
+      // baixar leva uns 15% do tempo; separar, 85%
+      case 'downloading': return info('baixando a música', Math.round(0.15 * p));
+      case 'separating': return info('tirando a voz do artista', Math.round(15 + 0.85 * p));
+      case 'error': return info('não deu para separar', 0, { failed: true });
+      default: return info('esperando a vez de preparar');
     }
   },
 };

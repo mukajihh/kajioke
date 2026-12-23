@@ -1,0 +1,19 @@
+# Tarefas: Novo visual do celular e da TV
+
+Formato: `- [x] T001 (#N) [H1] Descrição`. `(#N)` = issue no GitHub (rótulo `spec:012`).
+
+## Fase 1: Fundação
+- [x] T001 (#80) Base visual comum: cores, fontes Barlow, ícones e título pintado (`public/theme.css`, `public/fonts/`, `public/icons.svg`, `public/shared.js`)
+- [x] T002 (#81) [H2] [H3] Minha vez, tempo da fila, título curto e `queuePanel:set` (`src/queue-eta.js`, `src/title.js`, `src/state.js`, `src/server.js`, testes, contrato)
+
+## Fase 2: Celular
+- [x] T003 (#82) [H1] [H2] Aba Cantar: busca, cartão da vez, já tocaram e painel de entrar na fila (`public/index.html`, `public/phone.*`)
+- [x] T004 (#83) [H2] [H4] Aba Fila: tempos, arrastar, opções da música e aviso sem conexão (`public/index.html`, `public/phone.*`)
+- [x] T005 (#84) [H3] Barra roxa e Controle: tempo, Som, Letra, Tela, espera da banda, trocar a letra e pular (`public/index.html`, `public/phone.*`)
+
+## Fase 3: TV
+- [x] T006 (#85) [H5] Começar, espera, trocar o endereço, próxima música e espera da banda (`public/tv.*`)
+- [x] T007 (#86) [H5] Cantando: letra, próxima pessoa, fila aberta, menu do mouse e barra de reprodução (`public/tv.*`)
+
+## Fase 4: Acabamento
+- [x] T008 (#87) README e teste no navegador das telas do celular e da TV

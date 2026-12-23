@@ -19,16 +19,38 @@ export function etaList(state, position = 0) {
   });
 }
 
-/** "agora", "em ~1 min", "em ~12 min", "em ~1h05" */
-export function formatEta(seconds) {
+/** Segundos até começar uma música que entrasse agora no fim da fila (spec 012). */
+export function queueEnd(state, position = 0) {
+  return etaList({ player: state?.player, queue: [...(state?.queue || []), {}] }, position).at(-1);
+}
+
+const plain = (s) => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+/** O mesmo nome, sem diferenciar maiúsculas, acentos e espaços sobrando. Nome vazio não é de ninguém. */
+export function sameSinger(a, b) {
+  return plain(a) !== '' && plain(a) === plain(b);
+}
+
+/**
+ * Próxima vez de uma pessoa (spec 012).
+ * @returns {{item: object, index: number, seconds: number}|null} index 0 = é a próxima; -1 = está cantando agora
+ */
+export function nextTurn(state, singer, position = 0) {
+  const current = state?.player?.current;
+  if (current && sameSinger(current.singer, singer)) return { item: current, index: -1, seconds: 0 };
+  const index = (state?.queue || []).findIndex((i) => sameSinger(i.singer, singer));
+  return index < 0 ? null : { item: state.queue[index], index, seconds: etaList(state, position)[index] };
+}
+
+/** "agora", "3 min", "1h05" */
+export function minutesLabel(seconds) {
   const min = Math.round(seconds / 60);
   if (min < 1) return 'agora';
-  if (min < 60) return `em ~${min} min`;
-  return `em ~${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;
 }
 
 export const PANEL_MODES = ['auto', 'pinned', 'hidden'];
-export const PANEL_LABELS = { auto: 'Automático', pinned: 'Sempre', hidden: 'Oculto' };
+export const PANEL_LABELS = { auto: 'Quando mudar', pinned: 'Sempre', hidden: 'Nunca' };
 export function nextPanelMode(mode) {
   const i = PANEL_MODES.indexOf(mode);
   return PANEL_MODES[(i + 1) % PANEL_MODES.length];

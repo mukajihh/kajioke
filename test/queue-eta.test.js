@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { etaList, formatEta, nextPanelMode, DEFAULT_DURATION, TRANSITION } from '../src/queue-eta.js';
+import { etaList, minutesLabel, nextTurn, queueEnd, sameSinger, nextPanelMode, DEFAULT_DURATION, TRANSITION } from '../src/queue-eta.js';
 
 const item = (d) => ({ video: { duration: d } });
 
@@ -22,10 +22,31 @@ test('etaList não fica negativo se a posição passar da duração', () => {
   assert.deepEqual(etaList({ player: { current: item(100) }, queue: [item(10)] }, 500), [TRANSITION]);
 });
 
-test('formatEta', () => {
-  assert.equal(formatEta(20), 'agora');
-  assert.equal(formatEta(90), 'em ~2 min');
-  assert.equal(formatEta(3900), 'em ~1h05');
+test('minutesLabel', () => {
+  assert.equal(minutesLabel(20), 'agora');
+  assert.equal(minutesLabel(90), '2 min');
+  assert.equal(minutesLabel(3900), '1h05');
+});
+
+test('queueEnd: quando tocaria uma música nova no fim da fila', () => {
+  assert.equal(queueEnd({ player: { current: null }, queue: [] }), 0);
+  assert.equal(queueEnd({ player: { current: item(200) }, queue: [item(100)] }, 50), 150 + TRANSITION + 100 + TRANSITION);
+});
+
+test('sameSinger ignora maiúsculas, acentos e espaços; vazio não casa', () => {
+  assert.ok(sameSinger(' João  Silva', 'joao silva'));
+  assert.ok(!sameSinger('Ana', 'Bia'));
+  assert.ok(!sameSinger('', ''));
+});
+
+test('nextTurn encontra a primeira música da pessoa', () => {
+  const by = (singer, d) => ({ singer, video: { duration: d } });
+  const state = { player: { current: by('Bia', 100) }, queue: [by('Ana', 60), by('Zé', 50), by('Ana', 10)] };
+  assert.equal(nextTurn(state, 'bia').index, -1);
+  assert.equal(nextTurn(state, 'ana', 40).seconds, 60 + TRANSITION);
+  assert.deepEqual([nextTurn(state, 'Ze').index, nextTurn(state, 'Ze').item], [1, state.queue[1]]);
+  assert.equal(nextTurn(state, 'Edu'), null);
+  assert.equal(nextTurn(null, 'Edu'), null);
 });
 
 test('nextPanelMode alterna auto → pinned → hidden → auto', () => {

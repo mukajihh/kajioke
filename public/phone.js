@@ -1,395 +1,668 @@
 /* global io, K */
-const { $, esc } = K;
+import { etaList, minutesLabel, nextTurn, queueEnd, sameSinger } from '/queue-eta.js';
+import { shortTitle } from '/title.js';
+
+const { $, esc, icon, setHtml } = K;
+const $$ = (sel) => document.querySelectorAll(sel);
 const socket = io();
 let state = null;
-const added = new Set(); // vídeos adicionados nesta sessão de busca
 
-// ---------- Nome do cantor ----------
-const singerInput = $('#singer');
-singerInput.value = localStorage.getItem('singer') || '';
-singerInput.addEventListener('change', () => localStorage.setItem('singer', singerInput.value.trim()));
+// ---------- Conversa com o karaokê ----------
+/** Envia um pedido. Sem conexão, avisa em vez de guardar: um toque antigo não pode valer minutos depois. */
+function send(event, payload, done) {
+  if (!socket.connected) return toast('Sem conexão com o karaokê', 'error');
+  socket.emit(event, payload ?? {}, (res) => {
+    if (!res?.ok) return toast(res?.error || 'Não deu certo. Tente de novo.', 'error');
+    done?.(res);
+  });
+}
+socket.on('connect', () => { socket.emit('hello', { role: 'phone' }); setOffline(false); });
+socket.on('disconnect', () => setOffline(true));
+socket.on('connect_error', () => setOffline(true));
+function setOffline(on) {
+  document.body.classList.toggle('offline-now', on);
+  $('#offline').classList.toggle('hidden', !on);
+}
+socket.on('state', (s) => { state = s; render(); });
+socket.on('player:position', ({ itemId, position, duration }) => {
+  if (state?.player.current?.id !== itemId) return;
+  Object.assign(state.player, { position, duration });
+  renderTimes();
+});
 
-// ---------- Abas ----------
-document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
-function showTab(name) {
-  document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
-  $('#tab-search').classList.toggle('hidden', name !== 'search');
-  $('#tab-queue').classList.toggle('hidden', name !== 'queue');
+async function getJson(url) {
+  const res = await fetch(url).catch(() => { throw new Error('Sem conexão com o karaokê'); });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Algo deu errado');
+  return data;
 }
 
-// ---------- Toast ----------
+// ---------- Aviso rápido ----------
 let toastTimer;
 function toast(message, kind = 'info') {
   const el = $('#toast');
   el.textContent = message;
+  // Reabrir como popover põe o aviso acima do painel que estiver aberto.
+  // Navegador antigo, sem popover: ele aparece por baixo do painel.
+  if (el.matches('.show')) el.hidePopover?.();
+  el.showPopover?.();
   el.className = `toast show ${kind}`;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.className = 'toast'; }, 3500);
+  toastTimer = setTimeout(() => { el.className = 'toast'; el.hidePopover?.(); }, 3500);
 }
 socket.on('toast', ({ message, kind }) => toast(message, kind));
 
-// ---------- Modal de confirmação (substitui prompt/confirm nativos) ----------
+// ---------- Painéis ----------
+for (const dlg of $$('dialog')) {
+  dlg.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close]') || (e.target === dlg && dlg.classList.contains('sheet') && outside(dlg, e))) dlg.close();
+  });
+  dlg.addEventListener('close', lockPage);
+}
+function outside(dlg, e) {
+  const r = dlg.getBoundingClientRect();
+  return e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right;
+}
+function openDialog(dlg) {
+  if (!dlg.open) dlg.showModal();
+  dlg.scrollTop = 0;
+  lockPage();
+}
+function lockPage() {
+  document.body.classList.toggle('locked', Boolean($('dialog[open]')));
+  $('meta[name="theme-color"]').content = $('#control').open ? '#5B1FD1' : '#130A26';
+}
+
 /**
- * @param {{title: string, text?: string, ok?: string, cancel?: string, danger?: boolean,
- *          input?: {value?: string, placeholder?: string}}} o
- * @returns {Promise<boolean|string|null>} true/false para confirmação; texto ou null para entrada
+ * Pergunta curta. Devolve true/false (confirmação) ou o texto/null (com input).
+ * @param {{title: string, text?: string, ok: string, cancel: string, danger?: boolean, input?: {value?: string, placeholder?: string}}} o
  */
 function ask(o) {
   const dlg = $('#ask');
   const input = $('#ask-input');
   $('#ask-title').textContent = o.title;
   $('#ask-text').textContent = o.text || '';
-  $('#ask-ok').textContent = o.ok || 'OK';
-  $('#ask-ok').classList.toggle('danger', Boolean(o.danger));
-  $('#ask-cancel').textContent = o.cancel || 'Cancelar';
+  $('#ask-ok').textContent = o.ok;
+  $('#ask-ok').className = `btn ${o.danger ? 'danger' : 'primary'}`;
+  $('#ask-cancel').textContent = o.cancel;
   input.classList.toggle('hidden', !o.input);
   input.value = o.input?.value || '';
   input.placeholder = o.input?.placeholder || '';
   return new Promise((resolve) => {
-    const finish = (val) => {
-      dlg.removeEventListener('close', onClose);
-      $('#ask-form').removeEventListener('submit', onSubmit);
-      $('#ask-cancel').removeEventListener('click', onCancel);
-      if (dlg.open) dlg.close();
-      resolve(val);
-    };
-    const onSubmit = (e) => {
+    let result = o.input ? null : false;
+    $('#ask-form').onsubmit = (e) => {
       e.preventDefault();
-      if (o.input) {
-        const v = input.value.trim();
-        if (!v) { input.focus(); return; }
-        finish(v);
-      } else finish(true);
+      if (o.input && !input.value.trim()) return input.focus();
+      result = o.input ? input.value.trim() : true;
+      dlg.close();
     };
-    const onCancel = () => finish(o.input ? null : false);
-    const onClose = () => finish(o.input ? null : false); // Esc ou voltar
-    $('#ask-form').addEventListener('submit', onSubmit);
-    $('#ask-cancel').addEventListener('click', onCancel);
-    dlg.addEventListener('close', onClose);
-    dlg.showModal();
-    if (o.input) setTimeout(() => input.focus(), 50);
-    else $('#ask-ok').focus();
+    $('#ask-cancel').onclick = () => dlg.close();
+    dlg.addEventListener('close', () => resolve(result), { once: true });
+    openDialog(dlg);
+    if (o.input) input.focus(); else $('#ask-cancel').focus();
   });
 }
+
+// ---------- Nome de quem canta ----------
+const myName = () => localStorage.getItem('singer') || '';
+function saveName(name) { localStorage.setItem('singer', name); render(); }
+/** Pede o nome num painel e guarda. Devolve null se a pessoa desistir. */
+async function editName() {
+  const name = await ask({
+    title: myName() ? 'Trocar seu nome' : 'Qual é o seu nome?', text: 'Ele aparece na TV quando chegar a sua vez.',
+    ok: 'Salvar', cancel: 'Cancelar', input: { value: myName(), placeholder: 'Como te chamam?' },
+  });
+  if (name) saveName(name);
+  return name;
+}
+$('#me').addEventListener('click', editName);
+
+// ---------- Abas ----------
+$$('.tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+function showTab(name) {
+  $$('.tabs button').forEach((b) => { if (b.dataset.tab === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  $('#tab-search').classList.toggle('hidden', name !== 'search');
+  $('#tab-queue').classList.toggle('hidden', name !== 'queue');
+  window.scrollTo(0, 0);
+}
+/** Liga um grupo de abas: marca a escolhida e mostra o painel dela. */
+function wireTabs(attr, panels) {
+  const buttons = [...$$(`[data-${attr}]`)];
+  const select = (name) => {
+    for (const b of buttons) b.setAttribute('aria-selected', String(b.dataset[attr] === name));
+    for (const [k, sel] of Object.entries(panels)) $(sel).classList.toggle('hidden', k !== name);
+  };
+  buttons.forEach((b) => b.addEventListener('click', () => select(b.dataset[attr])));
+  return select;
+}
+const showQueuePane = wireTabs('queue', { next: '#queue-next', history: '#queue-history' });
+const showControlPane = wireTabs('ctl', { sound: '#ctl-sound', lyrics: '#ctl-lyrics', screen: '#ctl-screen' });
 
 // ---------- Busca ----------
 const looksLikeLink = (s) => /(youtube\.com|youtu\.be)\//i.test(s) || /^[\w-]{11}$/.test(s);
+let results = null;   // null = tela inicial
+let searchSeq = 0;    // uma busca nova descarta a resposta da anterior
+let onlyKaraoke = false;
 
-$('#search-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
+$('#search-form').addEventListener('submit', (e) => { e.preventDefault(); $('#q').blur(); search(); });
+$('#q').addEventListener('input', () => {
+  $('#q-clear').classList.toggle('hidden', !$('#q').value);
+  if (!$('#q').value) closeResults();
+});
+$('#q-clear').addEventListener('click', () => { $('#q').value = ''; $('#q-clear').classList.add('hidden'); closeResults(); $('#q').focus(); });
+$$('#filters button').forEach((b) => b.addEventListener('click', () => {
+  onlyKaraoke = b.dataset.karaoke === '1';
+  $$('#filters button').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+  if ($('#q').value.trim()) search();
+}));
+
+function closeResults() { searchSeq += 1; results = null; searchMessage(''); renderResults(); }
+function searchMessage(text) {
+  $('#search-msg').textContent = text;
+  $('#search-msg').classList.toggle('hidden', !text);
+}
+async function search() {
   const q = $('#q').value.trim();
   if (!q) return;
-  $('#q').blur();
-  const msg = $('#search-msg');
-  const list = $('#results');
-  msg.textContent = 'Buscando…';
-  list.innerHTML = '';
+  const seq = ++searchSeq;
+  results = [];
+  renderResults();
+  searchMessage('Buscando…');
   try {
-    let results;
-    if (looksLikeLink(q)) {
-      const r = await getJson(`/api/video?url=${encodeURIComponent(q)}`);
-      results = [r.video];
-    } else {
-      const karaoke = $('#karaoke').checked ? '1' : '0';
-      results = (await getJson(`/api/search?q=${encodeURIComponent(q)}&karaoke=${karaoke}`)).results;
-    }
-    msg.textContent = results.length ? '' : 'Nada encontrado. Tente outro nome.';
-    renderResults(results);
+    const found = looksLikeLink(q)
+      ? [(await getJson(`/api/video?url=${encodeURIComponent(q)}`)).video]
+      : (await getJson(`/api/search?q=${encodeURIComponent(q)}&karaoke=${onlyKaraoke ? 1 : 0}`)).results;
+    if (seq !== searchSeq) return;
+    results = found;
+    searchMessage(found.length ? '' : 'Nada encontrado. Tente outro nome.');
+    renderResults();
   } catch (err) {
-    msg.textContent = err.message;
+    if (seq === searchSeq) searchMessage(err.message);
   }
-});
-
-async function getJson(url) {
-  const res = await fetch(url);
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || 'Algo deu errado');
-  return data;
 }
 
-const KIND_TAGS = {
-  oficial: '<span class="tag official">Oficial</span>',
-  karaoke: '<span class="tag">Karaokê</span>',
-};
-
-function renderResults(results) {
-  const list = $('#results');
-  list.innerHTML = results.map((v, i) => `
+const KINDS = { oficial: 'Clipe oficial', karaoke: 'Karaokê' };
+const videoInfo = (v) => [v.channel, v.durationText, KINDS[v.kind]].filter(Boolean).join(' · ');
+function renderResults() {
+  $('#home').classList.toggle('hidden', results !== null);
+  $('#search-head').classList.toggle('hidden', results !== null);
+  $('#results').classList.toggle('hidden', results === null);
+  const queued = new Set(state?.queue.map((i) => i.video.videoId));
+  setHtml($('#results'), (results || []).map((v, i) => `
     <li>
       <img src="${esc(v.thumbnail)}" alt="" loading="lazy">
-      <div class="meta">
-        <span class="title">${esc(v.title)}${KIND_TAGS[v.kind] || ''}</span>
-        <span class="sub">${esc(v.channel)}${v.durationText ? ` · ${esc(v.durationText)}` : ''}</span>
-      </div>
-      ${state?.stems?.enabled ? `
-      <div class="add-pair">
-        <button class="add add-mode" data-i="${i}" data-sep="0" aria-label="Adicionar com áudio original">+ Original</button>
-        <button class="add add-mode sep" data-i="${i}" data-sep="1" aria-label="Adicionar com voz e banda separadas">+ 🎚 Separado</button>
-      </div>` : `
-      <button class="add ${added.has(v.videoId) ? 'done' : ''}" data-i="${i}" aria-label="Adicionar à fila">${added.has(v.videoId) ? '✓' : '+'}</button>`}
-    </li>`).join('');
-  list.querySelectorAll('.add').forEach((btn) => btn.addEventListener('click', () => addToQueue(results[btn.dataset.i], btn, btn.dataset.sep === '1')));
+      <div class="meta"><span class="title">${esc(v.title)}</span><span class="sub">${esc(videoInfo(v))}</span></div>
+      <button class="add ${queued.has(v.videoId) ? 'done' : ''}" data-i="${i}" aria-label="${queued.has(v.videoId) ? 'Já está na fila. Colocar de novo' : 'Colocar na fila'}">${queued.has(v.videoId) ? icon('check') : icon('plus')}</button>
+    </li>`).join(''));
 }
-
-/** Nome de quem está cantando: usa o salvo no aparelho ou pede no modal (e salva). */
-async function ensureSinger() {
-  let singer = singerInput.value.trim();
-  if (singer) return singer;
-  singer = (await ask({ title: 'Qual o seu nome?', text: 'Ele aparece na TV quando for a sua vez.', ok: 'Continuar', input: { placeholder: 'Como te chamam?' } })) || '';
-  if (!singer) return null;
-  singerInput.value = singer;
-  localStorage.setItem('singer', singer);
-  return singer;
-}
-
-async function addToQueue(video, btn, separate = false) {
-  const singer = await ensureSinger();
-  if (!singer) return;
-  const already = state?.queue.some((i) => i.video.videoId === video.videoId);
-  if (already && !(await ask({ title: 'Essa música já está na fila', text: 'Quer adicionar de novo mesmo assim?', ok: 'Adicionar' }))) return;
-  btn.disabled = true;
-  socket.emit('queue:add', { video, singer, separate }, (res) => {
-    btn.disabled = false;
-    if (!res?.ok) return toast(res?.error || 'Não consegui adicionar', 'error');
-    added.add(video.videoId);
-    btn.classList.add('done');
-    btn.textContent = btn.classList.contains('add-mode') ? `✓ ${separate ? 'Separado' : 'Original'}` : '✓';
-    const pos = state ? state.queue.findIndex((i) => i.id === res.item.id) + 1 : 0;
-    const how = res.item.separate ? ' Separando voz e banda…' : '';
-    toast((pos > 0 ? `Adicionada! Você é o ${pos}º da fila.` : 'Adicionada! Já vai tocar.') + how);
-  });
-}
-
-// ---------- Estado ----------
-socket.on('connect', () => socket.emit('hello', { role: 'phone' }));
-socket.on('disconnect', () => toast('Conexão perdida, reconectando…', 'error'));
-socket.on('state', (s) => { state = s; render(); });
-
-// ---------- Ponto da música (spec 011) ----------
-function seek(change) {
-  const cur = state?.player.current;
-  if (!cur) return;
-  socket.emit('player:seek', { id: cur.id, ...change }, (res) => {
-    if (!res?.ok) toast(res?.error || 'Não deu para mudar o ponto da música', 'error');
-  });
-}
-const seekBar = K.seekBar({ input: $('#seek'), now: $('#time-now'), total: $('#time-total'), onSeek: (_id, to) => seek({ to }) });
-function renderTimeline() {
-  const { current, position, duration } = state.player;
-  // Sem duração informada, a TV ainda não está tocando: mostra a do catálogo, desligada.
-  const enabled = Boolean(current && duration);
-  seekBar.update({ id: current?.id || null, position: enabled ? position : 0, duration: duration || current?.video.duration || 0, enabled });
-  document.querySelectorAll('[data-seek]').forEach((b) => { b.disabled = !enabled; });
-}
-socket.on('player:position', ({ itemId, position, duration }) => {
-  if (!state || state.player.current?.id !== itemId) return;
-  Object.assign(state.player, { position, duration });
-  renderTimeline();
+$('#results').addEventListener('click', (e) => {
+  const btn = e.target.closest('.add');
+  if (btn) openAdd(results[btn.dataset.i]);
 });
-document.querySelectorAll('[data-seek]').forEach((b) => b.addEventListener('click', () => seek({ delta: Number(b.dataset.seek) })));
 
-function render() {
+// ---------- Entrar na fila ----------
+let adding = null;
+function openAdd(video) {
+  adding = video;
+  const stems = Boolean(state?.stems?.enabled);
+  const karaoke = video.kind === 'karaoke';
+  $('#add-thumb').src = video.thumbnail;
+  $('#add-title').textContent = shortTitle(video.title);
+  $('#add-info').textContent = videoInfo(video);
+  $('#add-sound').classList.toggle('hidden', !stems);
+  $('#add-band-hint').textContent = karaoke ? 'Esta versão já deve vir sem a voz do artista.' : 'Sem a voz do artista. A banda é preparada enquanto você espera.';
+  // Versão karaokê já vem sem voz: não vale a pena separar.
+  const band = !karaoke && localStorage.getItem('sound') !== 'original';
+  $(`#add-sound input[value="${band ? 1 : 0}"]`).checked = true;
+  $('#add-singer').value = myName();
+  showNameField(!myName());
+  renderAdd();
+  openDialog($('#add'));
+  if (!myName()) $('#add-singer').focus(); else $('#add-ok').focus();
+}
+function showNameField(on) {
+  $('#add-name').classList.toggle('hidden', !on);
+  $('#add-who').classList.toggle('hidden', on);
+  $('#add-name label').textContent = myName() ? 'Quem canta' : 'Qual é o seu nome?';
+  $('#add-name-hint').textContent = myName() ? 'Vale só para esta música.' : 'Ele aparece na TV quando chegar a sua vez.';
+}
+$('#add-who-edit').addEventListener('click', () => { showNameField(true); $('#add-singer').select(); });
+
+/** O que muda com o painel aberto: aviso de repetida e tempo até cantar. */
+function renderAdd() {
+  if (!adding || !state) return;
+  const id = adding.videoId;
   const { queue, player } = state;
-  const cur = player.current;
-  $('#now').classList.toggle('hidden', !cur);
-  if (cur) {
-    $('#now-thumb').src = cur.video.thumbnail;
-    $('#now-title').textContent = cur.video.title;
-    $('#now-singer').textContent = `🎤 ${cur.singer}`;
-    $('#btn-play').textContent = player.status === 'paused' ? '▶' : '⏸';
-    $('#lyrics-status').textContent = K.lyricsLabel(cur);
-    $('#offset').textContent = K.fmtOffset(player.lyricsOffset);
-    $('#btn-lyrics-toggle').textContent = player.showLyrics ? 'Ocultar' : 'Mostrar';
-    const st = player.lyricsStyle || { size: 1, shadow: false, position: 'bottom' };
-    $('#style-size').textContent = `${Math.round(st.size * 100)}%`;
-    $('#style-shadow').classList.toggle('on', Boolean(st.shadow));
-    $('#style-position').textContent = st.position === 'center' ? 'Centro' : 'Embaixo';
-    renderSound(cur);
-  }
-  renderTimeline();
-  const panelLabels = { auto: '🔄 Automático', pinned: '📌 Sempre', hidden: '🚫 Oculto' };
-  $('#btn-panel').textContent = panelLabels[player.queuePanel] || panelLabels.auto;
-  $('#queue-count').textContent = queue.length;
-  renderHistory();
-  $('#queue-empty').classList.toggle('hidden', queue.length > 0);
-  $('#queue').innerHTML = queue.map((item, i) => `
-    <li data-id="${esc(item.id)}">
-      <span class="pos">${i + 1}</span>
-      <img src="${esc(item.video.thumbnail)}" alt="" loading="lazy">
-      <div class="meta">
-        <span class="title">${esc(item.video.title)}</span>
-        <span class="sub">🎤 ${esc(item.singer)} <span class="tag ${item.lyricsStatus === 'found' ? 'found' : ''}">letra: ${K.lyricsLabel(item)}</span>${stemTag(item)}</span>
-      </div>
-      <div class="actions">
-        <button data-act="up" aria-label="Subir" ${i === 0 ? 'disabled' : ''}>▲</button>
-        <button data-act="lyrics" aria-label="Trocar letra">♪</button>
-        ${state.stems?.enabled ? `<button data-act="audio" aria-label="${item.separate ? 'Trocar para áudio original' : 'Trocar para voz e banda separadas'}" title="${item.separate ? 'Separado: toque para áudio original' : 'Original: toque para separar voz'}">${item.separate ? '🎚' : '🔊'}</button>` : ''}
-        <button data-act="remove" aria-label="Remover">✕</button>
-      </div>
-    </li>`).join('');
+  const at = queue.findIndex((i) => i.video.videoId === id);
+  const playing = player.current?.video.videoId === id;
+  const repeated = at >= 0 || playing;
+  $('#add-warning').classList.toggle('hidden', !repeated);
+  if (at >= 0) {
+    const wait = minutesLabel(etaList(state, player.position)[at]);
+    const who = sameSinger(queue[at].singer, myName()) ? 'Você' : queue[at].singer;
+    $('#add-warning-text').textContent = `${who} já colocou esta música na fila${wait === 'agora' ? '' : `, daqui a ${wait}`}.`;
+  } else if (playing) $('#add-warning-text').textContent = 'Esta música está tocando agora.';
+  $('#add-ok').textContent = repeated ? 'Colocar mesmo assim' : 'Entrar na fila';
+  $('#add-who-name').textContent = myName();
+  const wait = minutesLabel(queueEnd(state, player.position));
+  $('#add-when').textContent = !player.current && !queue.length ? 'Começa na TV em seguida' : wait === 'agora' ? 'Você canta logo em seguida' : `Você canta em cerca de ${wait}`;
+}
+$('#add-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const singer = $('#add-singer').value.trim();
+  if (!singer) { showNameField(true); return $('#add-singer').focus(); }
+  const separate = Boolean(state?.stems?.enabled) && $('#add-sound input[value="1"]').checked;
+  if (state?.stems?.enabled && adding.kind !== 'karaoke') localStorage.setItem('sound', separate ? 'band' : 'original');
+  const video = adding;
+  $('#add-ok').disabled = true;
+  setTimeout(() => { $('#add-ok').disabled = false; }, 1200); // evita entrar duas vezes com um toque duplo
+  send('queue:add', { video, singer, separate }, ({ item }) => {
+    if (!myName()) saveName(singer);
+    $('#add').close();
+    joined(item);
+  });
+});
+function joined(item) {
+  const pos = state ? state.queue.findIndex((i) => i.id === item.id) + 1 : 0;
+  toast(pos > 0 ? `${shortTitle(item.video.title)} entrou na fila, na posição ${pos}` : 'Já vai tocar na TV');
 }
 
-// ---------- Voz e banda (spec 007) ----------
-function stemTag(item) {
-  if (!state.stems?.enabled) return '';
-  if (!item.separate) return '<span class="tag">🔊 original</span>';
-  const info = K.stemInfo(state, item.video.videoId);
-  return `<span class="tag ${info.ready ? 'stem' : ''}" title="${esc(info.label)}">${info.icon} ${info.ready ? 'separado' : esc(info.label)}</span>`;
-}
-function setAudio(item, separate) {
-  if (!item) return;
-  socket.emit('queue:audio', { id: item.id, separate }, (res) => {
-    if (!res?.ok) return toast(res?.error || 'Não deu para trocar', 'error');
-    toast(separate ? 'Vai tocar com voz e banda separadas' : 'Vai tocar com o áudio original');
-  });
-}
-function renderSound(cur) {
-  const enabled = Boolean(state.stems?.enabled);
-  $('#sound-controls').classList.toggle('hidden', !enabled);
-  if (!enabled) return;
-  // A mesma música pode estar separada em outro item da fila: aqui vale o modo da que está tocando.
-  const info = cur.separate ? K.stemInfo(state, cur.video.videoId) : { ready: false, label: '' };
-  const mix = state.player.mix || { vocals: 0, band: 1 };
-  document.querySelectorAll('#sound-controls .sound-only').forEach((el) => el.classList.toggle('hidden', !info.ready));
-  $('#sound-off').classList.toggle('hidden', info.ready);
-  const waiting = K.waitingStems(state, cur);
-  $('#sound-off').textContent = waiting ? `A TV espera: ${info.label}` : cur.separate ? `Áudio original · ${info.label}` : 'Áudio original';
-  // Esperando: "Tocar já" passa para original. Original: oferece separar (troca sozinha quando ficar pronto).
-  const btn = $('#btn-skip-wait');
-  btn.classList.toggle('hidden', info.ready || (cur.separate && !waiting));
-  btn.textContent = waiting ? '▶ Tocar já com áudio original' : '🎚 Separar voz e banda';
-  $('#mix-vocals').textContent = K.pct(mix.vocals);
-  $('#mix-band').textContent = K.pct(mix.band);
-  $('#mix-guide').classList.toggle('on', mix.vocals > 0);
-  $('#tone').textContent = K.fmtTone(cur.tone);
-  $('#tone-reset').disabled = !cur.tone;
-}
-// Tom (spec 009): −1 e +1 somam meio tom; 0 volta ao original.
-document.querySelectorAll('#sound-controls [data-tone]').forEach((b) => b.addEventListener('click', () => {
-  const cur = state?.player.current;
-  if (!cur) return;
-  const step = Number(b.dataset.tone);
-  socket.emit('tone:set', step ? { id: cur.id, step } : { id: cur.id, tone: 0 }, (res) => {
-    if (!res?.ok) toast(res?.error || 'Não deu para mudar o tom', 'error');
-  });
-}));
-document.querySelectorAll('#sound-controls [data-mix]').forEach((b) => b.addEventListener('click', () => {
-  const mix = state?.player.mix || { vocals: 0, band: 1 };
-  const kind = b.dataset.mix;
-  if (kind === 'guide') return socket.emit('mix:set', { guide: true });
-  socket.emit('mix:set', { [kind]: Math.round((mix[kind] + Number(b.dataset.step)) * 10) / 10 });
-}));
-
-$('#btn-skip-wait').addEventListener('click', () => {
-  const cur = state?.player.current;
-  if (cur) setAudio(cur, !cur.separate);
+// ---------- Cantar de novo ----------
+const historyRow = (h, sub) => `
+  <li>
+    <img src="${esc(h.video.thumbnail)}" alt="" loading="lazy">
+    <div class="meta"><span class="title">${esc(shortTitle(h.video.title))}</span><span class="sub">${esc(sub)}</span></div>
+    <button class="again" data-id="${esc(h.id)}" aria-label="Cantar ${esc(shortTitle(h.video.title))} de novo">De novo</button>
+  </li>`;
+for (const sel of ['#today-list', '#history']) $(sel).addEventListener('click', async (e) => {
+  const btn = e.target.closest('.again');
+  if (!btn) return;
+  const singer = myName() || await editName();
+  if (singer) send('queue:readd', { historyId: btn.dataset.id, singer }, ({ item }) => joined(item));
 });
 
-function timeAgo(ts) {
-  const min = Math.round((Date.now() - ts) / 60000);
-  if (!ts) return '';
-  if (min < 1) return 'agora há pouco';
-  if (min < 60) return `há ${min} min`;
-  return `há ${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;
+// ---------- Desenho das telas ----------
+function render() {
+  $('#me-name').textContent = myName() || 'Seu nome';
+  if (!state) return;
+  renderResults();
+  renderHistory();
+  renderOptions();
+  renderControl();
+  renderTimes();
 }
+
+/** Tudo o que depende do ponto da música: roda a cada segundo. */
+function renderTimes() {
+  renderTurn();
+  renderQueue();
+  renderAdd();
+  renderPlaying();
+}
+
+function renderTurn() {
+  const { queue, player } = state;
+  const turn = nextTurn(state, myName(), player.position);
+  $('#stage-free').classList.toggle('hidden', Boolean(player.current || queue.length));
+  $('#turn').classList.toggle('hidden', !turn);
+  if (!turn) return;
+  const title = shortTitle(turn.item.video.title);
+  const wait = minutesLabel(turn.seconds);
+  $('#turn').classList.toggle('soon', turn.index <= 0);
+  if (turn.index < 0) {
+    setText('#turn-label', 'O palco é seu');
+    setText('#turn-when', 'É a sua vez');
+    setText('#turn-what', `${title}. Toque para abrir o controle.`);
+  } else if (turn.index === 0) {
+    setText('#turn-label', 'Prepare-se');
+    setText('#turn-when', wait === 'agora' ? 'É agora' : `${wait === '1 min' ? 'Falta' : 'Faltam'} ${wait}`);
+    setText('#turn-what', player.current ? `${title} entra logo depois de ${player.current.singer}.` : `${title} é a próxima.`);
+  } else {
+    setText('#turn-label', 'Sua vez');
+    setText('#turn-when', `Em ${wait}`);
+    setText('#turn-what', `${title}. ${turn.index === 1 ? 'Falta 1 música' : `Faltam ${turn.index} músicas`} antes da sua.`);
+  }
+}
+function setText(sel, text) { const el = $(sel); if (el.textContent !== text) el.textContent = text; }
+$('#turn').addEventListener('click', () => {
+  if (nextTurn(state, myName())?.index < 0) return openControl();
+  showTab('queue');
+  showQueuePane('next');
+});
 
 function renderHistory() {
   const hist = state.history || [];
-  $('#history-section').classList.toggle('hidden', !hist.length);
-  $('#history').innerHTML = hist.slice(0, 30).map((h) => `
-    <li data-id="${esc(h.id)}">
-      <img src="${esc(h.video.thumbnail)}" alt="" loading="lazy">
-      <div class="meta">
-        <span class="title">${esc(h.video.title)}</span>
-        <span class="sub">🎤 ${esc(h.singer)} · ${timeAgo(h.playedAt)}</span>
-      </div>
-      <button class="again" aria-label="Cantar de novo">↻ De novo</button>
-    </li>`).join('');
+  const today = hist.filter((h) => Date.now() - h.playedAt < 12 * 3600 * 1000).slice(0, 5);
+  $('#today').classList.toggle('hidden', !today.length);
+  setHtml($('#today-list'), today.map((h) => historyRow(h, `${h.singer} cantou ${K.timeAgo(h.playedAt)}`)).join(''));
+  $('#history-empty').classList.toggle('hidden', hist.length > 0);
+  setHtml($('#history'), hist.map((h) => historyRow(h, [h.singer, K.timeAgo(h.playedAt), h.tone ? `tom ${K.fmtTone(h.tone)}` : ''].filter(Boolean).join(' · '))).join(''));
 }
 
-$('#history').addEventListener('click', async (e) => {
-  const btn = e.target.closest('.again');
-  if (!btn) return;
-  const historyId = btn.closest('li').dataset.id;
-  const singer = await ensureSinger();
-  if (!singer) return;
-  btn.disabled = true;
-  socket.emit('queue:readd', { historyId, singer }, (res) => {
-    btn.disabled = false;
-    if (!res?.ok) return toast(res?.error || 'Não consegui readicionar', 'error');
-    const pos = state ? state.queue.findIndex((i) => i.id === res.item.id) + 1 : 0;
-    toast(pos > 0 ? `De volta à fila! Posição ${pos}.` : 'De volta! Já vai tocar.');
-  });
-});
-
-$('#queue').addEventListener('click', async (e) => {
-  const btn = e.target.closest('button[data-act]');
-  if (!btn) return;
-  const id = btn.closest('li').dataset.id;
-  const idx = state.queue.findIndex((i) => i.id === id);
-  if (btn.dataset.act === 'up') socket.emit('queue:move', { id, to: idx - 1 });
-  if (btn.dataset.act === 'remove') {
-    const item = state.queue[idx];
-    if (await ask({ title: 'Remover da fila?', text: `"${item.video.title}" · ${item.singer}`, ok: 'Remover', danger: true })) socket.emit('queue:remove', { id });
+// ---------- Fila ----------
+function songStatus(item) {
+  const out = [];
+  if (state.stems?.enabled) {
+    const info = K.stemInfo(state, item.video.videoId);
+    if (!item.separate) { if (item.lyricsStatus !== 'none') out.push('música original'); }
+    else if (info.failed) out.push('original, não deu para separar');
+    else out.push(info.ready ? info.label : info.progress ? `preparando, ${info.progress}%` : 'banda na espera');
   }
-  if (btn.dataset.act === 'lyrics') openLyricsPicker(state.queue[idx]);
-  if (btn.dataset.act === 'audio') setAudio(state.queue[idx], !state.queue[idx].separate);
+  if (item.lyricsStatus === 'none') out.push('sem letra');
+  return out;
+}
+function renderQueue() {
+  const { queue, player } = state;
+  setText('#queue-count', String(queue.length));
+  $('#queue-total').classList.toggle('hidden', !queue.length);
+  setText('#queue-total-time', minutesLabel(queueEnd(state, player.position)));
+  $('#queue-empty').classList.toggle('hidden', queue.length > 0);
+  $('#queue-hint').classList.toggle('hidden', !queue.length);
+  if (drag) return; // redesenhar agora tiraria a música do dedo
+  const etas = etaList(state, player.position);
+  setHtml($('#queue'), queue.map((item, i) => {
+    const mine = sameSinger(item.singer, myName());
+    const title = esc(shortTitle(item.video.title));
+    return `
+    <li data-id="${esc(item.id)}" class="${mine ? 'mine' : ''}">
+      <button class="open" aria-haspopup="dialog">
+        <img src="${esc(item.video.thumbnail)}" alt="" loading="lazy">
+        <span class="meta"><span class="title">${title}</span><span class="sub">${esc([mine ? 'Você' : item.singer, ...songStatus(item)].join(' · '))}</span></span>
+        <span class="when">${minutesLabel(etas[i])}</span>
+      </button>
+      <button class="grip" aria-label="Mudar ${title} de lugar. Use as setas para cima e para baixo.">${icon('grip-vertical')}</button>
+    </li>`;
+  }).join(''));
+}
+$('#queue').addEventListener('click', (e) => {
+  if (e.target.closest('.open')) openOptions(e.target.closest('li').dataset.id);
+});
+$('#queue').addEventListener('keydown', (e) => {
+  const grip = e.target.closest('.grip');
+  const step = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+  if (!grip || !step) return;
+  e.preventDefault();
+  const { id } = grip.closest('li').dataset;
+  moveSong(id, state.queue.findIndex((i) => i.id === id) + step);
+  $(`#queue li[data-id="${id}"] .grip`)?.focus();
+});
+/** Muda na tela na hora; o servidor confirma com o estado novo. */
+function moveSong(id, to) {
+  const from = state.queue.findIndex((i) => i.id === id);
+  if (from < 0 || to < 0 || to >= state.queue.length || to === from) return renderQueue();
+  if (!socket.connected) { renderQueue(); return toast('Sem conexão com o karaokê', 'error'); }
+  state.queue.splice(to, 0, ...state.queue.splice(from, 1));
+  renderQueue();
+  send('queue:move', { id, to });
+}
+
+// Arrastar pelos pontinhos: a música segue o dedo e as outras abrem espaço.
+const EDGE = 90; // px perto da borda em que a página rola sozinha
+let drag = null;
+$('#queue').addEventListener('pointerdown', (e) => {
+  const grip = e.target.closest('.grip');
+  if (!grip || e.button || drag) return;
+  const li = grip.closest('li');
+  const rows = [...$('#queue').children];
+  const tops = rows.map((r) => r.offsetTop);
+  const from = rows.indexOf(li);
+  drag = { li, rows, tops, from, to: from, startY: e.clientY + window.scrollY, y: e.clientY, id: li.dataset.id };
+  grip.setPointerCapture(e.pointerId);
+  li.classList.add('dragging');
+  $('#queue').classList.add('sorting');
+  drag.scroll = setInterval(() => {
+    const bottom = window.innerHeight - $('.dock').offsetHeight;
+    const by = drag.y < EDGE ? -8 : drag.y > bottom - EDGE / 2 ? 8 : 0;
+    if (by) { window.scrollBy(0, by); placeDrag(); }
+  }, 16);
+});
+$('#queue').addEventListener('pointermove', (e) => { if (drag) { drag.y = e.clientY; placeDrag(); } });
+function placeDrag() {
+  const { li, rows, tops, from } = drag;
+  const dy = drag.y + window.scrollY - drag.startY;
+  const mid = tops[from] + dy + li.offsetHeight / 2;
+  drag.to = Math.max(0, tops.filter((t, i) => i !== from && mid > t + rows[i].offsetHeight / 2).length);
+  li.style.transform = `translateY(${dy}px)`;
+  const gap = li.offsetHeight + (parseFloat(getComputedStyle(li).marginTop) || 0) * 2;
+  rows.forEach((r, i) => {
+    if (r === li) return;
+    const shift = i > from && i <= drag.to ? -gap : i < from && i >= drag.to ? gap : 0;
+    r.style.transform = shift ? `translateY(${shift}px)` : '';
+  });
+}
+function endDrag(e) {
+  if (!drag) return;
+  const { li, rows, id, to, scroll } = drag;
+  clearInterval(scroll);
+  drag = null;
+  li.classList.remove('dragging');
+  $('#queue').classList.remove('sorting');
+  for (const r of rows) r.style.transform = '';
+  if (e.type === 'pointerup') moveSong(id, to); else renderQueue();
+}
+$('#queue').addEventListener('pointerup', endDrag);
+$('#queue').addEventListener('pointercancel', endDrag);
+
+// ---------- Opções de uma música da fila ----------
+let optionsId = null;
+function openOptions(id) { optionsId = id; renderOptions(); openDialog($('#options')); }
+$('#options').addEventListener('close', () => { optionsId = null; });
+function renderOptions() {
+  if (!optionsId) return;
+  const i = state.queue.findIndex((x) => x.id === optionsId);
+  if (i < 0) return $('#options').close(); // tocou ou saiu da fila
+  const item = state.queue[i];
+  const wait = minutesLabel(etaList(state, state.player.position)[i]);
+  $('#opt-thumb').src = item.video.thumbnail;
+  setText('#opt-title', shortTitle(item.video.title));
+  setText('#opt-info', wait === 'agora' ? `${item.singer} canta agora` : `${item.singer} canta em ${wait}`);
+  $('#opt-first').classList.toggle('hidden', i === 0);
+  setText('#opt-lyrics-info', lyricsText(item));
+  $('#opt-sound').classList.toggle('hidden', !state.stems?.enabled);
+  setText('#opt-sound-title', item.separate ? 'Som: só a banda' : 'Som: música original');
+  setText('#opt-sound-info', item.separate ? 'Toque para ouvir a música original' : 'Toque para tirar a voz do artista');
+}
+const optionsItem = () => state.queue.find((x) => x.id === optionsId);
+$('#opt-first').addEventListener('click', () => {
+  const item = optionsItem();
+  $('#options').close();
+  if (item) send('queue:move', { id: item.id, to: 0 }, () => toast(`${item.singer} canta em seguida`));
+});
+$('#opt-lyrics').addEventListener('click', () => { const item = optionsItem(); $('#options').close(); openLyricsPicker(item); });
+$('#opt-sound').addEventListener('click', () => { const item = optionsItem(); if (item) setAudio(item, !item.separate); });
+$('#opt-remove').addEventListener('click', () => {
+  const item = optionsItem();
+  $('#options').close();
+  if (item) send('queue:remove', { id: item.id }, () => toast(`${shortTitle(item.video.title)} saiu da fila`));
+});
+const lyricsText = (item) => [item.lyrics?.artist, K.lyricsLabel(item)].filter(Boolean).join(', ');
+const setAudio = (item, separate) => send('queue:audio', { id: item.id, separate });
+
+// ---------- Barra roxa e Controle ----------
+function openControl() {
+  if (!state?.player.current) return;
+  showControlPane(state.stems?.enabled ? 'sound' : 'lyrics');
+  openDialog($('#control'));
+}
+$('#mini-open').addEventListener('click', openControl);
+$('#mini-up').addEventListener('click', openControl);
+$('#ctl-close').addEventListener('click', () => $('#control').close());
+
+/** A TV está parada esperando a banda ficar pronta? Com duração conhecida, ela já está tocando. */
+const isWaiting = () => K.waitingStems(state, state.player.current) && !state.player.duration;
+
+const seekBar = K.seekBar({
+  input: $('#seek'), now: $('#time-now'), total: $('#time-total'),
+  onSeek: (id, to) => send('player:seek', { id, to }),
+  onDrag: (pos) => {
+    const b = $('#seek-bubble');
+    b.classList.toggle('hidden', pos == null);
+    if (pos == null) return;
+    b.textContent = K.fmtTime(pos);
+    b.style.setProperty('--at', pos / $('#seek').max);
+  },
 });
 
-// ---------- Controles ----------
-$('#btn-play').addEventListener('click', () => socket.emit(state.player.status === 'paused' ? 'player:play' : 'player:pause'));
+/** Barra roxa e topo do Controle. */
+function renderPlaying() {
+  const { current: cur, status, position, duration } = state.player;
+  $('#mini').classList.toggle('hidden', !cur);
+  if (!cur) { if ($('#control').open) $('#control').close(); return; }
+  const waiting = isWaiting();
+  const live = Boolean(duration); // a TV já está tocando
+  const stem = K.stemInfo(state, cur.video.videoId);
+  const title = shortTitle(cur.video.title);
+  const part = waiting ? stem.progress / 100 : duration ? position / duration : 0;
+  const paused = status === 'paused';
+
+  setText('#mini-title', title);
+  K.paint($('#mini-title'), part);
+  setText('#mini-sub', waiting ? `Preparando a banda, ${stem.progress}%` : paused ? 'Em pausa' : `${cur.singer} está cantando`);
+  setHtml($('#mini-play'), icon(paused ? 'play' : 'pause'));
+  $('#mini-play').disabled = waiting;
+
+  setText('#ctl-state', waiting ? 'A TV está esperando' : 'Na TV agora');
+  setText('#ctl-title', title);
+  $('#ctl-title').parentElement.classList.toggle('long', title.length > 22);
+  K.paint($('#ctl-title'), part);
+  setText('#ctl-singer', waiting ? `${cur.singer} canta assim que a banda ficar pronta` : `${cur.singer} está cantando`);
+  $('#ctl-timeline').classList.toggle('hidden', waiting);
+  $('#ctl-preparing').classList.toggle('hidden', !waiting);
+  setText('#ctl-preparing-label', stem.label.charAt(0).toUpperCase() + stem.label.slice(1));
+  setText('#ctl-preparing-pct', `${stem.progress}%`);
+  setHtml($('#btn-play'), paused ? `${icon('play')}Tocar` : `${icon('pause')}Pausar`);
+  $$('[data-live]').forEach((b) => { b.disabled = !live; });
+  seekBar.update({ id: cur.id, position: live ? position : 0, duration: duration || cur.video.duration || 0, enabled: live });
+}
+const togglePlay = () => send(state.player.status === 'paused' ? 'player:play' : 'player:pause');
+$('#mini-play').addEventListener('click', togglePlay);
+$('#btn-play').addEventListener('click', togglePlay);
+$('#btn-restart').addEventListener('click', () => send('player:restart'));
+$$('[data-seek]').forEach((b) => b.addEventListener('click', () => send('player:seek', { id: state.player.current?.id, delta: Number(b.dataset.seek) })));
 $('#btn-skip').addEventListener('click', async () => {
-  const cur = state?.player.current;
-  const ok = await ask({ title: 'Pular a música atual?', text: cur ? `"${cur.video.title}" · ${cur.singer}` : '', ok: 'Pular', danger: true });
-  if (ok) socket.emit('player:skip');
+  const cur = state.player.current;
+  const next = state.queue[0];
+  if (!cur) return;
+  const ok = await ask({
+    title: `Pular ${shortTitle(cur.video.title)}?`,
+    text: `${isWaiting() ? `${cur.singer} ainda não cantou.` : `${cur.singer} ainda está cantando.`} ${next ? `A próxima é ${next.singer}, com ${shortTitle(next.video.title)}.` : 'Não há mais ninguém na fila.'}`,
+    ok: 'Pular música', cancel: 'Deixar tocar', danger: true,
+  });
+  if (!ok) return;
+  // Enquanto a pergunta estava aberta, a música pode ter acabado: não pula a de outra pessoa.
+  if (state.player.current?.id !== cur.id) return toast('A música já tinha mudado');
+  send('player:skip');
 });
-$('#btn-restart').addEventListener('click', () => socket.emit('player:restart'));
-document.querySelectorAll('[data-offset]').forEach((b) => b.addEventListener('click', () => socket.emit('lyrics:offset', { delta: Number(b.dataset.offset) })));
-$('#btn-lyrics-toggle').addEventListener('click', () => socket.emit('lyrics:toggle'));
-$('#btn-lyrics-change').addEventListener('click', () => openLyricsPicker(state.player.current));
 
-// ---------- Trocar letra ----------
+/** Abas Som, Letra e Tela. */
+function renderControl() {
+  const { current: cur, lyricsOffset, showLyrics, lyricsStyle: st, queuePanel } = state.player;
+  if (!cur) return;
+  renderSound(cur);
+  setSwitch('#btn-lyrics-toggle', showLyrics);
+  setText('#offset', K.fmtOffset(lyricsOffset));
+  setText('#lyrics-name', cur.lyrics?.track || 'Sem letra');
+  setText('#lyrics-info', lyricsText(cur));
+  setText('#style-size', K.pct(st.size));
+  setSwitch('#style-shadow', st.shadow);
+  setRadio('position', st.position);
+  setRadio('panel', queuePanel);
+}
+const setSwitch = (sel, on) => $(sel).setAttribute('aria-checked', String(Boolean(on)));
+const setRadio = (attr, value) => $$(`[data-${attr}]`).forEach((b) => b.setAttribute('aria-checked', String(b.dataset[attr] === value)));
+
+function renderSound(cur) {
+  const enabled = Boolean(state.stems?.enabled);
+  $('[data-ctl="sound"]').classList.toggle('hidden', !enabled);
+  if (!enabled) { if ($('[data-ctl="sound"]').getAttribute('aria-selected') === 'true') showControlPane('lyrics'); return; }
+  const info = K.stemInfo(state, cur.video.videoId);
+  const ready = cur.separate && info.ready;
+  const card = !cur.separate ? ['Tocando a música original', 'Dá para tirar a voz do artista. A troca acontece sozinha quando a banda ficar pronta.', 'Tirar a voz do artista']
+    : info.failed ? ['Não deu para separar esta música', 'Ela toca com a voz do artista. Outra versão da música pode funcionar.', '']
+      : isWaiting() ? ['Não quer esperar?', 'Comece já com a música original. Quando quiser, dá para tirar a voz aqui mesmo.', 'Tocar a original agora']
+        : [`Preparando a banda, ${info.progress}%`, 'Por enquanto toca a música original. A troca acontece sozinha.', 'Ficar com a original'];
+  $('#sound-card').classList.toggle('hidden', ready);
+  setText('#sound-card-title', card[0]);
+  setText('#sound-card-text', card[1]);
+  setText('#sound-card-btn', card[2]);
+  $('#sound-card-btn').classList.toggle('hidden', !card[2]);
+  $('#sound-note').classList.toggle('hidden', ready || info.failed);
+  $('#sound-on').classList.toggle('hidden', !ready);
+  const mix = state.player.mix;
+  for (const kind of ['vocals', 'band']) if (slider !== kind) paintSlider(kind, Math.round(mix[kind] * 100));
+  setSwitch('#mix-guide', mix.vocals > 0);
+  setText('#tone', cur.tone ? K.fmtTone(cur.tone) : '0');
+  $('#tone-reset').disabled = !cur.tone;
+  setHtml($('#tone-ruler'), Array.from({ length: 13 }, (_, i) => i - 6).map((n) => (n === cur.tone && n ? `<i class="at">${K.fmtTone(n)}</i>` : `<i class="${n ? '' : 'zero'}"></i>`)).join(''));
+}
+$('#sound-card-btn').addEventListener('click', () => { const cur = state.player.current; if (cur) setAudio(cur, !cur.separate); });
+$('#use-original').addEventListener('click', () => { const cur = state.player.current; if (cur) setAudio(cur, false); });
+
+let slider = null; // volume que está sob o dedo
+function paintSlider(kind, value) {
+  const input = $(`#mix-${kind}`);
+  input.value = value;
+  input.style.setProperty('--p', `${value}%`);
+  setText(`#mix-${kind}-val`, `${value}%`);
+}
+$$('input[data-mix]').forEach((input) => {
+  const kind = input.dataset.mix;
+  let timer = null;
+  const push = () => { clearTimeout(timer); timer = null; send('mix:set', { [kind]: Number(input.value) / 100 }); };
+  input.addEventListener('input', () => { slider = kind; paintSlider(kind, Number(input.value)); timer ||= setTimeout(push, 120); });
+  input.addEventListener('change', () => { push(); slider = null; });
+  input.addEventListener('blur', () => { slider = null; });
+});
+$('#mix-guide').addEventListener('click', () => send('mix:set', { guide: true }));
+$$('[data-tone]').forEach((b) => b.addEventListener('click', () => {
+  const id = state.player.current?.id;
+  const step = Number(b.dataset.tone);
+  send('tone:set', step ? { id, step } : { id, tone: 0 });
+}));
+
+$('#btn-lyrics-toggle').addEventListener('click', () => send('lyrics:toggle'));
+$$('[data-offset]').forEach((b) => b.addEventListener('click', () => send('lyrics:offset', { delta: Number(b.dataset.offset) })));
+$('#btn-lyrics-change').addEventListener('click', () => openLyricsPicker(state.player.current));
+$$('[data-size]').forEach((b) => b.addEventListener('click', () => send('lyrics:style', { size: Number(b.dataset.size) })));
+$$('[data-position]').forEach((b) => b.addEventListener('click', () => send('lyrics:style', { position: b.dataset.position })));
+$('#style-shadow').addEventListener('click', () => send('lyrics:style', { shadow: 'toggle' }));
+$$('[data-panel]').forEach((b) => b.addEventListener('click', () => send('queuePanel:set', { mode: b.dataset.panel })));
+
+// ---------- Trocar a letra ----------
 let pickerItem = null;
+let lyricsSeq = 0;
 function openLyricsPicker(item) {
   if (!item) return;
   pickerItem = item;
-  $('#lq').value = item.lyrics ? `${item.lyrics.artist} ${item.lyrics.track}` : item.video.title.replace(/[([].*?[)\]]/g, '').replace(/karaok[eê]/gi, '').trim();
-  $('#lyrics-results').innerHTML = '';
-  $('#lyrics-dialog').showModal();
-  searchLyricsCandidates();
+  $('#lq').value = item.lyrics ? `${item.lyrics.artist} ${item.lyrics.track}` : shortTitle(item.video.title).replace(/karaok[eê]/gi, '').trim();
+  openDialog($('#lyrics-dialog'));
+  searchLyrics();
 }
-$('#lyrics-form').addEventListener('submit', (e) => { e.preventDefault(); searchLyricsCandidates(); });
-async function searchLyricsCandidates() {
+$('#lyrics-form').addEventListener('submit', (e) => { e.preventDefault(); $('#lq').blur(); searchLyrics(); });
+async function searchLyrics() {
   const list = $('#lyrics-results');
-  list.innerHTML = '<li class="msg">Buscando…</li>';
+  const seq = ++lyricsSeq;
+  setHtml(list, '<li class="msg">Buscando…</li>');
   try {
-    const { results } = await getJson(`/api/lyrics/search?q=${encodeURIComponent($('#lq').value)}`);
-    if (!results.length) { list.innerHTML = '<li class="msg">Nenhuma letra encontrada.</li>'; return; }
-    list.innerHTML = results.map((r) => `
+    const { results: found } = await getJson(`/api/lyrics/search?q=${encodeURIComponent($('#lq').value)}`);
+    if (seq !== lyricsSeq) return;
+    setHtml(list, found.length ? found.map((r) => `
       <li>
-        <div class="meta">
-          <span class="title">${esc(r.track)}</span>
-          <span class="sub">${esc(r.artist)}${r.album ? ` · ${esc(r.album)}` : ''} · ${Math.floor(r.duration / 60)}:${String(Math.round(r.duration % 60)).padStart(2, '0')}
-            <span class="tag ${r.synced ? 'found' : ''}">${r.synced ? 'sincronizada' : 'sem tempo'}</span></span>
-        </div>
-        <button class="add" data-id="${r.id}" aria-label="Usar esta letra">✓</button>
-      </li>`).join('');
-    list.querySelectorAll('.add').forEach((b) => b.addEventListener('click', () => setLyrics(Number(b.dataset.id))));
+        <div class="meta"><span class="title">${esc(r.track)}</span><span class="sub">${esc([r.artist, K.fmtTime(r.duration), r.synced ? 'sincronizada' : 'sem tempo'].join(' · '))}</span></div>
+        ${r.id === pickerItem.lyrics?.id ? `<span class="using">${icon('check')}Em uso</span>` : `<button class="use" data-id="${Number(r.id)}" aria-label="Usar a letra de ${esc(r.artist)}">Usar</button>`}
+      </li>`).join('') : '<li class="msg">Nenhuma letra encontrada. Tente só o nome da música.</li>');
   } catch (err) {
-    list.innerHTML = `<li class="msg">${esc(err.message)}</li>`;
+    if (seq === lyricsSeq) setHtml(list, `<li class="msg">${esc(err.message)}</li>`);
   }
 }
+$('#lyrics-results').addEventListener('click', (e) => { const b = e.target.closest('.use'); if (b) setLyrics(Number(b.dataset.id)); });
+$('#btn-lyrics-none').addEventListener('click', () => setLyrics(null));
 function setLyrics(lyricsId) {
-  socket.emit('lyrics:set', { itemId: pickerItem.id, lyricsId }, (res) => {
-    if (!res?.ok) return toast(res?.error || 'Não consegui trocar a letra', 'error');
-    toast(lyricsId == null ? 'Letra removida' : 'Letra trocada!');
+  send('lyrics:set', { itemId: pickerItem.id, lyricsId }, () => {
+    toast(lyricsId == null ? 'A música fica sem letra' : 'Letra trocada');
     $('#lyrics-dialog').close();
   });
 }
-$('#btn-lyrics-none').addEventListener('click', () => setLyrics(null));
 
-$('#btn-panel').addEventListener('click', () => socket.emit('queuePanel:cycle'));
-
-// Aparência da letra na TV (spec 005)
-const STYLE_CHANGES = { 'size-down': { size: -0.1 }, 'size-up': { size: 0.1 }, shadow: { shadow: 'toggle' }, position: { position: 'toggle' } };
-document.querySelectorAll('.style-controls [data-style]').forEach((b) => b.addEventListener('click', () => socket.emit('lyrics:style', STYLE_CHANGES[b.dataset.style])));
+render();
+setInterval(() => { if (state) renderHistory(); }, 30000); // "há 12 min" anda sozinho

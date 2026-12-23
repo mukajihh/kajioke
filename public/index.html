@@ -3,138 +3,266 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#12091f">
+  <meta name="theme-color" content="#130A26">
   <title>Karaokê Central</title>
+  <link rel="preload" href="/fonts/barlow-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/theme.css">
   <link rel="stylesheet" href="/phone.css">
 </head>
 <body>
-  <header class="top">
-    <h1>🎤 Karaokê</h1>
-    <label class="singer">Seu nome <input id="singer" maxlength="30" placeholder="Como te chamam?" autocomplete="nickname"></label>
-  </header>
-
-  <section id="now" class="now hidden" aria-live="polite">
-    <img id="now-thumb" alt="">
-    <div class="now-info">
-      <small>Tocando agora</small>
-      <strong id="now-title"></strong>
-      <span id="now-singer"></span>
-    </div>
-    <div class="timeline">
-      <span id="time-now">0:00</span>
-      <input id="seek" class="seek" type="range" min="0" max="1" step="1" value="0" aria-label="Ponto da música" disabled>
-      <span id="time-total">-:--</span>
-    </div>
-    <div class="controls">
-      <button id="btn-restart" title="Recomeçar" aria-label="Recomeçar">⏮</button>
-      <button data-seek="-10" class="seek-step" title="Voltar 10 segundos" aria-label="Voltar 10 segundos" disabled>−10s</button>
-      <button id="btn-play" title="Pausar/continuar" aria-label="Pausar ou continuar">⏸</button>
-      <button data-seek="10" class="seek-step" title="Avançar 10 segundos" aria-label="Avançar 10 segundos" disabled>+10s</button>
-      <button id="btn-skip" title="Pular" aria-label="Pular">⏭</button>
-    </div>
-    <div class="lyrics-controls">
-      <span>Letra <b id="lyrics-status"></b></span>
-      <button data-offset="-0.5" aria-label="Letra mais cedo">−0,5s</button>
-      <span id="offset">0,0s</span>
-      <button data-offset="0.5" aria-label="Letra mais tarde">+0,5s</button>
-      <button id="btn-lyrics-toggle"></button>
-      <button id="btn-lyrics-change">Trocar</button>
-    </div>
-    <div class="lyrics-controls style-controls">
-      <span>Aparência</span>
-      <button data-style="size-down" aria-label="Diminuir fonte da letra">A−</button>
-      <span id="style-size">100%</span>
-      <button data-style="size-up" aria-label="Aumentar fonte da letra">A+</button>
-      <button data-style="shadow" id="style-shadow">Sombra</button>
-      <button data-style="position" id="style-position">Embaixo</button>
-    </div>
-    <div id="sound-controls" class="lyrics-controls sound-controls hidden">
-      <span>Som</span>
-      <span id="sound-off" class="sound-note"></span>
-      <button id="btn-skip-wait" class="hidden">▶ Tocar já com áudio original</button>
-      <button data-mix="guide" id="mix-guide" class="sound-only">🎤 Voz guia</button>
-      <span id="sound-on" class="sound-on sound-only">
-        <span class="mix-pair">
-          <button data-mix="vocals" data-step="-0.1" aria-label="Menos voz">−</button>
-          <span class="mix-val">Voz <b id="mix-vocals">0%</b></span>
-          <button data-mix="vocals" data-step="0.1" aria-label="Mais voz">+</button>
-        </span>
-        <span class="mix-pair">
-          <button data-mix="band" data-step="-0.1" aria-label="Menos banda">−</button>
-          <span class="mix-val">Banda <b id="mix-band">100%</b></span>
-          <button data-mix="band" data-step="0.1" aria-label="Mais banda">+</button>
-        </span>
-      </span>
-      <span class="sound-on sound-only">
-        <span class="mix-pair">
-          <button data-tone="-1" aria-label="Descer meio tom">−</button>
-          <span class="mix-val">Tom <b id="tone">Normal</b></span>
-          <button data-tone="1" aria-label="Subir meio tom">+</button>
-        </span>
-        <button data-tone="0" id="tone-reset" aria-label="Voltar ao tom original">Tom original</button>
-      </span>
-    </div>
-  </section>
-
-  <nav class="tabs" role="tablist">
-    <button role="tab" data-tab="search" class="active">Buscar</button>
-    <button role="tab" data-tab="queue">Fila <span id="queue-count" class="badge">0</span></button>
-  </nav>
+  <p id="offline" class="offline hidden" role="alert">
+    <svg class="icon" aria-hidden="true"><use href="/icons.svg#wifi-off"/></svg>
+    <span><b>Sem conexão com o karaokê</b>Confira se você está no Wi-Fi da festa. Tentando de novo.</span>
+  </p>
 
   <main>
-    <section id="tab-search" class="tab">
-      <form id="search-form" class="search">
-        <input id="q" type="search" placeholder="Música, artista ou link do YouTube" enterkeyhint="search" autocomplete="off">
-        <button type="submit">Buscar</button>
+    <section id="tab-search" class="tab" aria-labelledby="h-search">
+      <header id="search-head" class="head">
+        <h1 id="h-search">Cantar</h1>
+        <button id="me" class="pill" aria-label="Trocar seu nome"><svg class="icon" aria-hidden="true"><use href="/icons.svg#user-round"/></svg><span id="me-name"></span></button>
+      </header>
+      <form id="search-form" class="search" role="search">
+        <svg class="icon" aria-hidden="true"><use href="/icons.svg#search"/></svg>
+        <input id="q" type="search" placeholder="Música, artista ou link do YouTube" aria-label="Música, artista ou link do YouTube" enterkeyhint="search" autocomplete="off">
+        <button type="button" id="q-clear" class="hidden" aria-label="Limpar a busca"><svg class="icon" aria-hidden="true"><use href="/icons.svg#x"/></svg></button>
       </form>
-      <label class="check"><input type="checkbox" id="karaoke"> Só versões karaokê</label>
-      <p id="search-msg" class="msg"></p>
-      <ul id="results" class="list"></ul>
+      <div id="filters" class="chips" role="radiogroup" aria-label="Versões">
+        <button type="button" role="radio" data-karaoke="0" aria-checked="true">Tudo</button>
+        <button type="button" role="radio" data-karaoke="1" aria-checked="false">Só karaokê</button>
+      </div>
+
+      <p id="search-msg" class="msg hidden" role="status"></p>
+      <ul id="results" class="list hidden"></ul>
+
+      <div id="home">
+        <div id="stage-free" class="stage-free hidden">
+          <h2>O palco está livre</h2>
+          <p class="lead">Escolha uma música e ela começa na TV em seguida.</p>
+          <p>Também dá para colar um link do YouTube na busca.</p>
+        </div>
+        <button id="turn" class="turn hidden">
+          <span id="turn-label"></span>
+          <strong id="turn-when"></strong>
+          <span id="turn-what"></span>
+        </button>
+        <section id="today" class="hidden">
+          <h2 class="sub-head">Já tocaram hoje</h2>
+          <ul id="today-list" class="list"></ul>
+        </section>
+      </div>
     </section>
 
-    <section id="tab-queue" class="tab hidden">
-      <div class="queue-tools">
-        <span>Fila na TV</span>
-        <button id="btn-panel" aria-label="Alternar painel da fila na TV"></button>
+    <section id="tab-queue" class="tab hidden" aria-labelledby="h-queue">
+      <header class="head">
+        <h1 id="h-queue">Fila</h1>
+        <span id="queue-total" class="pill hidden" title="Tempo até a fila acabar"><svg class="icon" aria-hidden="true"><use href="/icons.svg#clock"/></svg><span id="queue-total-time"></span></span>
+      </header>
+      <div class="segmented" role="tablist" aria-label="Fila">
+        <button role="tab" data-queue="next" aria-selected="true">Próximas</button>
+        <button role="tab" data-queue="history" aria-selected="false">Já tocaram</button>
       </div>
-      <p id="queue-empty" class="msg">A fila está vazia. Bora cantar!</p>
-      <ol id="queue" class="list"></ol>
-      <section id="history-section" class="history hidden">
-        <h2>Já tocaram</h2>
+      <div id="queue-next">
+        <ol id="queue" class="list"></ol>
+        <p id="queue-hint" class="note hidden">Arraste pelos pontinhos para mudar a ordem. Toque na música para ver mais.</p>
+        <p id="queue-empty" class="msg">A fila está vazia. Busque uma música em Cantar.</p>
+      </div>
+      <div id="queue-history" class="hidden">
         <ul id="history" class="list"></ul>
-      </section>
+        <p id="history-empty" class="msg">Quem cantar aparece aqui.</p>
+      </div>
     </section>
   </main>
 
-  <dialog id="lyrics-dialog">
-    <form method="dialog" class="dialog-head">
-      <strong>Escolher letra</strong>
-      <button aria-label="Fechar">✕</button>
-    </form>
-    <form id="lyrics-form" class="search">
-      <input id="lq" type="search" placeholder="Artista e música" enterkeyhint="search">
-      <button type="submit">Buscar</button>
-    </form>
-    <ul id="lyrics-results" class="list"></ul>
-    <button id="btn-lyrics-none" class="ghost">Sem letra para esta música</button>
+  <footer class="dock">
+    <div id="mini" class="mini hidden">
+      <button id="mini-open" class="mini-open" aria-label="Abrir o controle da TV">
+        <span class="mini-title"><span id="mini-title" class="painted"></span></span>
+        <span id="mini-sub"></span>
+      </button>
+      <button id="mini-play" aria-label="Pausar ou continuar"></button>
+      <button id="mini-up" aria-hidden="true" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-up"/></svg></button>
+    </div>
+    <nav class="tabs" aria-label="Telas">
+      <button data-tab="search" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mic-vocal"/></svg>Cantar</button>
+      <button data-tab="queue"><svg class="icon" aria-hidden="true"><use href="/icons.svg#list-music"/></svg>Fila <span id="queue-count" class="badge">0</span></button>
+    </nav>
+  </footer>
+
+  <!-- Controle: o que está na TV agora -->
+  <dialog id="control" class="control" aria-labelledby="ctl-title">
+    <section class="ctl-top">
+      <div class="ctl-bar">
+        <button id="ctl-close" class="icon-btn" aria-label="Fechar o controle"><svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down"/></svg></button>
+        <span id="ctl-state"></span>
+      </div>
+      <h2 class="ctl-title"><span id="ctl-title" class="painted"></span></h2>
+      <p id="ctl-singer"></p>
+      <div id="ctl-timeline" class="timeline">
+        <span id="time-now">0:00</span>
+        <span class="track">
+          <output id="seek-bubble" class="bubble hidden"></output>
+          <input id="seek" class="seek" type="range" min="0" max="1" step="1" value="0" aria-label="Ponto da música" disabled>
+        </span>
+        <span id="time-total">-:--</span>
+      </div>
+      <div id="ctl-preparing" class="preparing hidden"><span id="ctl-preparing-label"></span><span id="ctl-preparing-pct"></span></div>
+      <div class="transport">
+        <button id="btn-restart" data-live><svg class="icon" aria-hidden="true"><use href="/icons.svg#skip-back"/></svg>Início</button>
+        <button data-seek="-10" data-live aria-label="Voltar 10 segundos"><svg class="icon" aria-hidden="true"><use href="/icons.svg#rotate-ccw"/></svg>−10 s</button>
+        <button id="btn-play" class="main" data-live></button>
+        <button data-seek="10" data-live aria-label="Avançar 10 segundos"><svg class="icon" aria-hidden="true"><use href="/icons.svg#rotate-cw"/></svg>+10 s</button>
+        <button id="btn-skip"><svg class="icon" aria-hidden="true"><use href="/icons.svg#skip-forward"/></svg>Pular</button>
+      </div>
+    </section>
+
+    <section class="ctl-body">
+      <div id="ctl-tabs" class="segmented" role="tablist" aria-label="Ajustes">
+        <button role="tab" data-ctl="sound" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="/icons.svg#volume-2"/></svg>Som</button>
+        <button role="tab" data-ctl="lyrics" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="/icons.svg#captions"/></svg>Letra</button>
+        <button role="tab" data-ctl="screen" aria-selected="false"><svg class="icon" aria-hidden="true"><use href="/icons.svg#tv"/></svg>Tela</button>
+      </div>
+
+      <div id="ctl-sound" class="pane">
+        <div id="sound-card" class="card hidden">
+          <h3 id="sound-card-title"></h3>
+          <p id="sound-card-text"></p>
+          <button id="sound-card-btn" class="btn primary"></button>
+        </div>
+        <p id="sound-note" class="note hidden">Os volumes e o tom aparecem quando a banda estiver pronta.</p>
+        <div id="sound-on" class="pane hidden">
+          <div class="slider">
+            <label for="mix-vocals"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mic-vocal"/></svg>Voz do artista</label><output id="mix-vocals-val" class="num"></output>
+            <input id="mix-vocals" class="seek" type="range" min="0" max="100" step="5" data-mix="vocals">
+          </div>
+          <div class="row">
+            <span class="row-text" id="l-guide"><b>Voz guia</b><small>Deixa a voz do artista em 25% para ajudar</small></span>
+            <button id="mix-guide" class="switch" role="switch" aria-checked="false" aria-labelledby="l-guide"></button>
+          </div>
+          <div class="slider">
+            <label for="mix-band"><svg class="icon" aria-hidden="true"><use href="/icons.svg#guitar"/></svg>Banda</label><output id="mix-band-val" class="num"></output>
+            <input id="mix-band" class="seek" type="range" min="0" max="100" step="5" data-mix="band">
+          </div>
+          <hr>
+          <div class="row">
+            <b>Tom</b>
+            <span class="stepper">
+              <button data-tone="-1" aria-label="Descer meio tom"><svg class="icon" aria-hidden="true"><use href="/icons.svg#minus"/></svg></button>
+              <output id="tone" class="num"></output>
+              <button data-tone="1" aria-label="Subir meio tom"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"/></svg></button>
+            </span>
+          </div>
+          <div id="tone-ruler" class="ruler" aria-hidden="true"></div>
+          <div class="row"><small>Cada toque muda meio tom</small><button data-tone="0" id="tone-reset" class="link">Voltar ao original</button></div>
+          <hr>
+          <button id="use-original" class="btn">Ouvir a música original</button>
+        </div>
+      </div>
+
+      <div id="ctl-lyrics" class="pane hidden">
+        <div class="row"><b id="l-lyrics">Mostrar a letra na TV</b><button id="btn-lyrics-toggle" class="switch" role="switch" aria-checked="true" aria-labelledby="l-lyrics"></button></div>
+        <div>
+          <div class="row"><b>A letra não está no tempo?</b><output id="offset" class="num"></output></div>
+          <div class="pair">
+            <button data-offset="-0.5" class="btn">Mais cedo</button>
+            <button data-offset="0.5" class="btn">Mais tarde</button>
+          </div>
+          <small>Cada toque muda meio segundo.</small>
+        </div>
+        <hr>
+        <div>
+          <b>Letra em uso</b>
+          <div class="card in-use"><svg class="icon" aria-hidden="true"><use href="/icons.svg#captions"/></svg><span class="row-text"><b id="lyrics-name"></b><small id="lyrics-info"></small></span><button id="btn-lyrics-change" class="link">Trocar</button></div>
+        </div>
+      </div>
+
+      <div id="ctl-screen" class="pane hidden">
+        <div class="row">
+          <b>Tamanho da letra</b>
+          <span class="stepper">
+            <button data-size="-0.1" aria-label="Diminuir a letra"><svg class="icon" aria-hidden="true"><use href="/icons.svg#minus"/></svg></button>
+            <output id="style-size" class="num"></output>
+            <button data-size="0.1" aria-label="Aumentar a letra"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"/></svg></button>
+          </span>
+        </div>
+        <div>
+          <b id="l-position">Lugar da letra</b>
+          <div class="minis" role="radiogroup" aria-labelledby="l-position">
+            <button role="radio" data-position="bottom"><i class="screen low"></i>Embaixo</button>
+            <button role="radio" data-position="center"><i class="screen mid"></i>Centro</button>
+          </div>
+        </div>
+        <div class="row"><b id="l-shadow">Faixa escura atrás da letra</b><button id="style-shadow" class="switch" role="switch" aria-checked="false" aria-labelledby="l-shadow"></button></div>
+        <div>
+          <b id="l-panel">Fila na TV</b>
+          <div class="minis" role="radiogroup" aria-labelledby="l-panel">
+            <button role="radio" data-panel="auto"><i class="screen panel short"></i>Quando mudar</button>
+            <button role="radio" data-panel="pinned"><i class="screen panel"></i>Sempre</button>
+            <button role="radio" data-panel="hidden"><i class="screen corner"></i>Nunca</button>
+          </div>
+        </div>
+      </div>
+    </section>
   </dialog>
 
-  <dialog id="ask" class="ask" aria-labelledby="ask-title">
+  <!-- Entrar na fila -->
+  <dialog id="add" class="sheet" aria-labelledby="add-title">
+    <form id="add-form" method="dialog">
+      <header class="song"><img id="add-thumb" alt=""><span class="row-text"><b id="add-title"></b><small id="add-info"></small></span><button type="button" data-close class="icon-btn" aria-label="Fechar"><svg class="icon" aria-hidden="true"><use href="/icons.svg#x"/></svg></button></header>
+      <p id="add-warning" class="warning hidden"><svg class="icon" aria-hidden="true"><use href="/icons.svg#triangle-alert"/></svg><span id="add-warning-text"></span></p>
+      <div id="add-name" class="field hidden">
+        <label for="add-singer">Qual é o seu nome?</label>
+        <input id="add-singer" maxlength="30" placeholder="Como te chamam?" autocomplete="nickname">
+        <small id="add-name-hint">Ele aparece na TV quando chegar a sua vez.</small>
+      </div>
+      <fieldset id="add-sound" class="choices hidden">
+        <legend>O que você quer ouvir?</legend>
+        <label><input type="radio" name="sound" value="1"><svg class="icon" aria-hidden="true"><use href="/icons.svg#guitar"/></svg><span class="row-text"><b>Só a banda</b><small id="add-band-hint"></small></span><i class="dot"><svg class="icon" aria-hidden="true"><use href="/icons.svg#check"/></svg></i></label>
+        <label><input type="radio" name="sound" value="0"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mic-vocal"/></svg><span class="row-text"><b>Música original</b><small>Toca como está no YouTube.</small></span><i class="dot"><svg class="icon" aria-hidden="true"><use href="/icons.svg#check"/></svg></i></label>
+      </fieldset>
+      <div id="add-who" class="row"><span>Quem canta</span><button type="button" id="add-who-edit" class="who-edit"><b id="add-who-name"></b><svg class="icon" aria-hidden="true"><use href="/icons.svg#pencil"/></svg></button></div>
+      <button id="add-ok" class="btn primary">Entrar na fila</button>
+      <p id="add-when" class="note center"></p>
+    </form>
+  </dialog>
+
+  <!-- Opções de uma música da fila -->
+  <dialog id="options" class="sheet" aria-labelledby="opt-title">
+    <header class="song"><img id="opt-thumb" alt=""><span class="row-text"><b id="opt-title"></b><small id="opt-info"></small></span></header>
+    <div class="menu">
+      <button id="opt-first"><svg class="icon" aria-hidden="true"><use href="/icons.svg#arrow-up-to-line"/></svg><span class="row-text"><b>Cantar em seguida</b><small>Vai para o começo da fila</small></span></button>
+      <button id="opt-lyrics"><svg class="icon" aria-hidden="true"><use href="/icons.svg#captions"/></svg><span class="row-text"><b>Trocar a letra</b><small id="opt-lyrics-info"></small></span><svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-right"/></svg></button>
+      <button id="opt-sound"><svg class="icon" aria-hidden="true"><use href="/icons.svg#guitar"/></svg><span class="row-text"><b id="opt-sound-title"></b><small id="opt-sound-info"></small></span></button>
+      <button id="opt-remove" class="danger"><svg class="icon" aria-hidden="true"><use href="/icons.svg#trash-2"/></svg><b>Tirar da fila</b></button>
+    </div>
+    <button data-close class="btn">Fechar</button>
+  </dialog>
+
+  <!-- Trocar a letra -->
+  <dialog id="lyrics-dialog" class="sheet tall" aria-labelledby="ly-title">
+    <header class="sheet-head"><h2 id="ly-title">Trocar a letra</h2><button data-close class="icon-btn" aria-label="Fechar"><svg class="icon" aria-hidden="true"><use href="/icons.svg#x"/></svg></button></header>
+    <form id="lyrics-form" class="search">
+      <svg class="icon" aria-hidden="true"><use href="/icons.svg#search"/></svg>
+      <input id="lq" type="search" placeholder="Artista e música" aria-label="Artista e música" enterkeyhint="search" autocomplete="off">
+    </form>
+    <ul id="lyrics-results" class="list"></ul>
+    <button id="btn-lyrics-none" class="btn">Cantar sem letra</button>
+  </dialog>
+
+  <!-- Pergunta curta: confirmar ou digitar o nome -->
+  <dialog id="ask" class="sheet" aria-labelledby="ask-title">
     <form method="dialog" id="ask-form">
       <h2 id="ask-title"></h2>
       <p id="ask-text"></p>
-      <input id="ask-input" maxlength="30" autocomplete="nickname" class="hidden">
-      <div class="ask-actions">
-        <button type="button" id="ask-cancel" class="ghost-btn">Cancelar</button>
-        <button type="submit" id="ask-ok" class="primary">OK</button>
-      </div>
+      <input id="ask-input" maxlength="30" autocomplete="nickname" class="text-input hidden" aria-labelledby="ask-title">
+      <button type="submit" id="ask-ok" class="btn primary"></button>
+      <button type="button" id="ask-cancel" class="btn"></button>
     </form>
   </dialog>
 
-  <div id="toast" class="toast" role="status"></div>
+  <div id="toast" class="toast" role="status" popover="manual"></div>
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="/shared.js"></script>
-  <script src="/phone.js"></script>
+  <script type="module" src="/phone.js"></script>
 </body>
 </html>
