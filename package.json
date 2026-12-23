@@ -1,6 +1,6 @@
 {
   "name": "karaoke-central",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Central de karaokê local: YouTube na TV, letras sincronizadas e fila pelo celular",
   "type": "module",
   "main": "src/server.js",
