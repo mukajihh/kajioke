@@ -30,6 +30,7 @@ Quem está na festa vê o mesmo personagem na TV, no celular e na aba do navegad
 - **RF-004**: Na TV, o logo DEVE aparecer na abertura e na espera, sem cobrir o QR code, o endereço ou os avisos.
 - **RF-005**: No celular, o logo DEVE aparecer no topo de Cantar e Fila e em "O palco está livre".
 - **RF-006**: Os instaladores e atalhos DEVEM usar o mesmo ícone do favicon.
+- **RF-007**: No celular, o roxo, o amarelo, o vermelho e o verde, e o texto e os ícones sobre eles, DEVEM manter as cores com o modo escuro forçado do navegador. Os campos de digitar podem ficar escuros.
 
 ## Critérios de sucesso
 - **CS-001**: Olhos e boca distinguíveis a 16 × 16 px.

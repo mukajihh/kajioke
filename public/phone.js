@@ -38,6 +38,17 @@ async function getJson(url) {
 }
 
 // ---------- Aviso rápido ----------
+/** Desenho de cada ícone como máscara, para o CSS pintar com cores que o modo escuro forçado do navegador não troca (spec 016). */
+fetch('/icons.svg').then((r) => r.text()).then((svg) => {
+  const style = document.createElement('style');
+  style.textContent = [...svg.matchAll(/<symbol id="([\w-]+)" viewBox="([^"]+)">(.*?)<\/symbol>/gs)].map(([, id, box, body]) => {
+    const shape = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+    return `.icon:has(> use[href$="#${id}"]) { --shape:url("data:image/svg+xml,${encodeURIComponent(shape)}"); }`;
+  }).join('\n');
+  document.head.append(style);
+  document.documentElement.classList.add('shapes');
+}).catch(() => { /* sem as máscaras, ficam os ícones normais */ });
+
 let toastTimer;
 function toast(message, kind = 'info') {
   const el = $('#toast');
