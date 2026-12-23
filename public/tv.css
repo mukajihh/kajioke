@@ -140,3 +140,21 @@ body.mouse-active, body.mouse-active * { cursor:default; }
 /* Readicionar do histórico (spec 006): o botão só aparece com o mouse ativo */
 #hist-list .again { visibility:hidden; font-size:2.6vh; width:5vh; height:5vh; border:0; border-radius:1vh; background:var(--accent); color:#fff; cursor:pointer; }
 body.mouse-active #hist-list .again { visibility:visible; }
+/* ---------- Barra de reprodução (spec 011) ---------- */
+.playbar { position:fixed; left:2vw; right:2vw; bottom:2.5vh; z-index:4; display:flex; align-items:center; gap:1vh; padding:1vh 1.6vh; background:rgba(14,7,26,.9);
+  border:.2vh solid rgba(255,255,255,.12); border-radius:1.8vh; transform:translateY(160%); visibility:hidden; transition:transform .3s ease, right .45s ease, visibility 0s .3s; }
+body.has-video.mouse-active .playbar, body.has-video.playbar-open .playbar { transform:none; visibility:visible; transition:transform .3s ease, right .45s ease; }
+body.sheet-open .playbar { right:calc(var(--sheet-w) + 1vw); }
+.playbar button { font:inherit; font-size:2.4vh; font-weight:700; color:#fff; background:rgba(255,255,255,.1); border:0; border-radius:1vh; min-width:7vh; padding:.8vh 1.2vh; white-space:nowrap; cursor:pointer; }
+.playbar button:hover { background:rgba(255,255,255,.22); }
+.playbar button.confirm { background:var(--accent); }
+.pb-time { font-size:2.6vh; font-weight:700; font-variant-numeric:tabular-nums; margin:0 .6vh; }
+.seek { --p:0%; flex:1; min-width:0; height:4vh; margin:0; background:transparent; appearance:none; -webkit-appearance:none; }
+.playbar .seek, .playbar button { cursor:pointer !important; }
+.seek::-webkit-slider-runnable-track { height:1vh; border-radius:.5vh; background:linear-gradient(to right,var(--accent) var(--p),rgba(255,255,255,.25) var(--p)); }
+.seek::-moz-range-track { height:1vh; border-radius:.5vh; background:linear-gradient(to right,var(--accent) var(--p),rgba(255,255,255,.25) var(--p)); }
+.seek::-webkit-slider-thumb { -webkit-appearance:none; width:2.6vh; height:2.6vh; margin-top:-.8vh; border-radius:50%; background:#fff; }
+.seek::-moz-range-thumb { width:2.6vh; height:2.6vh; border:0; border-radius:50%; background:#fff; }
+.playbar :focus-visible { outline:.3vh solid #fff; outline-offset:.3vh; }
+/* A letra embaixo sobe para a barra não cobrir */
+body.has-video.mouse-active:not(.ly-center) .lyrics, body.has-video.playbar-open:not(.ly-center) .lyrics { bottom:11vh; }

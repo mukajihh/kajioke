@@ -114,6 +114,18 @@
     </span>
   </div>
 
+  <!-- Barra de reprodução (spec 011): aparece com o mouse ou quando alguém muda o ponto pelo celular -->
+  <div id="playbar" class="playbar" role="toolbar" aria-label="Reprodução">
+    <button id="pb-restart" title="Recomeçar (Home)" aria-label="Recomeçar">⏮</button>
+    <button data-seek="-10" title="Voltar 10 segundos (←)" aria-label="Voltar 10 segundos">−10s</button>
+    <button id="pb-play" title="Pausar ou continuar (Espaço)" aria-label="Pausar ou continuar">⏸</button>
+    <button data-seek="10" title="Avançar 10 segundos (→)" aria-label="Avançar 10 segundos">+10s</button>
+    <button id="pb-skip" title="Pular" aria-label="Pular">⏭</button>
+    <span id="pb-now" class="pb-time">0:00</span>
+    <input id="pb-seek" class="seek" type="range" min="0" max="1" step="1" value="0" aria-label="Ponto da música">
+    <span id="pb-total" class="pb-time">-:--</span>
+  </div>
+
   <!-- Faixas separadas (spec 007): tocam no lugar do áudio do YouTube, presas ao tempo do vídeo -->
   <audio id="stem-vocals" preload="auto"></audio>
   <audio id="stem-band" preload="auto"></audio>

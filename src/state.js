@@ -6,6 +6,7 @@ import { nextPanelMode, PANEL_MODES } from './queue-eta.js';
 import { DEFAULT_STYLE, normalizeStyle, applyStyleChange } from './lyrics-style.js';
 import { DEFAULT_MIX, normalizeMix, applyMixChange } from './stems-plan.js';
 import { normalizeTone, applyToneChange } from './tone.js';
+import { livePosition, seekTarget } from './playback.js';
 
 const HISTORY_MAX = 50;
 const OFFSET_LIMIT = 10;
@@ -13,7 +14,7 @@ const OFFSET_LIMIT = 10;
 export function emptyState() {
   return {
     queue: [],
-    player: { current: null, status: 'idle', position: 0, lyricsOffset: 0, showLyrics: true, queuePanel: 'auto', lyricsStyle: { ...DEFAULT_STYLE }, mix: { ...DEFAULT_MIX } },
+    player: { current: null, status: 'idle', position: 0, duration: 0, lyricsOffset: 0, showLyrics: true, queuePanel: 'auto', lyricsStyle: { ...DEFAULT_STYLE }, mix: { ...DEFAULT_MIX } },
     history: [],
   };
 }
@@ -31,6 +32,7 @@ export class Store {
     this.saveDelay = saveDelay;
     this.state = emptyState();
     this._timer = null;
+    this._clock = { at: 0, moving: false }; // último aviso de tempo da TV (spec 011)
     if (file) this.load();
   }
 
@@ -154,6 +156,7 @@ export class Store {
     p.current = this.state.queue.shift() || null;
     p.status = p.current ? 'playing' : 'idle';
     p.position = 0;
+    p.duration = 0;
     p.lyricsOffset = 0;
     this._changed();
     return p.current;
@@ -166,6 +169,7 @@ export class Store {
     p.current = this.state.queue.shift();
     p.status = 'playing';
     p.position = 0;
+    p.duration = 0;
     p.lyricsOffset = 0;
     if (notify) this._changed();
     return true;
@@ -186,9 +190,39 @@ export class Store {
   }
 
   /** Progresso informado pela TV; não grava em disco nem dispara broadcast. */
-  progress(itemId, position) {
+  progress(itemId, position, { duration, moving = false } = {}) {
     const p = this.state.player;
-    if (p.current?.id === itemId && Number.isFinite(position)) p.position = position;
+    if (!itemId || p.current?.id !== itemId || !Number.isFinite(position)) return false;
+    p.position = position;
+    if (Number.isFinite(duration) && duration > 0) p.duration = duration;
+    this._clock = { at: Date.now(), moving };
+    return true;
+  }
+
+  /** Muda o ponto da música atual (spec 011): { to } absoluto ou { delta }. Devolve o ponto novo. */
+  seek(itemId, change) {
+    const p = this.state.player;
+    if (!p.current || p.current.id !== itemId) throw new Error('A música já mudou');
+    if (!p.duration) throw new Error('A música ainda não começou na TV');
+    const target = seekTarget(livePosition({ position: p.position, ...this._clock }), p.duration, change);
+    if (target == null) throw new Error('Ponto da música inválido');
+    // Parado até o próximo aviso da TV: assim toques seguidos somam exatamente.
+    p.position = target;
+    this._clock = { at: Date.now(), moving: false };
+    return target;
+  }
+
+  /** Volta ao começo da música atual e toca. */
+  restart() {
+    this.state.player.position = 0;
+    this._clock = { at: Date.now(), moving: false };
+    this.setStatus('playing');
+  }
+
+  /** A TV principal saiu: ninguém mais sabe o ponto da música até outra TV avisar (spec 011). */
+  tvGone() {
+    this.state.player.duration = 0;
+    this._clock = { at: 0, moving: false };
   }
 
   shiftLyrics(delta) {

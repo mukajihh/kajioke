@@ -188,3 +188,32 @@ test('tom sobrevive a reinício e item gravado antes da spec 009 começa no orig
   assert.equal(s2.setTone(b.id, { step: 1 }), 1);
   fs.rmSync(dir, { recursive: true });
 });
+
+test('seek muda o ponto da música atual e soma toques seguidos (spec 011)', () => {
+  const s = new Store();
+  const a = s.add(v('a'), 'A');
+  assert.throws(() => s.seek(a.id, { to: 30 }), /ainda não começou/);
+  assert.equal(s.progress(a.id, 20, { duration: 200 }), true);
+  assert.equal(s.seek(a.id, { delta: 10 }), 30);
+  assert.equal(s.seek(a.id, { delta: 10 }), 40);
+  assert.equal(s.seek(a.id, { to: 120 }), 120);
+  assert.equal(s.state.player.position, 120);
+  assert.throws(() => s.seek('outro', { to: 1 }), /já mudou/);
+  assert.throws(() => s.seek(a.id, {}), /inválido/);
+  s.restart();
+  assert.equal(s.state.player.position, 0);
+});
+
+test('a duração zera ao trocar de música e quando a TV sai (spec 011)', () => {
+  const s = new Store();
+  const a = s.add(v('a'), 'A');
+  const b = s.add(v('b'), 'B');
+  s.progress(a.id, 20, { duration: 200 });
+  s.next();
+  assert.equal(s.state.player.duration, 0);
+  assert.equal(s.progress(a.id, 21, { duration: 200 }), false);
+  s.progress(b.id, 5, { duration: 100 });
+  s.tvGone();
+  assert.equal(s.state.player.duration, 0);
+  assert.throws(() => s.seek(b.id, { to: 3 }), /ainda não começou/);
+});

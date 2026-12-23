@@ -20,9 +20,16 @@
       <strong id="now-title"></strong>
       <span id="now-singer"></span>
     </div>
+    <div class="timeline">
+      <span id="time-now">0:00</span>
+      <input id="seek" class="seek" type="range" min="0" max="1" step="1" value="0" aria-label="Ponto da música" disabled>
+      <span id="time-total">-:--</span>
+    </div>
     <div class="controls">
       <button id="btn-restart" title="Recomeçar" aria-label="Recomeçar">⏮</button>
+      <button data-seek="-10" class="seek-step" title="Voltar 10 segundos" aria-label="Voltar 10 segundos" disabled>−10s</button>
       <button id="btn-play" title="Pausar/continuar" aria-label="Pausar ou continuar">⏸</button>
+      <button data-seek="10" class="seek-step" title="Avançar 10 segundos" aria-label="Avançar 10 segundos" disabled>+10s</button>
       <button id="btn-skip" title="Pular" aria-label="Pular">⏭</button>
     </div>
     <div class="lyrics-controls">

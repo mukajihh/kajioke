@@ -60,6 +60,7 @@ O terminal mostra o endereço para os celulares e um QR code:
 | Situação | O que fazer |
 |---|---|
 | A letra está adiantada/atrasada | No celular, use **−0,5s / +0,5s** |
+| Quero voltar, avançar ou ir para um trecho | No celular, arraste a barra ou use **−10s / +10s**. Na TV, mexa o mouse para ver a barra embaixo. Atalhos na TV: `←` `→` (10 s), `Espaço` (pausar/continuar), `Home` (recomeçar) |
 | Letra pequena, ilegível ou no lugar errado | No celular (Aparência) ou na TV (mexa o mouse): **A−/A+**, **Sombra**, **Centro/Embaixo**. Atalhos na TV: `+` `−` `S` `P` `F` |
 | O vídeo já tem letra na imagem | No celular, toque em **Ocultar** a letra |
 | A letra é de outra música | Toque em **Trocar** (ou ♪ na fila) e escolha outra |
@@ -176,6 +177,7 @@ src/network.js   IPs locais e QR code
 src/address*.js  nome na rede (karaoke.local, mDNS)
 src/stems*.js    separação opcional de voz e banda (fila de tarefas, cache)
 src/tone.js      tom da música (limites e passos)
+src/playback.js  ponto da música (avançar, voltar e barra)
 scripts/         liberar a rede, instalar e rodar a separação
 public/          páginas da TV e do celular (HTML/CSS/JS puros)
 test/            testes

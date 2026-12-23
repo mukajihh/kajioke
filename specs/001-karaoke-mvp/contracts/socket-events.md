@@ -11,9 +11,10 @@ um novo `state` para todos (o estado é pequeno, então enviamos tudo em vez de 
 | `queue:readd` | `{ historyId, singer? }` → ack `{ ok, item?, error? }` (spec 006) | celular, TV |
 | `queue:remove` | `{ id }` | celular |
 | `queue:move` | `{ id, to: number }` | celular |
-| `player:play` / `player:pause` | — | celular |
-| `player:skip` | — | celular |
-| `player:restart` | — | celular |
+| `player:play` / `player:pause` | — | celular, TV |
+| `player:skip` | — | celular, TV |
+| `player:restart` | — | celular, TV |
+| `player:seek` | `{ id, to: segundos }` ou `{ id, delta: segundos }` → ack `{ ok, position?, error? }` (spec 011) | celular, TV |
 | `lyrics:offset` | `{ delta: number }` | celular |
 | `lyrics:toggle` | — | celular |
 | `lyrics:style` | `{ size?: delta, shadow?: 'toggle'\|bool, position?: 'bottom'\|'center'\|'toggle' }` → ack `{ ok, style }` (spec 005) | celular, TV |
@@ -24,7 +25,7 @@ um novo `state` para todos (o estado é pequeno, então enviamos tudo em vez de 
 | `tv:tone-error` | `{ itemId }`: a TV não consegue mudar o tom; volta a 0 (spec 009) | TV principal |
 | `tv:ended` | `{ itemId }` | TV principal |
 | `tv:error` | `{ itemId, code }` | TV principal |
-| `tv:progress` | `{ itemId, position, status }` | TV principal |
+| `tv:progress` | `{ itemId, position, duration, status }`, a cada segundo | TV principal |
 
 ## Servidor → cliente
 | Evento | Payload |
@@ -32,7 +33,8 @@ um novo `state` para todos (o estado é pequeno, então enviamos tudo em vez de 
 | `state` | `AppState` + `{ tvPrimary: boolean }` para a TV |
 | `toast` | `{ message, kind: "info" \| "error" }` |
 | `address:changed` | — recarregar `/api/info` (spec 010) |
-| `player:command` | `{ action: "play" \| "pause" \| "restart" }` (só TVs) |
+| `player:command` | `{ action: "play" \| "pause" \| "restart" }` ou `{ action: "seek", itemId, position }` (só TVs) |
+| `player:position` | `{ itemId, position, duration }`, a cada segundo e a cada mudança de ponto (só celulares, spec 011) |
 
 ## Regras
 - `tv:ended`/`tv:error` só são aceitos se `itemId` for o item atual (evita pulo duplo com duas TVs).

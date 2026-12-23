@@ -51,9 +51,15 @@ function broadcast() {
   for (const id of tvs) io.to(id).emit('state', { ...s, tvPrimary: tvs[0] === id });
 }
 
-function tvCommand(action) {
+function tvCommand(action, extra = {}) {
   // atenção: io.to([]) enviaria para todo mundo
-  if (tvs.length) io.to(tvs).emit('player:command', { action });
+  if (tvs.length) io.to(tvs).emit('player:command', { action, ...extra });
+}
+
+/** Andamento da música para a barra dos celulares (spec 011): leve, sem o estado inteiro. */
+function sendPosition() {
+  const { current, position, duration } = store.state.player;
+  if (current) io.to('phones').emit('player:position', { itemId: current.id, position, duration });
 }
 
 function toast(message, kind = 'info') {
@@ -148,7 +154,10 @@ io.on('connection', (socket) => {
 
   socket.on('disconnect', () => {
     const i = tvs.indexOf(socket.id);
-    if (i >= 0) { tvs.splice(i, 1); broadcast(); }
+    if (i < 0) return;
+    tvs.splice(i, 1);
+    if (i === 0) store.tvGone();
+    broadcast();
   });
 
   const safe = (fn) => (...args) => {
@@ -178,7 +187,13 @@ io.on('connection', (socket) => {
 
   socket.on('player:play', safe(() => { store.setStatus('playing'); tvCommand('play'); }));
   socket.on('player:pause', safe(() => { store.setStatus('paused'); tvCommand('pause'); }));
-  socket.on('player:restart', safe(() => tvCommand('restart')));
+  socket.on('player:restart', safe(() => { store.restart(); tvCommand('restart'); sendPosition(); }));
+  socket.on('player:seek', safe(({ id, to, delta } = {}) => {
+    const position = store.seek(id, { to, delta });
+    tvCommand('seek', { itemId: id, position });
+    sendPosition();
+    return { position };
+  }));
   socket.on('player:skip', safe(() => { store.next(); }));
 
   socket.on('lyrics:offset', safe(({ delta } = {}) => store.shiftLyrics(delta)));
@@ -226,9 +241,10 @@ io.on('connection', (socket) => {
     store.setTone(itemId, { tone: 0 });
     toast(`Esta TV não consegue mudar o tom. Abra a TV neste computador em http://localhost:${PORT}/tv`, 'error');
   }));
-  socket.on('tv:progress', ({ itemId, position, status } = {}) => {
+  socket.on('tv:progress', ({ itemId, position, duration, status } = {}) => {
     if (!isPrimaryTv(socket)) return;
-    store.progress(itemId, Number(position));
+    if (!store.progress(itemId, Number(position), { duration: Number(duration), moving: status === 'playing' })) return;
+    sendPosition();
     if (status === 'playing' || status === 'paused') store.setStatus(status);
   });
 });
