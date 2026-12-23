@@ -122,6 +122,7 @@ em menos de 1 minuto (só com CPU, vários minutos). Ocupa de 1 a 5 GB.
 - A separação começa assim que a música entra na fila, uma por vez, na ordem de tocar. O andamento aparece na fila do celular ("preparando, 40%", "banda pronta").
 - Se a vez chegar antes de terminar, a TV espera. **Tocar a original agora** começa sem esperar.
 - **Tom**: com a música separada, os botões **− Tom +** (aba Som do celular e menu Som da TV) sobem ou descem voz e banda juntas, de meio em meio tom (cada toque muda 0,5; até 3 tons). O tom vale só para aquela música e volta junto no "Cantar de novo". Em vídeo original do YouTube o controle não aparece. A TV precisa estar aberta em `localhost` (o normal).
+- **Tom original**: ao lado de "Tom" aparece o tom da gravação (ex.: "Lá menor"), identificado no próprio computador poucos segundos depois da separação. É uma estimativa: quando não há segurança, nada aparece.
 - As faixas ficam em `data/stems/` (até 5 GB, `KARAOKE_STEMS_MAX_GB` muda o limite). Uso local da festa, nada é redistribuído.
 - Sem o instalador, nada muda: o karaokê funciona como sempre.
 
@@ -184,7 +185,7 @@ src/lyrics.js    letras LRCLIB: limpeza de título, LRC, pontuação
 src/network.js   IPs locais e QR code
 src/address*.js  nome na rede (karaoke.local, mDNS)
 src/stems*.js    separação opcional de voz e banda (fila de tarefas, cache)
-src/tone.js      tom da música (limites e passos)
+src/tone.js      tom da música (limites, passos e nome do tom original)
 src/playback.js  ponto da música (avançar, voltar e barra)
 scripts/         liberar a rede, instalar e rodar a separação
 public/          páginas da TV e do celular (HTML/CSS/JS puros)
