@@ -23,3 +23,4 @@ Formato: `- [x] T001 (#N) [H1] Descrição`. `(#N)` = issue no GitHub (rótulo `
 - [x] T012 (#96) Trocar a letra: a que está em uso fica sempre na primeira linha (`public/phone.js`)
 - [x] T013 (#98) [H3] Controle do celular: topo e abas parados, só o conteúdo da aba rola; rolar sobre um volume não muda o volume (`public/phone.*`)
 - [x] T014 (#99) Celular: em Cantar e Fila só a lista rola; mensagens de lista vazia no centro (`public/index.html`, `public/phone.*`)
+- [x] T015 (#100) Fila do celular: o aviso de banda não separada aparece inteiro (`public/phone.css`)

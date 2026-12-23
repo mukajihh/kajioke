@@ -76,6 +76,8 @@ button:disabled { opacity:.45; cursor:default; }
 #tab-queue .segmented { margin-bottom:12px; }
 #queue li { position:relative; gap:0; border-radius:16px; }
 #queue .open { display:flex; flex:1; align-items:center; gap:10px; min-width:0; padding:0; border:0; background:none; }
+/* Na fila, o aviso (ex.: "não deu para separar") quebra de linha em vez de ser cortado. */
+#queue .sub { white-space:normal; overflow-wrap:anywhere; line-height:18px; }
 #queue .when { flex:none; padding-left:4px; font-weight:600; white-space:nowrap; }
 #queue li.mine { padding:8px 0 8px 8px; background:var(--raised); box-shadow:0 0 0 2px var(--yellow); margin:4px 2px; }
 .grip { display:grid; flex:none; place-items:center; width:44px; height:56px; padding:0; border:0; background:none; color:var(--soft); touch-action:none; cursor:grab; }
