@@ -25,3 +25,4 @@ Formato: `- [x] T001 (#N) [H1] Descrição`. `(#N)` = issue no GitHub (rótulo `
 - [x] T014 (#99) Celular: em Cantar e Fila só a lista rola; mensagens de lista vazia no centro (`public/index.html`, `public/phone.*`)
 - [x] T015 (#100) Fila do celular: o aviso de banda não separada aparece inteiro (`public/phone.css`)
 - [x] T016 (#101) [H2] Fila do celular: título, artista, preparo da banda, tempo e quem canta, nessa ordem de destaque (`public/phone.*`)
+- [x] T017 (#102) Celular: tudo alinhado na lateral pela medida do cartão roxo, 12 px (`public/phone.css`)
