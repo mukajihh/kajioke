@@ -374,8 +374,14 @@ function renderQueue() {
     <li data-id="${esc(item.id)}" class="${mine ? 'mine' : ''}">
       <button class="open" aria-haspopup="dialog">
         <img src="${esc(item.video.thumbnail)}" alt="" loading="lazy">
-        <span class="meta"><span class="title">${esc(track)}</span>${artist ? `<span class="artist">${esc(artist)}</span>` : ''}${status ? `<span class="sub">${esc(status)}</span>` : ''}<span class="singer">${icon('mic-vocal')}${mine ? 'Você' : esc(item.singer)}</span></span>
-        <span class="when">${minutesLabel(etas[i])}</span>
+        <span class="meta">
+          <span class="title">${esc(track)}</span>
+          ${artist ? `<span class="artist">${esc(artist)}</span>` : ''}
+          <span class="foot">
+            <span class="info">${status ? `<span class="sub">${esc(status)}</span>` : ''}<span class="singer">${icon('mic-vocal')}${mine ? 'Você' : esc(item.singer)}</span></span>
+            <span class="when">${minutesLabel(etas[i])}</span>
+          </span>
+        </span>
       </button>
       <button class="grip" aria-label="Mudar ${title} de lugar. Use as setas para cima e para baixo.">${icon('grip-vertical')}</button>
     </li>`;
