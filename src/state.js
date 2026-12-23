@@ -261,7 +261,7 @@ export class Store {
     return tone;
   }
 
-  /** Volumes de voz e banda (spec 007). */
+  /** Volumes de voz e banda (spec 007) e da música original (spec 014). */
   setMix(change) {
     this.state.player.mix = applyMixChange(this.state.player.mix, change);
     this._changed();
