@@ -23,15 +23,16 @@ Quem está na festa vê o mesmo personagem na TV, no celular e na aba do navegad
 ## Requisitos
 
 ### Funcionais
-- **RF-001**: O logo DEVE ser um microfone cantando, com as cores da spec 012: cabeça amarela e corpo branco (a letra pintada) e olhos no formato do acento do "ê".
+- **RF-001**: O logo DEVE ser um microfone cantando, com as cores da spec 012: cabeça amarela, corpo branco e olhos no formato do acento do "ê". Ele usa uma hachimaki, a faixa dos festivais japoneses, pela origem do sobrenome Kajihara.
 - **RF-002**: DEVE existir uma versão simplificada para tamanhos pequenos, usada como favicon e no topo do celular.
 - **RF-003**: As duas páginas DEVEM ter favicon em SVG, `.ico` para navegadores antigos e ícone para a tela inicial do iPhone.
 - **RF-004**: Na TV, o logo DEVE aparecer na abertura e na espera, sem cobrir o QR code, o endereço ou os avisos.
 - **RF-005**: No celular, o logo DEVE aparecer no topo de Cantar e Fila e em "O palco está livre".
+- **RF-006**: Os instaladores e atalhos DEVEM usar o mesmo ícone do favicon.
 
 ## Critérios de sucesso
 - **CS-001**: Olhos e boca distinguíveis a 16 × 16 px.
 - **CS-002**: Nenhum toque a mais e nenhuma dependência nova.
 
 ## Fora de escopo
-- Ícone dos instaladores (`instaladores/icone.*`). Logo durante a música ou dentro do QR code.
+- Logo durante a música ou dentro do QR code.
