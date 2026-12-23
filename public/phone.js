@@ -503,6 +503,13 @@ const seekBar = K.seekBar({
   },
 });
 
+/** Título com as letras já tocadas em amarelo. Usa cor de texto, que o modo escuro forçado do navegador respeita. */
+function paintTitle(el, title, part) {
+  const letters = [...title];
+  const at = Math.round(Math.max(0, Math.min(1, part || 0)) * letters.length);
+  setHtml(el, `<span class="sung">${esc(letters.slice(0, at).join(''))}</span>${esc(letters.slice(at).join(''))}`);
+}
+
 /** Barra roxa e topo do Controle. */
 function renderPlaying() {
   const { current: cur, status, position, duration } = state.player;
@@ -515,16 +522,14 @@ function renderPlaying() {
   const part = waiting ? stem.progress / 100 : duration ? position / duration : 0;
   const paused = status === 'paused';
 
-  setText('#mini-title', title);
-  K.paint($('#mini-title'), part);
+  paintTitle($('#mini-title'), title, part);
   setText('#mini-sub', waiting ? `Preparando a banda, ${stem.progress}%` : paused ? 'Em pausa' : `${cur.singer} está cantando`);
   setHtml($('#mini-play'), icon(paused ? 'play' : 'pause'));
   $('#mini-play').disabled = waiting;
 
   setText('#ctl-state', waiting ? 'A TV está esperando' : 'Na TV agora');
-  setText('#ctl-title', title);
   $('#ctl-title').parentElement.classList.toggle('long', title.length > 22);
-  K.paint($('#ctl-title'), part);
+  paintTitle($('#ctl-title'), title, part);
   setText('#ctl-singer', waiting ? `${cur.singer} canta assim que a banda ficar pronta` : `${cur.singer} está cantando`);
   $('#ctl-timeline').classList.toggle('hidden', waiting);
   $('#ctl-preparing').classList.toggle('hidden', !waiting);
@@ -640,20 +645,33 @@ function openLyricsPicker(item) {
   searchLyrics();
 }
 $('#lyrics-form').addEventListener('submit', (e) => { e.preventDefault(); $('#lq').blur(); searchLyrics(); });
+/** Uma linha da lista de letras; a que está em uso não tem botão. */
+function lyricsRow(title, sub, id) {
+  return `
+      <li>
+        <div class="meta"><span class="title">${esc(title)}</span><span class="sub">${esc(sub.filter(Boolean).join(' · '))}</span></div>
+        ${id == null ? `<span class="using">${icon('check')}Em uso</span>` : `<button class="use" data-id="${Number(id)}" aria-label="Usar a letra de ${esc(sub[0])}">Usar</button>`}
+      </li>`;
+}
+const lyricsKind = (synced) => (synced ? 'sincronizada' : 'sem tempo');
+/** A letra em uso abre a lista, mesmo que a busca não a encontre. */
+function usingRow({ lyrics, lyricsStatus }) {
+  if (lyrics) return lyricsRow(lyrics.track, [lyrics.artist, lyrics.duration && K.fmtTime(lyrics.duration), lyricsKind(lyrics.synced?.length)]);
+  return lyricsStatus === 'none' ? lyricsRow('Sem letra', ['Escolha uma abaixo para mostrar na TV']) : '';
+}
 async function searchLyrics() {
   const list = $('#lyrics-results');
   const seq = ++lyricsSeq;
-  setHtml(list, '<li class="msg">Buscando…</li>');
+  const using = usingRow(pickerItem);
+  setHtml(list, `${using}<li class="msg">Buscando…</li>`);
   try {
     const { results: found } = await getJson(`/api/lyrics/search?q=${encodeURIComponent($('#lq').value)}`);
     if (seq !== lyricsSeq) return;
-    setHtml(list, found.length ? found.map((r) => `
-      <li>
-        <div class="meta"><span class="title">${esc(r.track)}</span><span class="sub">${esc([r.artist, K.fmtTime(r.duration), r.synced ? 'sincronizada' : 'sem tempo'].join(' · '))}</span></div>
-        ${r.id === pickerItem.lyrics?.id ? `<span class="using">${icon('check')}Em uso</span>` : `<button class="use" data-id="${Number(r.id)}" aria-label="Usar a letra de ${esc(r.artist)}">Usar</button>`}
-      </li>`).join('') : '<li class="msg">Nenhuma letra encontrada. Tente só o nome da música.</li>');
+    const others = found.filter((r) => r.id !== pickerItem.lyrics?.id);
+    const none = found.length ? 'Nenhuma outra letra encontrada.' : 'Nenhuma letra encontrada. Tente só o nome da música.';
+    setHtml(list, using + (others.map((r) => lyricsRow(r.track, [r.artist, K.fmtTime(r.duration), lyricsKind(r.synced)], r.id)).join('') || `<li class="msg">${none}</li>`));
   } catch (err) {
-    if (seq === lyricsSeq) setHtml(list, `<li class="msg">${esc(err.message)}</li>`);
+    if (seq === lyricsSeq) setHtml(list, `${using}<li class="msg">${esc(err.message)}</li>`);
   }
 }
 $('#lyrics-results').addEventListener('click', (e) => { const b = e.target.closest('.use'); if (b) setLyrics(Number(b.dataset.id)); });
