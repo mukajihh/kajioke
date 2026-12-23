@@ -225,3 +225,12 @@ test('a duração zera ao trocar de música e quando a TV sai (spec 011)', () =>
   assert.equal(s.state.player.duration, 0);
   assert.throws(() => s.seek(b.id, { to: 3 }), /ainda não começou/);
 });
+
+test('setVoiceTiming vale para todos os itens com o mesmo vídeo e a mesma letra (spec 015)', () => {
+  const s = new Store();
+  const video = { videoId: 'aaaaaaaaaaa', title: 'x' };
+  const [a, b, c] = ['A', 'B', 'C'].map((n) => s.add(video, n, { separate: true }));
+  for (const [it, id] of [[a, 7], [b, 7], [c, 8]]) s.setLyrics(it.id, { id, synced: [{ t: 1, text: 'oi' }] });
+  s.setVoiceTiming('aaaaaaaaaaa', 7, { shift: 0, agree: 1, lines: [[[1, 2]]] });
+  assert.deepEqual([a, b, c].map((i) => i.lyrics.timing), ['voice', 'voice', undefined]);
+});

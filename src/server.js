@@ -16,6 +16,7 @@ import { findRunning, listenOnFirst, portsToTry } from './port.js';
 import { StemsService } from './stems.js';
 import { appHome } from './paths.js';
 import fs from 'node:fs';
+import { voiceJobs, withoutWords, sameLyrics } from './word-timing.js';
 import { wantedVideoIds, isVideoId, STEM_NAMES } from './stems-plan.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -32,13 +33,20 @@ const io = new Server(http, { serveClient: true });
 let networkWarnings = [];
 const store = new Store({ file: DATA_FILE, onChange: () => broadcast() });
 // Separação de voz e banda (spec 007): opcional, desligada se faltar alguma ferramenta.
-const stems = new StemsService({ root: ROOT, home: HOME, dir: path.join(path.dirname(DATA_FILE), 'stems'), onChange: () => broadcast() });
+const stems = new StemsService({ root: ROOT, home: HOME, dir: path.join(path.dirname(DATA_FILE), 'stems'), onChange: () => broadcast(),
+  onWords: (videoId, lyricsId, found) => store.setVoiceTiming(videoId, lyricsId, found) });
 // Endereço amigável, ex.: karaoke.local (spec 010). As TVs recarregam o endereço quando ele muda.
 const address = new AddressService({ file: path.join(path.dirname(DATA_FILE), 'endereco.json'), onChange: () => io.emit('address:changed') });
 const friendlyUrl = () => (address.host ? urlFor(address.host, PORT) : null);
 
-function fullState() {
-  return { ...store.state, stems: stems.publicState() };
+/** Estado para as telas. O tempo por palavra (spec 015) é grande e só a TV usa, na música atual. */
+function fullState({ words = false } = {}) {
+  const { queue, player, history } = store.state;
+  return {
+    queue: queue.map(withoutWords), history: history.map(withoutWords),
+    player: words ? player : { ...player, current: withoutWords(player.current) },
+    stems: stems.publicState(),
+  };
 }
 
 // ---------- TVs: a primeira conectada é a principal (controla o avanço) ----------
@@ -46,9 +54,9 @@ const tvs = []; // socket ids em ordem de chegada
 const isPrimaryTv = (socket) => tvs[0] === socket.id;
 
 function broadcast() {
-  stems.sync(wantedVideoIds(store.state));
-  const s = fullState();
-  io.to('phones').emit('state', s);
+  stems.sync(wantedVideoIds(store.state), voiceJobs(store.state));
+  io.to('phones').emit('state', fullState());
+  const s = fullState({ words: true });
   for (const id of tvs) io.to(id).emit('state', { ...s, tvPrimary: tvs[0] === id });
 }
 
@@ -83,10 +91,22 @@ async function fetchLyricsFor(item) {
   }
 }
 
+/** Letra guardada antes da spec 015: procura a mesma letra com o tempo por palavra. */
+async function upgradeLyrics(item) {
+  const old = item.lyrics;
+  if (!old?.synced?.length || old.timing === 'words') return;
+  try {
+    const lyrics = await findLyrics({ title: item.video.title, channel: item.video.channel, duration: item.video.duration });
+    // Se alguém trocou a letra enquanto isso, vale a escolha da pessoa.
+    if (lyrics?.timing === 'words' && sameLyrics(old, lyrics) && store.findItem(item.id)?.lyrics?.id === old.id) store.setLyrics(item.id, lyrics);
+  } catch { /* continua com a letra que já tinha */ }
+}
+
 // ---------- HTTP ----------
 app.disable('x-powered-by');
 app.use(express.static(path.join(ROOT, 'public'), { extensions: ['html'] }));
 app.get('/lyrics-style.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'lyrics-style.js')));
+app.get('/lyrics-paint.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'lyrics-paint.js')));
 app.get('/queue-eta.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'queue-eta.js')));
 app.get('/title.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'title.js')));
 // Mudança de tom no navegador da TV (spec 009): AudioWorklet + WASM num arquivo só.
@@ -182,6 +202,7 @@ io.on('connection', (socket) => {
     const item = store.readd(historyId, singer, { separate: separate == null ? undefined : Boolean(separate) && stems.enabled });
     stems.retry(item.video.videoId);
     if (item.lyricsStatus === 'pending') fetchLyricsFor(item);
+    else upgradeLyrics(item);
     return { item };
   }));
   socket.on('queue:remove', safe(({ id } = {}) => store.remove(id)));

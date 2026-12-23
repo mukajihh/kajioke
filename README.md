@@ -3,7 +3,7 @@
 Transforma um computador ligado à TV numa central de karaokê. Os vídeos vêm do YouTube,
 a letra aparece sincronizada na tela e qualquer pessoa no mesmo Wi-Fi monta a fila pelo celular.
 
-- **TV**: toca o vídeo em tela cheia, mostra a letra sincronizada (via [LRCLIB](https://lrclib.net)), o próximo cantor e um QR code para entrar.
+- **TV**: toca o vídeo em tela cheia, mostra a letra sincronizada (via [LRCLIB](https://lrclib.net)), pintada palavra por palavra quando há esse tempo, o próximo cantor e um QR code para entrar.
 - **Celular**: busca no YouTube (clipes oficiais primeiro, versões karaokê por último), entra na fila com seu nome, mostra quanto falta para a sua vez, arruma a fila e controla a TV (tempo, som, letra e tela).
 - **Som**: sai pela saída de áudio padrão do computador. Ligue a caixa/mesa externa nela (P2, HDMI, óptica ou Bluetooth).
 - Roda em **Windows, macOS e Linux**. Sem conta, sem chave de API, sem banco de dados.
@@ -123,6 +123,7 @@ em menos de 1 minuto (só com CPU, vários minutos). Ocupa de 1 a 5 GB.
 - Se a vez chegar antes de terminar, a TV espera. **Tocar a original agora** começa sem esperar.
 - **Tom**: com a música separada, os botões **− Tom +** (aba Som do celular e menu Som da TV) sobem ou descem voz e banda juntas, de meio em meio tom (cada toque muda 0,5; até 3 tons). O tom vale só para aquela música e volta junto no "Cantar de novo". Em vídeo original do YouTube o controle não aparece. A TV precisa estar aberta em `localhost` (o normal).
 - **Tom original**: ao lado de "Tom" aparece o tom da gravação (ex.: "Lá menor"), identificado no próprio computador poucos segundos depois da separação. É uma estimativa: quando não há segurança, nada aparece.
+- **Letra pela voz**: quando a letra só tem tempo por linha, o tempo de cada palavra é achado na voz separada e o amarelo passa a acompanhar o canto. Na primeira vez baixa um modelo de 1,2 GB ([MMS](https://github.com/facebookresearch/fairseq/tree/main/examples/mms), licença CC-BY-NC 4.0, uso não comercial). Se a voz não bater com a letra, a linha fica inteira em amarelo.
 - As faixas ficam em `data/stems/` (até 5 GB, `KARAOKE_STEMS_MAX_GB` muda o limite). Uso local da festa, nada é redistribuído.
 - Sem o instalador, nada muda: o karaokê funciona como sempre.
 
@@ -182,6 +183,7 @@ src/state.js     fila, player e persistência
 src/youtube.js   busca no YouTube (youtubei.js) e links colados
 src/title.js     título curto para mostrar na tela
 src/lyrics.js    letras LRCLIB: limpeza de título, LRC, pontuação
+src/word-timing.js, src/lyrics-paint.js  tempo de cada palavra e pintura da linha
 src/network.js   IPs locais e QR code
 src/address*.js  nome na rede (karaoke.local, mDNS)
 src/stems*.js    separação opcional de voz e banda (fila de tarefas, cache)

@@ -87,3 +87,22 @@ test('pickBest descarta candidatos de outra música', () => {
   const right = { ...other, id: 2, trackName: 'Azul da Cor do Mar' };
   assert.equal(pickBest([other, right], info).id, 2);
 });
+
+test('entre letras equivalentes, prefere a que tem tempo por palavra e busca o arquivo dela (spec 015)', async () => {
+  const base = { trackName: 'Evidências', artistName: 'Chitãozinho & Xororó', duration: 281, syncedLyrics: '[00:10.00]Quando eu' };
+  const lyricsfile = 'lines:\n  - text: Quando eu\n    start_ms: 10000\n    words:\n      - {text: Quando, start_ms: 10000}\n      - {text: eu, start_ms: 10500, end_ms: 11000}\n';
+  const fake = (getOk) => async (url) => ({
+    ok: getOk || !url.includes('/get/'), status: getOk || !url.includes('/get/') ? 200 : 500,
+    json: async () => (url.includes('/get/2') ? { ...base, id: 2, hasWordSync: true, lyricsfile }
+      : [{ ...base, id: 1 }, { ...base, id: 2, hasWordSync: true }, { ...base, id: 3, duration: 288, hasWordSync: true }]),
+  });
+  const video = { title: 'Chitãozinho & Xororó - Evidências', channel: '', duration: 281 };
+  const l = await findLyrics(video, fake(true));
+  assert.equal(l.id, 2);
+  assert.equal(l.timing, 'words');
+  assert.deepEqual(l.synced, [{ t: 10, text: 'Quando eu', words: [[10, 10.5, 0, 6], [10.5, 11, 7, 9]] }]);
+  // Sem o arquivo, a letra continua valendo por linha.
+  const semArquivo = await findLyrics(video, fake(false));
+  assert.equal(semArquivo.id, 2);
+  assert.equal(semArquivo.timing, undefined);
+});
