@@ -25,7 +25,7 @@ Quem chega na festa abre o celular, busca, toca em **+**, escolhe como quer ouvi
 
 ### História 3: Controlar a TV pelo celular (Prioridade: P1)
 1. **Dado** uma música na TV, **então** uma barra roxa acima das abas mostra a música e quem canta, com pausar.
-2. **Quando** toco na barra, **então** abre o Controle: tempo, Início, −10 s, Pausar, +10 s, Pular e as abas **Som**, **Letra** e **Tela**.
+2. **Quando** toco na barra, **então** abre o Controle: tempo, Início, −10 s, Pausar, +10 s, Pular e as abas **Som**, **Letra** e **Tela**. O topo, com o botão de fechar, e as abas ficam parados: só o conteúdo da aba rola.
 3. **Dado** que a TV espera a banda ficar pronta, **então** o Controle mostra o andamento e **Tocar a original agora**; só **Pular** continua ligado entre os botões.
 4. **Quando** toco em **Pular**, **então** o celular confirma antes e diz quem é o próximo.
 

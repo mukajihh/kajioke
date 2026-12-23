@@ -32,7 +32,7 @@ button { font:inherit; color:inherit; -webkit-tap-highlight-color:transparent; }
 .painted { --p:0%; color:transparent; background:linear-gradient(90deg,var(--yellow) var(--p),var(--paint-rest,var(--white)) var(--p)); -webkit-background-clip:text; background-clip:text; }
 
 /* Barra arrastável: vale para o ponto da música e para os volumes */
-.seek { --p:0%; --track:6px; --thumb:22px; --rest:#656074; flex:1; min-width:0; width:100%; height:44px; margin:0; background:transparent; appearance:none; -webkit-appearance:none; cursor:pointer; }
+.seek { --p:0%; --track:6px; --thumb:22px; --rest:#656074; flex:1; min-width:0; width:100%; height:44px; margin:0; background:transparent; appearance:none; -webkit-appearance:none; cursor:pointer; touch-action:pan-y; }
 .seek::-webkit-slider-runnable-track { height:var(--track); border-radius:var(--track); background:linear-gradient(to right,transparent var(--p),var(--rest) var(--p)),var(--yellow-tile); }
 .seek::-moz-range-track { height:var(--track); border-radius:var(--track); background:linear-gradient(to right,transparent var(--p),var(--rest) var(--p)),var(--yellow-tile); }
 .seek::-webkit-slider-thumb { -webkit-appearance:none; width:var(--thumb); height:var(--thumb); margin-top:calc((var(--track) - var(--thumb)) / 2); border-radius:50%; background:var(--white-tile); }

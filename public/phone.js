@@ -66,6 +66,7 @@ function outside(dlg, e) {
 function openDialog(dlg) {
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = 0;
+  dlg.querySelectorAll('.pane').forEach((p) => { p.scrollTop = 0; });
   lockPage();
 }
 function lockPage() {
@@ -614,6 +615,10 @@ $$('input[data-mix]').forEach((input) => {
   const kind = input.dataset.mix;
   let timer = null;
   const push = () => { clearTimeout(timer); timer = null; send('mix:set', { [kind]: Number(input.value) / 100 }); };
+  // O dedo que rola a tela pode começar em cima do volume: quando o navegador assume a rolagem, o volume volta.
+  let before = null;
+  input.addEventListener('pointerdown', () => { before = Number(input.value); });
+  input.addEventListener('pointercancel', () => { if (before == null) return; paintSlider(kind, before); before = null; push(); slider = null; });
   input.addEventListener('input', () => { slider = kind; paintSlider(kind, Number(input.value)); timer ||= setTimeout(push, 120); });
   input.addEventListener('change', () => { push(); slider = null; });
   input.addEventListener('blur', () => { slider = null; });

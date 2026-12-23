@@ -161,6 +161,16 @@ dialog::backdrop { background:rgba(8,4,15,.72); }
 .ctl-body { padding:16px var(--side) calc(32px + env(safe-area-inset-bottom)); }
 .pane { display:flex; flex-direction:column; gap:18px; }
 .ctl-body > .pane { margin-top:18px; }
+/* O topo e as abas ficam parados e só o conteúdo da aba rola. Com o celular deitado não sobra altura: aí rola tudo. */
+@media (min-height:520px) {
+  .control[open] { display:flex; flex-direction:column; overflow:hidden; }
+  .ctl-top { flex:none; }
+  .ctl-body { display:flex; flex:1; flex-direction:column; min-height:0; padding:16px 0 0; }
+  .ctl-body > .segmented { flex:none; margin:0 var(--side); }
+  .ctl-body > .pane { flex:1; min-height:0; margin-top:8px; padding:10px var(--side) calc(32px + env(safe-area-inset-bottom)); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; }
+  .ctl-body > .pane::-webkit-scrollbar { display:none; }
+  .ctl-body > .pane > * { flex-shrink:0; }
+}
 .slider { display:grid; grid-template-columns:1fr auto; align-items:center; }
 .slider label { font-weight:600; }
 .slider label .icon { margin-right:8px; color:var(--soft); }
