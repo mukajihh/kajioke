@@ -120,7 +120,7 @@ npm run instalar-separacao   # uma vez; depois reinicie com npm start
 ```
 
 O instalador usa [yt-dlp](https://github.com/yt-dlp/yt-dlp), [ffmpeg](https://ffmpeg.org) e
-[uv](https://docs.astral.sh/uv/) (no Windows instala com `winget`, no macOS com Homebrew) e cria
+[uv](https://docs.astral.sh/uv/) (no Windows instala com `winget`, no macOS baixa sozinho, sem Homebrew) e cria
 um Python isolado em `.separador/` com [audio-separator](https://github.com/nomadkaraoke/python-audio-separator)
 (modelo BS-Roformer). Com placa NVIDIA, a separação usa a GPU: uma música de 4 minutos fica pronta
 em menos de 1 minuto (só com CPU, vários minutos). Ocupa de 1 a 5 GB.

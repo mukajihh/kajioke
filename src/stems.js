@@ -3,7 +3,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { pickNext, pickNextKey, pruneList, parseProgress, separationProgress, publicStatuses, isVideoId, STEM_NAMES, pickNextWords, wordsKey } from './stems-plan.js';
+import { pickNext, pickNextKey, pruneList, parseProgress, separationProgress, isOggFlac, publicStatuses, isVideoId, STEM_NAMES, pickNextWords, wordsKey } from './stems-plan.js';
 import { alignInput } from './word-timing.js';
 import { keyNames, parseKey } from './tone.js';
 
@@ -79,8 +79,18 @@ export class StemsService {
     let names = [];
     try { names = fs.readdirSync(this.dir); } catch { return; }
     for (const id of names) {
-      if (isVideoId(id) && STEM_NAMES.every((s) => fs.existsSync(this.filePath(id, s)))) this._ready(id, this._readMeta(id).key);
+      if (isVideoId(id) && STEM_NAMES.every((s) => this._playable(this.filePath(id, s)))) this._ready(id, this._readMeta(id).key);
     }
+  }
+
+  /** A faixa existe e toca em qualquer navegador? Se não, a música é separada de novo quando voltar à fila. */
+  _playable(file) {
+    let fd;
+    try {
+      fd = fs.openSync(file, 'r');
+      const head = Buffer.alloc(64);
+      return !isOggFlac(head.subarray(0, fs.readSync(fd, head)));
+    } catch { return false; } finally { if (fd !== undefined) fs.closeSync(fd); }
   }
 
   filePath(id, stem) { return path.join(this.dir, id, `${stem}.ogg`); }

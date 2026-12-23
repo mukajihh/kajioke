@@ -144,11 +144,12 @@ socket.on('player:command', ({ action, itemId, position }) => {
   showPlaybar();
 });
 let toastTimer;
-socket.on('toast', ({ message }) => {
+function showToast(message) {
   const el = $('#toast');
   $('#toast-text').textContent = message; el.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 6000);
-});
+}
+socket.on('toast', ({ message }) => showToast(message));
 
 // ---------- Ponto da música (spec 011) ----------
 // Logo depois do seekTo, o player ainda devolve o tempo antigo: até ele chegar, vale o ponto pedido.
@@ -211,6 +212,7 @@ function startTransition(item) {
       transitionTimer = setTimeout(tryStart, 500);
       return;
     }
+    if (K.waitingStems(state, now)) showToast('A banda ainda não ficou pronta. Começamos com a música original, e a banda entra assim que terminar.');
     loadedId = now.id;
     pendingSeek = null;
     lastLine = null;
@@ -319,6 +321,7 @@ const NUDGE_IF_OFF = 0.04; // s: acima disso, acelera/freia um pouco até alinha
 let stemsFor = null;       // videoId carregado nos <audio>
 let stemsMuted = false;
 let stemsLoaded = false;   // as faixas atuais já tocaram ou podem tocar
+let stemsFailedFor = null;  // id do item cuja falha já foi avisada
 let stemsAhead = 0;         // s: quanto as faixas tocam adiantadas para compensar o atraso da mudança de tom
 
 function stemsVideoId() {
@@ -353,7 +356,12 @@ function stemsTick() {
   }
   // Depois de prontas, continuam valendo durante uma mudança de ponto (readyState cai enquanto o <audio> busca).
   const els = Object.values(stemEls);
-  if (!vid || els.some((el) => el.error)) stemsLoaded = false;
+  const broken = Boolean(vid) && els.some((el) => el.error);
+  if (broken && stemsFailedFor !== loadedId) {
+    stemsFailedFor = loadedId;
+    showToast('Este navegador não conseguiu tocar a banda separada. Tocando a música original.');
+  }
+  if (!vid || broken) stemsLoaded = false;
   else if (els.every((el) => el.readyState >= 2)) stemsLoaded = true;
   const loaded = stemsLoaded;
   // Só tira o som do YouTube quando as faixas já podem tocar (sem buraco de silêncio).

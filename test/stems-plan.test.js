@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  DEFAULT_MIX, GUIDE_VOCALS, normalizeMix, applyMixChange, wantedVideoIds, pickNext, pickNextKey, pruneList, parseProgress, separationProgress, publicStatuses, isVideoId,
+  DEFAULT_MIX, GUIDE_VOCALS, normalizeMix, applyMixChange, wantedVideoIds, pickNext, pickNextKey, pruneList, parseProgress, separationProgress, isOggFlac, publicStatuses, isVideoId,
 } from '../src/stems-plan.js';
 
 const item = (videoId, separate = true) => ({ id: `i-${videoId}`, video: { videoId }, separate });
@@ -74,4 +74,11 @@ test('separationProgress: baixar o modelo não mostra 100% antes de a separaçã
   const lines = ['PROGRESSO 5', ' 50%|##| 320M/640M', '100%|##| 640M/640M', 'PROGRESSO 20', '  0%| | 0/64', ' 50%|##| 32/64', '100%|##| 64/64', 'PROGRESSO 100'];
   assert.deepEqual(lines.map(read), [5, 13, 20, 20, 20, 58, 95, 100]);
   assert.equal(read('uma linha qualquer'), null);
+});
+
+test('isOggFlac: reconhece as faixas que o Safari não toca', () => {
+  const page = (codec) => Buffer.concat([Buffer.from('OggS'), Buffer.alloc(24), Buffer.from(codec, 'latin1')]);
+  assert.equal(isOggFlac(page('\x7fFLAC\x01')), true);
+  assert.equal(isOggFlac(page('\x01vorbis')), false);
+  assert.equal(isOggFlac(Buffer.from('x')), false);
 });

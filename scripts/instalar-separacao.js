@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // npm run instalar-separacao → prepara o recurso opcional "voz e banda separadas" (spec 007).
 //
-// 1. Confere yt-dlp, ffmpeg e uv. Se faltar: no Windows instala com winget, no macOS com Homebrew;
-//    no Linux mostra o comando.
+// 1. Confere yt-dlp, ffmpeg e uv. Se faltar: no Windows instala com winget; no macOS baixa para dentro
+//    de .separador/, sem precisar do Homebrew; no Linux mostra o comando.
 // 2. Cria um Python isolado em .separador/ (nada é instalado no Python do sistema) com
 //    audio-separator e PyTorch (CUDA quando há placa NVIDIA).
 // 3. Grava .separador/config.json com os caminhos, que o servidor lê ao iniciar.
 //
 // Ocupa de 1 GB (só CPU) a ~5 GB (com CUDA), mais ~640 MB do modelo no primeiro uso.
 import { spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,10 +22,13 @@ const IS_WIN = process.platform === 'win32';
 const IS_MAC = process.platform === 'darwin';
 const TORCH_CUDA_INDEX = 'https://download.pytorch.org/whl/cu128';
 
+const BIN = path.join(SEP, 'bin'); // macOS: ferramentas baixadas por este script
+const UV_RELEASE = 'https://github.com/astral-sh/uv/releases/latest/download';
+
 const TOOLS = {
-  ytdlp: { bin: 'yt-dlp', winget: 'yt-dlp.yt-dlp', brew: 'yt-dlp', linux: 'pipx install yt-dlp  (ou baixe em https://github.com/yt-dlp/yt-dlp/releases)' },
-  ffmpeg: { bin: 'ffmpeg', winget: 'Gyan.FFmpeg', brew: 'ffmpeg', linux: 'sudo apt install ffmpeg' },
-  uv: { bin: 'uv', winget: 'astral-sh.uv', brew: 'uv', linux: 'curl -LsSf https://astral.sh/uv/install.sh | sh' },
+  ytdlp: { bin: 'yt-dlp', winget: 'yt-dlp.yt-dlp', linux: 'pipx install yt-dlp  (ou baixe em https://github.com/yt-dlp/yt-dlp/releases)' },
+  ffmpeg: { bin: 'ffmpeg', winget: 'Gyan.FFmpeg', linux: 'sudo apt install ffmpeg' },
+  uv: { bin: 'uv', winget: 'astral-sh.uv', linux: 'curl -LsSf https://astral.sh/uv/install.sh | sh' },
 };
 
 const log = (msg) => console.log(`\n▸ ${msg}`);
@@ -56,7 +60,7 @@ function findWinget(bin) {
 function locate(key) {
   const t = TOOLS[key];
   return which(t.bin) || (IS_WIN ? findWinget(t.bin) : null) ||
-    (IS_MAC ? ['/opt/homebrew/bin', '/usr/local/bin'].map((d) => path.join(d, t.bin)).find((p) => fs.existsSync(p)) : null);
+    (IS_MAC ? [BIN, '/opt/homebrew/bin', '/usr/local/bin'].map((d) => path.join(d, t.bin)).find((p) => fs.existsSync(p)) : null);
 }
 
 function ensureTool(key) {
@@ -66,11 +70,8 @@ function ensureTool(key) {
   if (IS_WIN && which('winget')) {
     log(`Instalando ${t.bin} com winget…`);
     run('winget', ['install', '--id', t.winget, '-e', '--accept-source-agreements', '--accept-package-agreements', '--disable-interactivity']);
-  } else if (IS_MAC && which('brew')) {
-    log(`Instalando ${t.bin} com Homebrew…`);
-    run('brew', ['install', t.brew]);
   } else {
-    throw new Error(`Falta ${t.bin}. Instale com:\n    ${IS_WIN ? `winget install ${t.winget}` : IS_MAC ? `brew install ${t.brew}` : t.linux}\n  e rode de novo.`);
+    throw new Error(`Falta ${t.bin}. Instale com:\n    ${IS_WIN ? `winget install ${t.winget}` : t.linux}\n  e rode de novo.`);
   }
   p = locate(key);
   if (!p) throw new Error(`Instalei ${t.bin}, mas não achei o executável. Abra um terminal novo e rode de novo.`);
@@ -78,14 +79,53 @@ function ensureTool(key) {
   return p;
 }
 
-function main() {
+/** macOS: baixa o uv oficial e confere o SHA-256 publicado junto. */
+async function downloadUv() {
+  const name = `uv-${process.arch === 'arm64' ? 'aarch64' : 'x86_64'}-apple-darwin`;
+  log('Baixando uv');
+  const get = async (url) => {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Não consegui baixar o uv (erro ${res.status}). Confira a internet e rode de novo.`);
+    return Buffer.from(await res.arrayBuffer());
+  };
+  const [file, sum] = await Promise.all([get(`${UV_RELEASE}/${name}.tar.gz`), get(`${UV_RELEASE}/${name}.tar.gz.sha256`)]);
+  if (crypto.createHash('sha256').update(file).digest('hex') !== sum.toString().trim().split(/\s+/)[0]) {
+    throw new Error('O uv baixado veio corrompido. Rode de novo.');
+  }
+  fs.mkdirSync(BIN, { recursive: true });
+  const tar = path.join(BIN, 'uv.tar.gz');
+  fs.writeFileSync(tar, file);
+  run('/usr/bin/tar', ['-xzf', tar, '-C', BIN, '--strip-components', '1']);
+  fs.rmSync(tar, { force: true });
+  return path.join(BIN, 'uv');
+}
+
+/** macOS: yt-dlp e ffmpeg vêm de pacotes do Python, dentro do ambiente isolado. */
+function pythonTools({ uv, python, env, ytdlp, ffmpeg }) {
+  const packages = [!ytdlp && 'yt-dlp[default]', !ffmpeg && 'imageio-ffmpeg'].filter(Boolean);
+  if (!packages.length) return { ytdlp, ffmpeg };
+  log(`Instalando ${[!ytdlp && 'yt-dlp', !ffmpeg && 'ffmpeg'].filter(Boolean).join(' e ')}`);
+  run(uv, ['pip', 'install', '--python', python, '--upgrade', ...packages], { env });
+  if (!ffmpeg) {
+    // O pacote usa um nome com a versão; as outras ferramentas procuram por "ffmpeg".
+    const r = spawnSync(python, ['-I', '-c', 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())'], { encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`Não achei o ffmpeg instalado: ${r.stderr}`);
+    fs.mkdirSync(BIN, { recursive: true });
+    ffmpeg = path.join(BIN, 'ffmpeg');
+    fs.copyFileSync(r.stdout.trim(), ffmpeg);
+    fs.chmodSync(ffmpeg, 0o755);
+  }
+  return { ytdlp: ytdlp || path.join(path.dirname(python), 'yt-dlp'), ffmpeg };
+}
+
+async function main() {
   console.log('🎤 Kajiokê: preparando a separação de voz e banda (opcional)');
   console.log(`   Pasta: ${SEP}`);
   fs.mkdirSync(SEP, { recursive: true });
   log('Conferindo ferramentas');
-  const ytdlp = ensureTool('ytdlp');
-  const ffmpeg = ensureTool('ffmpeg');
-  const uv = ensureTool('uv');
+  let ytdlp = IS_MAC ? locate('ytdlp') : ensureTool('ytdlp');
+  let ffmpeg = IS_MAC ? locate('ffmpeg') : ensureTool('ffmpeg');
+  const uv = IS_MAC ? locate('uv') || await downloadUv() : ensureTool('uv');
 
   // Tudo do Python fica dentro de .separador (ignorado pelo git).
   const env = { ...process.env, UV_PYTHON_INSTALL_DIR: path.join(SEP, 'python'), UV_CACHE_DIR: path.join(SEP, 'cache') };
@@ -95,6 +135,8 @@ function main() {
     log('Criando Python 3.12 isolado em .separador/venv');
     run(uv, ['venv', venv, '--python', '3.12', '--managed-python'], { env });
   }
+
+  if (IS_MAC) ({ ytdlp, ffmpeg } = pythonTools({ uv, python, env, ytdlp, ffmpeg }));
 
   const nvidia = Boolean(which('nvidia-smi'));
   log(`Instalando audio-separator (${nvidia ? 'GPU NVIDIA' : IS_MAC ? 'Apple/CPU' : 'CPU'})`);
@@ -114,7 +156,7 @@ function main() {
 }
 
 try {
-  main();
+  await main();
 } catch (err) {
   console.error(`\n❌ ${err.message}\n`);
   process.exitCode = 1;
