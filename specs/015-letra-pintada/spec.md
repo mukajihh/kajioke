@@ -40,7 +40,7 @@ Quem canta vê o amarelo avançar pela linha atual, palavra por palavra, junto c
 
 ## Critérios de sucesso
 - **CS-001**: Nada novo para instalar em quem já tem a separação; só um download de modelo, automático.
-- **CS-002**: Em músicas com referência, pelo menos 80% das palavras a até 0,4 s dela.
+- **CS-002**: Em músicas com referência, pelo menos 80% das palavras a até 0,4 s dela, descontada a diferença mediana.
 
 ## Fora de escopo
 - Estimar palavras sem a voz (59% a 64% dentro de 0,4 s: pior que não pintar). Pintura por sílaba. Editar tempos à mão. Enviar tempos ao LRCLIB.

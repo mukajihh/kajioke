@@ -15,20 +15,24 @@ separação pronta → scripts/palavras.py (voz + letra → MMS_FA) → palavras
 - **Pintura**: cópia amarela da linha, cortada com `clip-path` até a palavra atual. O corte é calculado do tempo do vídeo a cada quadro, então pausa, −10s/+10s e atraso não precisam de tratamento próprio.
 - **Estado**: o tempo das palavras vai só para a TV e só da música atual.
 
-## Avaliação com 9 músicas do cache (RTX 4080, menos de 2 s por música, 1,7 GB de memória de vídeo)
-| Música | Linhas que concordam | Usa a voz? |
-|---|---|---|
-| Céu Azul | 100% | tem tempo no LRCLIB |
-| Mais Uma Vez | 97% | sim |
-| Stay | 94% | tem tempo no LRCLIB |
-| O Descobridor dos Sete Mares | 82% | sim |
-| The Lazy Song | 79% | sim |
-| Everlong | 66% | sim |
-| If Only | 65% | sim |
-| Billie Jean | 41% | não (há versões com tempo no LRCLIB) |
-| Thriller (clipe curto) | 8% | não: a letra é da versão longa |
+## Avaliação com 13 músicas (RTX 4080: cerca de 5 s por música, 1,7 GB de memória de vídeo)
+| Música | Origem | Linhas pintadas | Linhas que concordam (voz) |
+|---|---|---|---|
+| Céu Azul | LRCLIB | 42 de 42 | 100% |
+| Stay | LRCLIB | 34 de 34 | 94% |
+| SWIM | LRCLIB | 60 de 60 | não separada |
+| Tempo Perdido | LRCLIB | 37 de 37 | não separada |
+| Billie Jean | LRCLIB | 53 de 54 | 57% |
+| Mais Uma Vez | voz | 38 de 38 | 97% |
+| When I Was Your Man | voz | 46 de 46 | 91% |
+| O Descobridor dos Sete Mares | voz | 39 de 39 | 82% |
+| The Lazy Song | voz | 48 de 48 | 79% |
+| Everlong | voz | 35 de 35 | 66% |
+| If Only | voz | 49 de 49 | 65% |
+| Thriller (clipe curto) | nenhuma | linha inteira | 7% |
+| Toxicity | nenhuma | linha inteira | não separada |
 
-Contra o tempo do LRCLIB, descontada a diferença mediana (0,24 a 0,29 s), ficaram a até 0,4 s: Stay 90% e Céu Azul 81% (estimando sem a voz: 59% e 64%).
+Voz contra LRCLIB, a até 0,4 s: Stay 65% e Céu Azul 72%; descontada a diferença mediana (0,24 a 0,29 s, LRCLIB adiantado), 90% e 81%. Estimando sem a voz e com o mesmo desconto: 59% e 64%.
 O corte de 60% foi escolhido olhando estas mesmas músicas: amostra pequena, a rever com o uso.
 
 ## Verificação da Constituição
@@ -52,5 +56,6 @@ O corte de 60% foi escolhido olhando estas mesmas músicas: amostra pequena, a r
 | `public/*` | Pintura na TV; "palavra por palavra" na troca de letra |
 
 ## Riscos
+- O tempo do LRCLIB não é corrigido pelo vídeo: em Billie Jean ele parece de 1 a 2 s adiantado. O ajuste de atraso da letra resolve na hora.
 - Voz muito processada ou coros: algumas palavras podem sair adiantadas ou atrasadas.
 - Sem placa NVIDIA o alinhamento roda na CPU, mais devagar: 22 s em uma música de 4 min, contra 5 s com a placa.
