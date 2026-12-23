@@ -372,6 +372,7 @@ function renderQueue() {
     const status = songStatus(item).join(' · ');
     return `
     <li data-id="${esc(item.id)}" class="${mine ? 'mine' : ''}">
+      <button class="grip" aria-label="Mudar ${title} de lugar. Use as setas para cima e para baixo.">${icon('grip-vertical')}</button>
       <button class="open" aria-haspopup="dialog">
         <img src="${esc(item.video.thumbnail)}" alt="" loading="lazy">
         <span class="meta">
@@ -383,7 +384,6 @@ function renderQueue() {
           </span>
         </span>
       </button>
-      <button class="grip" aria-label="Mudar ${title} de lugar. Use as setas para cima e para baixo.">${icon('grip-vertical')}</button>
     </li>`;
   }).join(''));
 }
