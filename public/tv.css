@@ -85,6 +85,9 @@ body.sheet-open .screen { right:var(--sheet-w); }
 .ly-line > span { position:relative; }
 .ly-paint { position:absolute; inset:0; padding:inherit; color:var(--yellow); clip-path:inset(0 100% 0 0); opacity:0; transition:opacity .3s ease; }
 .ly-line.cur .ly-paint { opacity:1; transition:none; }
+/* Opção "Pintar palavra por palavra" desligada: a linha inteira fica amarela */
+body.ly-whole-line .ly-line.cur { color:var(--yellow); }
+body.ly-whole-line .ly-paint { display:none; }
 body.ly-shadow .ly-line > span { padding:.02em .3em; background:rgba(8,4,15,.88); }
 body.ly-center .lyrics { bottom:50%; transform:translateY(50%); }
 /* Com a barra na tela, a letra de baixo sobe para não ser coberta */

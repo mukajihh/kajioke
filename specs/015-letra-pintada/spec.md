@@ -14,6 +14,7 @@ Quem canta vê o amarelo avançar pela linha atual, palavra por palavra, junto c
 1. **Dado** uma letra com tempo por palavra, **quando** a linha é cantada, **então** o amarelo avança da esquerda para a direita, e o que falta cantar fica branco.
 2. **Dado** que pausei, mudei o ponto da música ou ajustei o atraso da letra, **quando** olho a TV, **então** a pintura está no lugar certo.
 3. **Dado** uma música com voz e banda separadas e letra só com tempo por linha, **quando** a separação termina, **então** o tempo das palavras é achado na voz, sem ação de ninguém.
+4. **Dado** uma letra com tempo por palavra, **quando** desligo "Pintar palavra por palavra" na aba Letra da TV ou do celular, **então** a linha atual fica inteira amarela na hora; **quando** religo, a pintura volta no ponto certo.
 
 ### Casos de borda
 - Sem tempo por palavra (música original sem ele no LRCLIB): a linha inteira fica amarela, como antes.
@@ -33,6 +34,7 @@ Quem canta vê o amarelo avançar pela linha atual, palavra por palavra, junto c
 - **RF-007**: O resultado DEVE ficar no cache da música, ligado à letra usada.
 - **RF-008**: "Cantar de novo" uma música antiga DEVE procurar a mesma letra com tempo por palavra.
 - **RF-009**: Na troca de letra, o celular DEVE mostrar quais são "palavra por palavra".
+- **RF-010**: A aba Letra da TV e a do celular DEVEM permitir escolher entre pintar palavra por palavra (padrão) e a linha inteira. A escolha vale para todas as telas, sobrevive a reinícios e só muda a exibição.
 
 ### Entidades-chave
 - **Palavra** (`lyrics.synced[].words`): `[início, fim, do caractere, até o caractere]`, tempos em segundos.

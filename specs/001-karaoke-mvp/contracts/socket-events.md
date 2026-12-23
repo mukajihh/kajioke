@@ -17,7 +17,7 @@ um novo `state` para todos (o estado é pequeno, então enviamos tudo em vez de 
 | `player:seek` | `{ id, to: segundos }` ou `{ id, delta: segundos }` → ack `{ ok, position?, error? }` (spec 011) | celular, TV |
 | `lyrics:offset` | `{ delta: number }` | celular |
 | `lyrics:toggle` | — | celular |
-| `lyrics:style` | `{ size?: delta, shadow?: 'toggle'\|bool, position?: 'bottom'\|'center'\|'toggle' }` → ack `{ ok, style }` (spec 005) | celular, TV |
+| `lyrics:style` | `{ size?: delta, shadow?: 'toggle'\|bool, position?: 'bottom'\|'center'\|'toggle', byWord?: 'toggle'\|bool }` → ack `{ ok, style }` (spec 005, 015) | celular, TV |
 | `queuePanel:set` | `{ mode: 'auto' \| 'pinned' \| 'hidden' }` → ack `{ ok, mode?, error? }` (spec 012) | celular, TV |
 | `queuePanel:cycle` | — → ack `{ ok, mode }` (spec 002) | TV (tecla F) |
 | `address:rename` | `{ name }` → ack `{ ok, url?, error? }` (spec 010) | TV no próprio computador |

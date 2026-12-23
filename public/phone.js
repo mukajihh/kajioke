@@ -581,6 +581,7 @@ function renderControl() {
   if (!cur) return;
   renderSound(cur);
   setSwitch('#btn-lyrics-toggle', showLyrics);
+  setSwitch('#style-by-word', st.byWord);
   setText('#offset', K.fmtOffset(lyricsOffset));
   setText('#lyrics-name', cur.lyrics?.track || 'Sem letra');
   setText('#lyrics-info', lyricsText(cur));
@@ -651,6 +652,7 @@ $('#btn-lyrics-change').addEventListener('click', () => openLyricsPicker(state.p
 $$('[data-size]').forEach((b) => b.addEventListener('click', () => send('lyrics:style', { size: Number(b.dataset.size) })));
 $$('[data-position]').forEach((b) => b.addEventListener('click', () => send('lyrics:style', { position: b.dataset.position })));
 $('#style-shadow').addEventListener('click', () => send('lyrics:style', { shadow: 'toggle' }));
+$('#style-by-word').addEventListener('click', () => send('lyrics:style', { byWord: 'toggle' }));
 $$('[data-panel]').forEach((b) => b.addEventListener('click', () => send('queuePanel:set', { mode: b.dataset.panel })));
 
 // ---------- Trocar a letra ----------

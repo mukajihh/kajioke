@@ -111,10 +111,10 @@ test('aparência da letra é alterada e sobrevive a reinício', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'karaoke-'));
   const file = path.join(dir, 'state.json');
   const s1 = new Store({ file });
-  assert.deepEqual(s1.state.player.lyricsStyle, { size: 1, shadow: false, position: 'bottom' });
-  s1.updateLyricsStyle({ size: 0.2, shadow: 'toggle', position: 'center' });
+  assert.deepEqual(s1.state.player.lyricsStyle, { size: 1, shadow: false, position: 'bottom', byWord: true });
+  s1.updateLyricsStyle({ size: 0.2, shadow: 'toggle', position: 'center', byWord: false });
   s1.saveNow();
-  assert.deepEqual(new Store({ file }).state.player.lyricsStyle, { size: 1.2, shadow: true, position: 'center' });
+  assert.deepEqual(new Store({ file }).state.player.lyricsStyle, { size: 1.2, shadow: true, position: 'center', byWord: false });
   fs.rmSync(dir, { recursive: true });
 });
 

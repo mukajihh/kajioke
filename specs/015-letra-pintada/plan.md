@@ -14,6 +14,7 @@ separação pronta → scripts/palavras.py (voz + letra → MMS_FA) → palavras
 - **Modelo**: 1,2 GB, baixado uma vez para `.separador/models/mms_fa/`, em segundo plano. Licença **CC-BY-NC 4.0** (uso não comercial); não é distribuído com o app.
 - **Pintura**: cópia amarela da linha, cortada com `clip-path` até a palavra atual. O corte é calculado do tempo do vídeo a cada quadro, então pausa, −10s/+10s e atraso não precisam de tratamento próprio.
 - **Estado**: o tempo das palavras vai só para a TV e só da música atual.
+- **Opção**: `player.lyricsStyle.byWord` (padrão `true`), pelo evento `lyrics:style`. Desligada, a TV põe a classe `ly-whole-line` no `body`; as linhas não são remontadas.
 
 ## Avaliação com 13 músicas (RTX 4080: cerca de 5 s por música, 1,7 GB de memória de vídeo)
 | Música | Origem | Linhas pintadas | Linhas que concordam (voz) |

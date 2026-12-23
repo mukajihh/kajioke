@@ -272,13 +272,15 @@ function show(which) {
 
 // ---------- Aparência da letra (spec 005) ----------
 function applyLyricsStyle() {
-  const st = state?.player.lyricsStyle || { size: 1, shadow: false, position: 'bottom' };
+  const st = state?.player.lyricsStyle || { size: 1, shadow: false, position: 'bottom', byWord: true };
   document.documentElement.style.setProperty('--ly-scale', st.size);
   document.body.classList.toggle('ly-center', st.position === 'center');
   document.body.classList.toggle('ly-shadow', Boolean(st.shadow));
+  document.body.classList.toggle('ly-whole-line', !st.byWord);
   $('#tc-size').textContent = K.pct(st.size);
   setSwitch('#tc-shadow', st.shadow);
   setSwitch('#tc-position', st.position === 'center');
+  setSwitch('#tc-by-word', st.byWord);
   $$('[data-panel]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.panel === state?.player.queuePanel)));
 }
 const setSwitch = (sel, on) => $(sel).setAttribute('aria-checked', String(Boolean(on)));
@@ -287,6 +289,7 @@ const STYLE_ACTIONS = {
   'size-up': () => socket.emit('lyrics:style', { size: 0.1 }),
   shadow: () => socket.emit('lyrics:style', { shadow: 'toggle' }),
   position: () => socket.emit('lyrics:style', { position: 'toggle' }),
+  'by-word': () => socket.emit('lyrics:style', { byWord: 'toggle' }),
   panel: () => socket.emit('queuePanel:cycle'),
 };
 $$('#menu [data-style]').forEach((b) => b.addEventListener('click', (e) => {
