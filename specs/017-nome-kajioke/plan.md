@@ -8,6 +8,7 @@ Troca do nome visível. Os identificadores internos ficam com o nome antigo, com
 ## Contexto técnico
 - **Windows**: o mesmo `AppId` faz o instalador atualizar a versão antiga, na mesma pasta. `UsePreviousGroup=no` e `[InstallDelete]` trocam os atalhos.
 - **Dados**: `src/paths.js` não muda de pasta, então não há migração.
+- **Endereço**: muda só `DEFAULT_NAME` (`src/address-name.js`). O nome só é gravado quando alguém o troca, então quem usa o padrão passa para o novo.
 
 ## Verificação da Constituição
 | Princípio | Atende? | Observação |

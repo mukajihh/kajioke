@@ -15,6 +15,7 @@ Os instaladores não são assinados digitalmente: na primeira vez, o Windows pod
 pode bloquear o app (clique com o botão direito no app > **Abrir**). Veja o README.
 
 ## O que mudou desde a 1.1.0
-- **Nome novo**: o Karaokê Central agora se chama **Kajiokê**. O endereço dos celulares e os dados salvos continuam os mesmos.
+- **Nome novo**: o Karaokê Central agora se chama **Kajiokê**. Os dados salvos continuam os mesmos.
+- **Endereço dos celulares**: o padrão agora é `kajioke.local`, no lugar de `karaoke.local`. Se você já tinha escolhido outro nome, ele continua valendo.
 - **Logo**: um microfone cantando com faixa de festival, na TV, no celular, na aba do navegador e no ícone do app.
 - **Cores no modo escuro do celular**: o roxo, o amarelo e o logo mantêm as cores quando o navegador força o modo escuro, como no Samsung Internet.
