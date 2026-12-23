@@ -5,7 +5,7 @@
 ## Resumo
 ```
 separação pronta → scripts/tom.py (vocals.ogg + instrumental.ogg → rede ONNX) → meta.json.key
-                 → stems.items[id].key ("Lá menor") → menu Som do celular e da TV
+                 → stems.items[id].keys (["Lá menor", "Si♭ menor", …]) → menu Som do celular e da TV
 ```
 
 ## Contexto técnico
@@ -43,7 +43,7 @@ O corte de 50% foi escolhido olhando estas mesmas músicas: amostra pequena, a r
 | Arquivo | Mudança |
 |---|---|
 | `scripts/tom.py`, `scripts/modelos/` | Identificação e modelo com as licenças |
-| `src/tone.js`, `src/stems-plan.js` | `parseKey`, `keyLabel`, `pickNextKey` |
+| `src/tone.js`, `src/stems-plan.js` | `parseKey`, `keyNames`, `pickNextKey` |
 | `src/stems.js` | Identifica depois de separar, guarda em `meta.json`, publica o nome |
 | `public/*` | Tom original ao lado de "Tom" |
 

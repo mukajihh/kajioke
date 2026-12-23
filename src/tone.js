@@ -31,8 +31,12 @@ export function parseKey(text) {
   return { tonic: k.tonic, mode: k.mode, confidence: k.confidence };
 }
 
-/** "Lá menor", ou '' quando não há tom identificado com segurança. */
-export function keyLabel(key) {
-  if (!key || !(key.confidence >= KEY_MIN_CONFIDENCE)) return '';
-  return key.mode === 'minor' ? `${MINOR[key.tonic]} menor` : `${MAJOR[key.tonic]} maior`;
+/**
+ * Nomes do tom a cada meio tom acima do original: [0] é o original, [1] meio tom acima, [11] meio tom abaixo.
+ * null quando não há tom identificado com segurança.
+ */
+export function keyNames(key) {
+  if (!key || !(key.confidence >= KEY_MIN_CONFIDENCE)) return null;
+  const [names, mode] = key.mode === 'minor' ? [MINOR, 'menor'] : [MAJOR, 'maior'];
+  return names.map((_, i) => `${names[(key.tonic + i) % 12]} ${mode}`);
 }

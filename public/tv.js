@@ -456,7 +456,7 @@ function renderSound() {
   $('#tc-vocals').textContent = K.pct(mix.vocals);
   $('#tc-band').textContent = K.pct(mix.band);
   setSwitch('#tc-guide', mix.vocals > 0);
-  $('#tc-key').textContent = info.key || '';
+  $('#tc-key').textContent = K.keyName(info, cur?.tone);
   $('#tc-tone').textContent = cur?.tone ? K.fmtTone(cur.tone) : '0';
 }
 function changeMix(kind, step) {

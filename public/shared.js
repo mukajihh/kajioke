@@ -101,7 +101,9 @@ window.K = {
     const st = s.items?.[item.video.videoId]?.status;
     return st !== 'ready' && st !== 'error';
   },
-  /** Status da separação de voz e banda de um vídeo (spec 007): { ready, failed, progress (0 a 100), label, key? }. */
+  /** Tom em que a música está tocando, já com a mudança em semitons (spec 013); '' se não foi identificado. */
+  keyName(info, tone) { return info?.keys?.[((Number(tone) || 0) + 12) % 12] || ''; },
+  /** Status da separação de voz e banda de um vídeo (spec 007): { ready, failed, progress (0 a 100), label, keys? }. */
   stemInfo(state, videoId) {
     const s = state?.stems;
     if (!s?.enabled) return { ready: false, failed: false, progress: 0, label: '' };
@@ -109,7 +111,7 @@ window.K = {
     const p = st?.progress || 0;
     const info = (label, progress = 0, extra = {}) => ({ ready: false, failed: false, progress, label, ...extra });
     switch (st?.status) {
-      case 'ready': return info('banda pronta', 100, { ready: true, key: st.key || '' });
+      case 'ready': return info('banda pronta', 100, { ready: true, keys: st.keys });
       // baixar leva uns 15% do tempo; separar, 85%
       case 'downloading': return info('baixando a música', Math.round(0.15 * p));
       case 'separating': return info('tirando a voz do artista', Math.round(15 + 0.85 * p));
