@@ -15,6 +15,11 @@ test('remover só apaga as regras', () => {
   assert.doesNotMatch(s, /New-NetFirewallRule/);
 });
 
+test('libera a porta 80 e a de reserva', () => {
+  const s = firewallScript([80, 3000]);
+  for (const p of [80, 3000]) assert.match(s, new RegExp(`-Protocol TCP -LocalPort ${p} `));
+});
+
 test('rejeita porta inválida', () => {
   assert.throws(() => firewallScript('3000; calc'), /Porta inválida/);
   assert.throws(() => firewallScript(70000), /Porta inválida/);

@@ -13,3 +13,4 @@ Formato: `- [x] T001 (#N) [H1] Descrição (arquivos)`. `(#N)` = issue no GitHub
 ## Fase 3: Acabamento
 - [x] T005 (#70) [H1] `liberar-rede` libera também o nome na rede, UDP 5353 (`scripts/liberar-rede.js`)
 - [x] T006 (#71) [H1] README e contratos: endereço personalizado (`README.md`, `specs/001-karaoke-mvp/contracts/*`)
+- [x] T007 (#74) [H1] Porta 80 por padrão, com volta para a 3000 (`src/port.js`, `src/server.js`, `scripts/*`, testes)

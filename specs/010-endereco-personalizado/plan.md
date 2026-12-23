@@ -13,6 +13,7 @@ troca e persistência em `data/endereco.json`. A TV ganha o botão ✎ na tela d
 - **Consultas "legadas"** (porta de origem diferente de 5353): a resposta vai direto para quem perguntou, repetindo id e pergunta (RFC 6762, 6.7).
 - **NSEC junto da resposta**: avisa que não há IPv6, para o celular não ficar esperando um AAAA.
 - **QR com IP**: funciona em qualquer celular; o nome é para quem digita.
+- **Porta 80 com volta para a 3000** (`src/port.js`): Windows e macOS deixam usar a 80 sem administrador; no Linux comum cai na 3000.
 - **Arquivo próprio** em vez do `state.json`: é configuração do computador, não da festa.
 
 ## Verificação da Constituição
@@ -30,9 +31,11 @@ troca e persistência em `data/endereco.json`. A TV ganha o botão ✎ na tela d
 | `src/address-name.js` | nome, sub-rede e pacotes mDNS (puro) |
 | `src/address.js` | `AddressService` |
 | `src/network.js` | `localAddresses()` também devolve a máscara; URL sem `:80` |
+| `src/port.js` | escolha da porta e detecção de karaokê já aberto |
+| `scripts/iniciar.js` | abre a TV na porta que foi usada |
 | `src/server.js` | `/api/info`, evento `address:rename`, terminal |
 | `public/tv.*` | nome, IP de reserva e edição |
-| `scripts/liberar-rede.js` | regra UDP 5353 |
+| `scripts/liberar-rede.js` | regras das portas 80 e 3000 e da UDP 5353 |
 
 ## Riscos
 - Android antigo não resolve `.local`: o IP e o QR continuam na tela.

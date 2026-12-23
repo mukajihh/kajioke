@@ -1,6 +1,6 @@
 # Contrato HTTP
 
-Base: `http://<ip-local>:<porta>` (padrão 3000). Respostas JSON; erros `{ "error": string }`.
+Base: `http://<ip-local>:<porta>` (padrão 80; 3000 se a 80 não estiver disponível). Respostas JSON; erros `{ "error": string }`.
 
 | Método | Rota | Descrição | Resposta 200 |
 |---|---|---|---|

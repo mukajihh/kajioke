@@ -46,12 +46,12 @@ O terminal mostra o endereço para os celulares e um QR code:
 
 ```
 🎤  Karaokê Central rodando!
-   TV (neste computador): http://localhost:3000/tv
-   Celulares:             http://karaoke.local:3000
-                          http://192.168.0.10:3000
+   TV (neste computador): http://localhost/tv
+   Celulares:             http://karaoke.local
+                          http://192.168.0.10
 ```
 
-1. No computador da TV, abra `http://localhost:3000/tv`, aperte **F11** (tela cheia) e clique em **Começar** (os navegadores só liberam som depois de um clique).
+1. No computador da TV, abra `http://localhost/tv`, aperte **F11** (tela cheia) e clique em **Começar** (os navegadores só liberam som depois de um clique).
 2. Nos celulares, leia o QR code da TV ou digite o endereço.
 3. Busque a música, toque em **+** e cante!
 
@@ -69,11 +69,13 @@ O terminal mostra o endereço para os celulares e um QR code:
 
 ### Escolher o endereço
 
-Os celulares entram por `karaoke.local:3000`. Para trocar o nome, clique no **✎** ao lado do endereço
+Os celulares entram por `karaoke.local`. Para trocar o nome, clique no **✎** ao lado do endereço
 na tela de espera da TV (só aparece no próprio computador do karaokê) e digite outro: "Festa do João"
-vira `festa-do-joao.local:3000`. Vale na hora e continua valendo nas próximas vezes.
+vira `festa-do-joao.local`. Vale na hora e continua valendo nas próximas vezes.
 
 - O final `.local` é obrigatório: é ele que faz o nome funcionar no Wi-Fi sem mexer no roteador.
+- Se o navegador fizer uma busca em vez de abrir, digite `http://` antes do nome.
+- O karaokê usa a porta 80, que não aparece no endereço. Se ela estiver ocupada (ou no Linux, que costuma exigir permissão), usa a 3000 e o endereço vira `karaoke.local:3000`; vale o que a TV e o terminal mostrarem.
 - O QR code usa o IP, porque alguns celulares (Android mais antigos) não abrem endereços `.local`. O IP também aparece embaixo do nome.
 - **O IP abre, mas o nome não (Windows)**: rode **Liberar no firewall** de novo (ou `npm run liberar-rede`), que agora libera também o nome.
 
@@ -120,11 +122,11 @@ Abra a TV com o Chrome/Edge liberando autoplay:
 
 ```bash
 # Windows
-start chrome --kiosk --autoplay-policy=no-user-gesture-required http://localhost:3000/tv
+start chrome --kiosk --autoplay-policy=no-user-gesture-required http://localhost/tv
 # macOS
-open -a "Google Chrome" --args --kiosk --autoplay-policy=no-user-gesture-required http://localhost:3000/tv
+open -a "Google Chrome" --args --kiosk --autoplay-policy=no-user-gesture-required http://localhost/tv
 # Linux
-google-chrome --kiosk --autoplay-policy=no-user-gesture-required http://localhost:3000/tv
+google-chrome --kiosk --autoplay-policy=no-user-gesture-required http://localhost/tv
 ```
 
 ## Desenvolvimento

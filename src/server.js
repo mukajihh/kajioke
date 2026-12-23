@@ -11,13 +11,15 @@ import { findLyrics, searchLyrics, getLyricsById } from './lyrics.js';
 import { urlFor, urlsFor, isLoopback, qrDataUrl, qrTerminal, localAddresses } from './network.js';
 import { checkNetwork } from './netcheck.js';
 import { AddressService } from './address.js';
+import { findRunning, listenOnFirst, portsToTry } from './port.js';
 import { StemsService } from './stems.js';
 import { appHome } from './paths.js';
 import fs from 'node:fs';
 import { wantedVideoIds, isVideoId, STEM_NAMES } from './stems-plan.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PORT = Number(process.env.PORT) || 3000;
+const PORTS = portsToTry(); // 80 e, se não der, 3000 (spec 010)
+let PORT = PORTS[0];        // definida ao abrir o servidor
 const HOME = appHome(ROOT); // dados: pasta do projeto em desenvolvimento, pasta do usuário no app instalado (spec 008)
 const DATA_FILE = process.env.KARAOKE_DATA || path.join(HOME, 'data', 'state.json');
 const VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
@@ -224,16 +226,25 @@ io.on('connection', (socket) => {
 });
 
 // ---------- Início ----------
+// Dois karaokês na mesma pasta de dados estragariam a fila um do outro.
+const running = await findRunning(PORTS);
+if (running) {
+  console.error(`\n❌ O Karaokê Central já está aberto: ${urlFor('localhost', running)}/tv\n   Para abrir outro, defina a porta com PORT.\n`);
+  process.exit(1);
+}
 for (const item of [store.state.player.current, ...store.state.queue]) {
   if (item && (item.lyricsStatus === 'retry' || item.lyricsStatus === 'error')) fetchLyricsFor(item);
 }
 store.advanceIfIdle();
 
-http.listen(PORT, '0.0.0.0', async () => {
+PORT = await listenOnFirst(http, PORTS);
+announce();
+
+async function announce() {
   await address.start();
   const urls = [friendlyUrl(), ...urlsFor(PORT)].filter(Boolean);
   console.log(`\n🎤  Karaokê Central ${VERSION} rodando!\n`);
-  console.log(`   TV (neste computador): http://localhost:${PORT}/tv`);
+  console.log(`   TV (neste computador): ${urlFor('localhost', PORT)}/tv`);
   console.log(`   Celulares:             ${urls[0]}`);
   for (const u of urls.slice(1)) console.log(`                          ${u}`);
   console.log(stems.enabled ? '   Voz e banda:           separação ligada' : `   Voz e banda:           desligada. ${stems.reason}`);
@@ -242,7 +253,7 @@ http.listen(PORT, '0.0.0.0', async () => {
   try { console.log(await qrTerminal(urlsFor(PORT)[0])); } catch { /* terminal sem suporte */ }
   networkWarnings = await checkNetwork({ iface: localAddresses()[0]?.name, port: PORT });
   for (const w of networkWarnings) console.warn(`\n⚠️  ${w}\n`);
-});
+}
 
 async function shutdown() {
   stems.stop();
