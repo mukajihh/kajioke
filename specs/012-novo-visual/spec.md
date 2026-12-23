@@ -31,7 +31,7 @@ Quem chega na festa abre o celular, busca, toca em **+**, escolhe como quer ouvi
 
 ### História 4: Arrumar a fila (Prioridade: P2)
 1. **Quando** arrasto uma música pelos pontinhos, **então** ela muda de lugar para todos.
-2. **Quando** toco numa música, **então** posso cantar em seguida, trocar a letra, trocar o som ou tirar da fila.
+2. **Quando** toco numa música, **então** posso cantar em seguida, trocar a letra, trocar o som ou tirar da fila. Em trocar a letra, a primeira linha é sempre a que está em uso.
 
 ### História 5: TV legível de longe (Prioridade: P1)
 1. **Dado** a espera, **então** o convite, o QR code e o endereço dominam a tela, com quem já cantou ao lado.

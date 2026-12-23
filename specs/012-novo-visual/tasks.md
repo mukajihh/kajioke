@@ -20,3 +20,4 @@ Formato: `- [x] T001 (#N) [H1] Descrição`. `(#N)` = issue no GitHub (rótulo `
 - [x] T009 (#89) [H5] Contagem da TV: música em destaque, depois artista e quem canta (`src/title.js`, `public/tv.*`, testes)
 - [x] T010 (#90) [H5] TV durante a música: música, artista e quem canta no canto; botões menores e barra maior (`public/tv.*`)
 - [x] T011 (#91) Celular legível com o modo escuro forçado do navegador, sem barra de rolagem visível e com margens laterais de 20 px (`public/theme.css`, `public/phone.*`)
+- [x] T012 (#96) Trocar a letra: a que está em uso fica sempre na primeira linha (`public/phone.js`)
