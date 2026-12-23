@@ -1,6 +1,6 @@
 /* global io, K */
 import { etaList, minutesLabel, nextTurn, queueEnd, sameSinger } from '/queue-eta.js';
-import { shortTitle } from '/title.js';
+import { shortTitle, songParts } from '/title.js';
 
 const { $, esc, icon, setHtml } = K;
 const $$ = (sel) => document.querySelectorAll(sel);
@@ -368,11 +368,13 @@ function renderQueue() {
   setHtml($('#queue'), queue.map((item, i) => {
     const mine = sameSinger(item.singer, myName());
     const title = esc(shortTitle(item.video.title));
+    const { track, artist } = songParts(item);
+    const status = songStatus(item).join(' · ');
     return `
     <li data-id="${esc(item.id)}" class="${mine ? 'mine' : ''}">
       <button class="open" aria-haspopup="dialog">
         <img src="${esc(item.video.thumbnail)}" alt="" loading="lazy">
-        <span class="meta"><span class="title">${title}</span><span class="sub">${esc([mine ? 'Você' : item.singer, ...songStatus(item)].join(' · '))}</span></span>
+        <span class="meta"><span class="title">${esc(track)}</span>${artist ? `<span class="artist">${esc(artist)}</span>` : ''}${status ? `<span class="sub">${esc(status)}</span>` : ''}<span class="singer">${icon('mic-vocal')}${mine ? 'Você' : esc(item.singer)}</span></span>
         <span class="when">${minutesLabel(etas[i])}</span>
       </button>
       <button class="grip" aria-label="Mudar ${title} de lugar. Use as setas para cima e para baixo.">${icon('grip-vertical')}</button>

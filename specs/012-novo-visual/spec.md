@@ -21,7 +21,7 @@ Quem chega na festa abre o celular, busca, toca em **+**, escolhe como quer ouvi
 ### História 2: Saber quando é a minha vez (Prioridade: P1)
 1. **Dado** que tenho uma música na fila, **quando** abro **Cantar**, **então** vejo em quantos minutos canto e quantas pessoas faltam.
 2. **Dado** que sou o próximo, **então** o cartão fica amarelo e diz para eu me preparar.
-3. **Dado** a aba **Fila**, **então** cada música mostra quanto falta, e a minha está destacada.
+3. **Dado** a aba **Fila**, **então** cada música mostra, nessa ordem de destaque, o título, o artista, o preparo da banda, quanto falta e quem canta; a minha está destacada.
 
 ### História 3: Controlar a TV pelo celular (Prioridade: P1)
 1. **Dado** uma música na TV, **então** uma barra roxa acima das abas mostra a música e quem canta, com pausar.
