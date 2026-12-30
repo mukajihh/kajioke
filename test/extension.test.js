@@ -16,6 +16,7 @@ test('a extensão só vale para o player da TV e não pede permissões', () => {
   assert.equal(m.host_permissions, undefined);
   const [c] = m.content_scripts;
   assert.equal(c.js, undefined);
+  for (const f of c.css) assert.ok(fs.existsSync(new URL(`../extensao/${f}`, import.meta.url)), f);
   assert.ok(c.matches.every((u) => /^https:\/\/www\.youtube(-nocookie)?\.com\/embed\/\*$/.test(u)));
   assert.deepEqual(c.include_globs, ['*kajioke=1*']);
   // A TV marca o player com o parâmetro que a extensão procura.
@@ -25,6 +26,10 @@ test('a extensão só vale para o player da TV e não pede permissões', () => {
 test('a extensão não mexe em anúncios', () => {
   const css = read('extensao/cards.css').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.equal(css.trim(), '.ytp-ce-element, .ytmCreatorEndscreenElement { display: none !important; }');
+});
+
+test('no Safari, que vale para todo o YouTube, a legenda não muda', () => {
+  assert.doesNotMatch(read('extensao/safari.css'), /caption/);
 });
 
 test('o Safari esconde os mesmos elementos', () => {

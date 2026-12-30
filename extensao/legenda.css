@@ -1,0 +1,4 @@
+/* Legenda do YouTube na TV (spec 018): no centro e um pouco acima da borda. A automática vem alinhada à esquerda.
+   Só muda a legenda da parte de baixo; a que o autor pôs no alto fica onde está. */
+.ytp-caption-window-bottom { bottom: 12% !important; left: 2% !important; width: 96% !important; max-width: none !important; margin-left: 0 !important; text-align: center !important; }
+.ytp-caption-window-bottom .ytp-caption-segment { border-radius: 18px !important; }

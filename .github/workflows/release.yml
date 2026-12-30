@@ -80,7 +80,7 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           mkdir dist
           zip -r "dist/Kajioke-extensao-$VERSION.zip" extensao
-          for f in manifest.json cards.css safari.css icone.png; do unzip -l dist/*.zip | grep -q "extensao/$f"; done
+          for f in manifest.json cards.css legenda.css safari.css icone.png; do unzip -l dist/*.zip | grep -q "extensao/$f"; done
       - uses: actions/upload-artifact@v4
         with:
           name: karaoke-extensao

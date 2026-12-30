@@ -28,6 +28,11 @@ Ordem de prioridade: Chrome, Edge e Safari. Outros navegadores Chromium aproveit
 3. **Dado** o Safari, **então** os cards somem com uma folha de estilo, porque ele não aceita a extensão.
 4. **Dado** o Firefox ou outro computador, **então** a página diz onde abrir.
 
+### História 4: Legenda do YouTube fácil de ler (Prioridade: P2)
+1. **Dado** a extensão ativa e a legenda do YouTube ligada (spec 018), **então** ela aparece no centro e a 12% da borda de baixo, em vez de colada à esquerda.
+2. **Dado** uma legenda que o autor pôs no alto, **então** ela continua no alto.
+3. **Dado** o Safari, **então** a legenda não muda, porque a folha de estilo dele vale para todo o YouTube.
+
 ### Casos de borda
 - A pasta não abre: o caminho aparece na página, com botão de copiar.
 - O YouTube muda o nome interno dos cards: eles voltam a aparecer e nada mais quebra.
@@ -35,7 +40,7 @@ Ordem de prioridade: Chrome, Edge e Safari. Outros navegadores Chromium aproveit
 ## Requisitos
 
 ### Funcionais
-- **RF-001**: A extensão DEVE esconder só os elementos da tela final, e só no player que a TV do Kajiokê marcou.
+- **RF-001**: A extensão DEVE mexer só na tela final e na posição da legenda, e só no player que a TV do Kajiokê marcou.
 - **RF-002**: A extensão NÃO DEVE pedir permissões, ter código executável, usar a rede ou mexer em anúncios.
 - **RF-003**: A instalação DEVE ser opcional e desmarcada por padrão.
 - **RF-005**: A página `/extensao` DEVE mostrar o caminho e abrir a pasta só no computador do karaokê.
