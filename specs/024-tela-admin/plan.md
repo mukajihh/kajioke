@@ -8,12 +8,14 @@ Uma página nova, `/admin`, em HTML, CSS e JavaScript puros, usa o mesmo Socket.
 ## Contexto técnico
 - **Configurações**: `data/config.json`, com validação e valores iniciais em `src/settings.js`. Estilo da letra e volumes continuam em `state.json`, porque o Controle do celular já os usa.
 - **Acesso no computador**: `isLoopback` e, além disso, o cabeçalho `Origin` igual ao endereço do Kajiokê. Só o IP não basta, porque um site qualquer aberto no computador da festa também chega por `localhost`.
-- **PIN**: `scrypt` do Node com sal, em `data/admin.json`. O celular recebe um código aleatório ao acertar. Trocar o PIN apaga todos os códigos.
+- **PIN definido**: `scrypt` do Node com sal, em `data/admin.json`. O celular recebe um código aleatório ao acertar. Trocar o PIN apaga todos os códigos.
+- **PIN sorteado**: sem `admin.json`, `crypto.randomInt` escolhe 4 números ao iniciar. Eles aparecem no terminal, junto dos endereços, e nunca vão para o disco. Celulares precisam digitar de novo depois que o Kajiokê reabre.
 - **Tentativas**: contadas por IP, na memória.
 - **Permissões**: cada evento do Socket.IO ganha um tipo (`pular`, `ordem`, `ajustes`, `admin`). Uma função pura responde se aquele acesso pode.
+- **Limite por pessoa**: `null` é sem limite. De 0 em diante, conta as músicas da pessoa que esperam na fila, congeladas ou não. A que está tocando não conta.
 - **Revezamento**: ao entrar, a música vai para depois das que têm rodada igual ou menor. A rodada é quantas a pessoa já cantou mais quantas já espera. A fila visível já fica na ordem certa, e o tempo de espera continua correto.
 - **Exemplo da TV**: reaproveita `lyrics-style.js`, sem abrir outra TV.
-- **PIN no instalador**: o Inno Setup grava um arquivo temporário, que um script do Kajiokê lê, transforma e apaga. O PIN não vai por linha de comando, que outros programas podem ver.
+- **PIN no instalador**: o Inno Setup grava um arquivo temporário, que um script do Kajiokê lê, transforma e apaga. Instalação silenciosa ou campo vazio caem no PIN sorteado. O PIN não vai por linha de comando, que outros programas podem ver.
 
 ## Verificação da Constituição
 | Princípio | Atende? | Observação |
@@ -36,7 +38,7 @@ Uma página nova, `/admin`, em HTML, CSS e JavaScript puros, usa o mesmo Socket.
 | `src/server.js` | `/admin`, eventos de admin, permissão em todos os eventos |
 | `public/admin.html`, `admin.css`, `admin.js` (novos) | As cinco seções, no computador e no celular |
 | `public/phone.js`, `public/tv.js` | Esconder o que só o admin pode, explicar recusas |
-| `instaladores/windows/karaoke.iss`, `scripts/iniciar.js`, `scripts/definir-pin.js` (novo) | PIN na instalação e na primeira abertura |
+| `instaladores/windows/karaoke.iss`, `scripts/definir-pin.js` (novo) | PIN na instalação do Windows |
 
 ## Fases
 1. Configurações, PIN e permissões. 2. Festa. 3. Som e modelos. 4. TV e Letra. 5. Rede, celular e instalador.

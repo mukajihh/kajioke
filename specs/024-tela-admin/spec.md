@@ -7,32 +7,37 @@
 ## Cenários de uso e testes
 
 ### História 1: Abrir o admin com segurança (Prioridade: P1)
-O dono da festa abre `/admin` no computador do Kajiokê sem senha. No celular, digita o PIN que ele mesmo criou.
+O dono da festa abre `/admin` no computador do Kajiokê sem senha. No celular, digita o PIN.
 
 **Por que essa prioridade**: sem isso, qualquer convidado mudaria as regras da festa.
 **Teste independente**: abrir `/admin` no computador, num celular com o PIN certo e em outro com o PIN errado.
 **Critérios de aceite**:
 1. **Dado** o computador do Kajiokê, **quando** abro `/admin`, **então** a tela abre direto.
 2. **Dado** um celular, **quando** abro `/admin`, **então** ele pede o PIN de 4 números.
-3. **Dado** que nenhum PIN foi definido, **então** o admin não abre pelo celular e a tela explica que ele é criado no computador.
+3. **Dado** um celular pedindo o PIN, **então** a tela diz que o PIN sorteado está na janela do Kajiokê, no computador da festa.
 4. **Dado** que esqueci o PIN, **então** defino outro em Rede e acesso, no computador, sem precisar do antigo.
 5. **Dado** que o PIN mudou, **então** os celulares que usavam o antigo precisam digitar o novo.
 
-### História 2: Definir o PIN na instalação (Prioridade: P1)
-O Kajiokê nunca vem com um PIN pronto. Quem instala escolhe o seu.
+### História 2: Ter um PIN sem número padrão (Prioridade: P1)
+No Windows, quem instala escolhe o PIN. Nos outros casos, o Kajiokê sorteia um e mostra no terminal ao abrir.
+
+**Teste independente**: abrir o Kajiokê sem PIN definido, ler o número no terminal e entrar com ele pelo celular.
 
 **Critérios de aceite**:
 1. **Dado** o instalador do Windows, **então** uma das telas pede o PIN.
-2. **Dado** o Mac, o Linux ou uma atualização, sem PIN definido, **então** o computador pede o PIN na primeira abertura.
+2. **Dado** o Mac, o Linux ou qualquer abertura sem PIN definido, **então** o Kajiokê sorteia um PIN e o mostra no terminal em que foi aberto.
+3. **Dado** um PIN sorteado, **quando** fecho e abro o Kajiokê, **então** ele sorteia outro.
+4. **Quando** defino um PIN em Rede e acesso, **então** ele vale também nas próximas aberturas, sem sorteio, e não aparece no terminal.
 
 ### História 3: Comandar a festa (Prioridade: P1)
 **Teste independente**: com dois celulares, mudar cada regra e conferir o efeito.
 **Critérios de aceite**:
-1. **Dado** um limite de músicas por pessoa, **quando** alguém tenta passar dele, **então** a música não entra e o celular explica por quê.
-2. **Dado** o revezamento ligado, **quando** quem ainda não cantou coloca uma música, **então** ela entra na frente das de quem já cantou.
-3. **Dado** "Só o admin" em pular, ordem ou som, **então** esse controle some do celular dos convidados e o servidor recusa o pedido.
-4. **Dado** a lista de quem está na fila, **então** posso congelar e descongelar qualquer pessoa.
-5. **Quando** começo uma festa nova e confirmo, **então** a fila e a lista do que já tocou ficam vazias, e as configurações continuam.
+1. **Dado** o limite de músicas por pessoa, que começa em "Sem limite", **então** posso mudar para 0, 1, 2 e assim por diante.
+2. **Dado** um limite, **quando** alguém tenta passar dele, **então** a música não entra e o celular explica por quê.
+3. **Dado** o revezamento, que começa desligado, **quando** ligo e quem ainda não cantou coloca uma música, **então** ela entra na frente das de quem já cantou.
+4. **Dado** "Só o admin" em pular, ordem ou som, **então** esse controle some do celular dos convidados e o servidor recusa o pedido.
+5. **Dado** a lista de quem está na fila, **então** posso congelar e descongelar qualquer pessoa.
+6. **Quando** começo uma festa nova e confirmo, **então** a fila e a lista do que já tocou ficam vazias, e as configurações continuam.
 
 ### História 4: Escolher o som e o modelo (Prioridade: P1)
 **Critérios de aceite**:
@@ -49,6 +54,7 @@ O Kajiokê nunca vem com um PIN pronto. Quem instala escolhe o seu.
 1. **Dado** o PIN certo, **então** todas as seções podem ser abertas no celular, menos trocar o endereço e o PIN, que são só no computador.
 
 ### Casos de borda
+- Limite 0: ninguém coloca música nova, e a fila toca até acabar. Serve para encerrar a festa. O celular avisa que a fila está fechada.
 - PIN errado 5 vezes seguidas: aquele aparelho espera 1 minuto.
 - Alguém já passou do limite quando ele diminui: as músicas ficam, e a pessoa só não coloca outra.
 - Revezamento ligado no meio da festa: vale para as próximas músicas, sem embaralhar a fila.
@@ -62,7 +68,7 @@ O Kajiokê nunca vem com um PIN pronto. Quem instala escolhe o seu.
 ### Funcionais
 - **RF-001**: O admin DEVE ter as seções Festa, TV, Letra, Som e Rede e acesso.
 - **RF-002**: O servidor DEVE conferir a permissão em cada ação de admin. Esconder o botão não basta.
-- **RF-003**: O PIN DEVE ter 4 números, não ter valor padrão e ser guardado de forma que não dê para ler.
+- **RF-003**: O PIN DEVE ter 4 números e NÃO DEVE ter valor padrão. O PIN definido por alguém DEVE ser guardado de forma que não dê para ler. O sorteado fica só na memória e aparece no terminal e em Rede e acesso, no computador.
 - **RF-004**: O acesso sem PIN DEVE valer só para páginas abertas no próprio computador e servidas pelo Kajiokê. Outro site aberto nesse computador NÃO DEVE conseguir usá-lo.
 - **RF-005**: Os valores iniciais DEVEM manter o Kajiokê como é hoje: sem limite por pessoa, sem revezamento e tudo liberado para todos.
 - **RF-006**: As configurações DEVEM ficar num arquivo separado do da fila.
@@ -74,7 +80,7 @@ O Kajiokê nunca vem com um PIN pronto. Quem instala escolhe o seu.
 
 ### Entidades-chave
 - **Configurações**: regras da festa, da TV, da letra e da separação.
-- **PIN**: resumo criptográfico do número, nunca o número.
+- **PIN**: definido por alguém (guardado só o resumo criptográfico) ou sorteado ao abrir (só na memória).
 - **Acesso**: celular que acertou o PIN, até o PIN mudar.
 
 ## Critérios de sucesso
@@ -88,5 +94,4 @@ O Kajiokê nunca vem com um PIN pronto. Quem instala escolhe o seu.
 - Várias festas guardadas.
 
 ## Questões em aberto
-- [PRECISA ESCLARECER: as telas de definir o PIN, no instalador e na primeira abertura, ainda não foram desenhadas. Proposta: um passo no instalador e uma página simples antes da TV, com "Agora não".]
 - [PRECISA ESCLARECER: as versões para celular de TV, Som e Rede e acesso não foram desenhadas. Proposta: seguir o modelo de Festa e Letra.]
