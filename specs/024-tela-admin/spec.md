@@ -1,7 +1,7 @@
 # Especificação: Tela de admin
 
 **Branch**: `claude/project-thread-ywtqvz` · **Status**: Rascunho · **Criada em**: 2026-12-30
-**Depende de**: [022](../022-congelar-pessoa/spec.md), [023](../023-banda-com-coro/spec.md), [010](../010-endereco-personalizado/spec.md), [019](../019-tela-tv-discreta/spec.md) · **Constituição**: 2.0.0
+**Depende de**: [022](../022-ausente/spec.md), [023](../023-banda-com-coro/spec.md), [010](../010-endereco-personalizado/spec.md), [019](../019-tela-tv-discreta/spec.md) · **Constituição**: 2.0.0
 **Desenho**: [página Admin no Figma](https://www.figma.com/design/nll0dyTdtNJenptsi6Zlvq/?node-id=25-1792)
 
 ## Cenários de uso e testes
@@ -35,7 +35,7 @@ O Kajiokê sorteia um PIN e mostra no terminal ao abrir, igual no Windows, no Ma
 2. **Dado** um limite, **quando** alguém tenta passar dele, **então** a música não entra e o celular explica por quê.
 3. **Dado** o revezamento, que começa desligado, **quando** ligo e quem ainda não cantou coloca uma música, **então** ela entra na frente das de quem já cantou.
 4. **Dado** "Só o admin" em pular, ordem ou som, **então** esse controle some do celular dos convidados e o servidor recusa o pedido.
-5. **Dado** a lista de quem está na fila, **então** posso congelar e descongelar qualquer pessoa.
+5. **Dado** a lista de quem está na fila, **então** posso marcar qualquer pessoa como ausente ou de volta.
 6. **Quando** começo uma festa nova e confirmo, **então** a fila e a lista do que já tocou ficam vazias, e as configurações continuam.
 
 ### História 4: Escolher o som e o modelo (Prioridade: P1)

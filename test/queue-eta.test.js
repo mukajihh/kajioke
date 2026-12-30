@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { etaList, minutesLabel, nextTurn, queueEnd, sameSinger, nextPanelMode, DEFAULT_DURATION, TRANSITION } from '../src/queue-eta.js';
+import { etaList, minutesLabel, nextTurn, queueEnd, nextPanelMode, DEFAULT_DURATION, TRANSITION } from '../src/queue-eta.js';
+import { sameSinger } from '../src/away.js';
 
 const item = (d) => ({ video: { duration: d } });
 
@@ -47,6 +48,16 @@ test('nextTurn encontra a primeira música da pessoa', () => {
   assert.deepEqual([nextTurn(state, 'Ze').index, nextTurn(state, 'Ze').item], [1, state.queue[1]]);
   assert.equal(nextTurn(state, 'Edu'), null);
   assert.equal(nextTurn(null, 'Edu'), null);
+});
+
+test('quem está ausente não tem previsão nem soma tempo para os outros (spec 022)', () => {
+  const by = (singer, d) => ({ singer, video: { duration: d } });
+  const state = { player: { current: null }, queue: [by('Ana', 60), by('Zé', 50), by('Ana', 10), by('Bia', 30)], away: [{ singer: 'ANA' }] };
+  assert.deepEqual(etaList(state), [null, 0, null, 50 + TRANSITION]);
+  assert.equal(queueEnd(state), 50 + TRANSITION + 30 + TRANSITION);
+  assert.equal(nextTurn(state, 'Zé').index, 0);
+  assert.equal(nextTurn(state, 'Bia').index, 1);
+  assert.deepEqual(nextTurn(state, 'Ana'), { item: state.queue[0], index: 0, seconds: null, away: true });
 });
 
 test('nextPanelMode alterna hidden → pinned → auto → hidden', () => {

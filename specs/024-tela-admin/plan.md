@@ -12,7 +12,7 @@ Uma página nova, `/admin`, em HTML, CSS e JavaScript puros, usa o mesmo Socket.
 - **PIN sorteado**: sem `admin.json`, `crypto.randomInt` escolhe 4 números ao iniciar. Eles aparecem no terminal, junto dos endereços, e nunca vão para o disco. Celulares precisam digitar de novo depois que o Kajiokê reabre.
 - **Tentativas**: contadas por IP, na memória.
 - **Permissões**: cada evento do Socket.IO ganha um tipo (`pular`, `ordem`, `ajustes`, `admin`). Uma função pura responde se aquele acesso pode.
-- **Limite por pessoa**: `null` é sem limite. De 0 em diante, conta as músicas da pessoa que esperam na fila, congeladas ou não. A que está tocando não conta.
+- **Limite por pessoa**: `null` é sem limite. De 0 em diante, conta as músicas da pessoa que esperam na fila, ela ausente ou não. A que está tocando não conta.
 - **Revezamento**: ao entrar, a música vai para depois das que têm rodada igual ou menor. A rodada é quantas a pessoa já cantou mais quantas já espera. A fila visível já fica na ordem certa, e o tempo de espera continua correto.
 - **Menu**: a mesma lista de seções nos dois tamanhos. No computador fica fixa à esquerda. No celular vira um `<dialog>` lateral, que já fecha com Esc e prende o foco.
 - **Volumes**: o inicial fica em `config.json`. Os ajustes ficam em `data/volumes.json`, por vídeo, com limite de 500 vídeos (saem os mais antigos). `mixFor(videoId)` junta os dois, e `mix:set` do Controle grava na música atual. Na primeira abertura, o volume gravado hoje vira o inicial.

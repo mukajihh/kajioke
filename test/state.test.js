@@ -273,3 +273,59 @@ test('duração de vídeo que entrou por link é preenchida uma vez (spec 018)',
   assert.equal(a.video.duration, 201);
   assert.equal(s.setVideoDuration(a.id, 300), false);
 });
+
+test('a fila pula quem está ausente, e a música espera no mesmo lugar (spec 022)', () => {
+  const s = new Store();
+  const [bia, ana, ze] = [s.add(v('a'), 'Bia'), s.add(v('b'), 'Ana'), s.add(v('c'), 'Zé')];
+  s.setAway('ANA', true);
+  s.finish(bia.id);
+  assert.equal(s.state.player.current.id, ze.id);
+  assert.deepEqual(s.state.queue.map((i) => i.id), [ana.id]);
+  s.next(); // só sobrou quem está ausente: a TV espera
+  assert.equal(s.state.player.current, null);
+  assert.equal(s.state.player.status, 'idle');
+  s.setAway('ana', false);
+  assert.equal(s.state.player.current.id, ana.id);
+  assert.deepEqual(s.state.away, []);
+});
+
+test('ficar ausente não para a música atual, e quem chega presente começa a tocar (spec 022)', () => {
+  const s = new Store();
+  const ana = s.add(v('a'), 'Ana');
+  s.add(v('b'), 'Ana');
+  s.setAway('Ana', true);
+  assert.equal(s.state.player.current.id, ana.id);
+  s.next();
+  s.add(v('c'), 'Ana');
+  assert.equal(s.state.player.current, null);
+  const bia = s.add(v('d'), 'Bia');
+  assert.equal(s.state.player.current.id, bia.id);
+});
+
+test('dá para ficar ausente sem música na fila, e a música colocada depois espera (spec 022)', () => {
+  const s = new Store();
+  s.setAway('Ana', true);
+  s.setAway('ana', true);
+  assert.equal(s.state.away.length, 1);
+  const ana = s.add(v('a'), 'Ana');
+  assert.equal(s.state.player.current, null);
+  s.remove(ana.id);
+  assert.equal(s.state.away.length, 1);
+  s.setAway('Ana', false);
+  assert.deepEqual(s.state.away, []);
+});
+
+test('quem estava ausente continua ausente depois de reiniciar (spec 022)', () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kajioke-')), 'state.json');
+  const s = new Store({ file });
+  s.add(v('a'), 'Bia');
+  s.add(v('b'), 'Ana');
+  s.setAway('Ana', true);
+  s.setAway('Zé', true); // sem música: não passa para a próxima festa
+  s.next();
+  s.saveNow();
+  const again = new Store({ file });
+  assert.deepEqual(again.state.away.map((a) => a.singer), ['Ana']);
+  assert.equal(again.advanceIfIdle(), false);
+  assert.equal(again.state.player.current, null);
+});

@@ -31,6 +31,12 @@ test('wantedVideoIds: atual primeiro, sem repetir, ignora ids inválidos', () =>
   assert.deepEqual(wantedVideoIds({ player: { current: item('aaaaaaaaaaa', false) }, queue: [item('bbbbbbbbbbb')] }), ['bbbbbbbbbbb']);
 });
 
+test('wantedVideoIds prepara por último as músicas de quem está ausente (spec 022)', () => {
+  const by = (singer, id) => ({ ...item(id), singer });
+  const state = { player: { current: null }, queue: [by('Ana', 'aaaaaaaaaaa'), by('Bia', 'bbbbbbbbbbb')], away: [{ singer: 'Ana' }] };
+  assert.deepEqual(wantedVideoIds(state), ['bbbbbbbbbbb', 'aaaaaaaaaaa']);
+});
+
 test('pickNext pega o primeiro sem status', () => {
   assert.equal(pickNext(['a', 'b', 'c'], { a: { status: 'ready' }, b: { status: 'error' } }), 'c');
   assert.equal(pickNext(['a'], { a: { status: 'separating' } }), null);
