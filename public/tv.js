@@ -280,7 +280,7 @@ function startTransition(item) {
       return;
     }
     if (K.waitingStems(state, now)) showToast('A banda está demorando demais. Começamos com a música original, e a banda entra se ficar pronta.');
-    else if (now.sound !== 'original' && K.stemInfo(state, now).failed) showToast('Não deu para separar a banda desta música. Tocando a original.');
+    else if (now.separate && K.stemInfo(state, now.video.videoId).failed) showToast('Não deu para separar a banda desta música. Tocando a original.');
     loadedId = now.id;
     pendingSeek = null;
     lastLine = null;
@@ -296,7 +296,7 @@ function startTransition(item) {
 
 const STEMS_STALLED_MS = 4 * 60 * 1000; // sem nenhum avanço por esse tempo, toca com o áudio original
 function showStemsWait(item) {
-  const { progress } = K.stemInfo(state, item);
+  const { progress } = K.stemInfo(state, item.video.videoId);
   songPaint?.cancel();
   setNextScreen(item, true);
   $('#next-count').textContent = `${progress}%`;
@@ -327,7 +327,7 @@ window.addEventListener('resize', fitSong);
 $('#btn-skip-wait').addEventListener('click', (e) => {
   e.stopPropagation();
   const cur = state?.player.current;
-  if (cur) socket.emit('queue:audio', { id: cur.id, sound: 'original' });
+  if (cur) socket.emit('queue:audio', { id: cur.id, separate: false });
 });
 
 function clearTimers() {
@@ -396,7 +396,7 @@ const PAUSED_IF_OFF = 0.04; // s: com o vídeo parado, a faixa parada acompanha 
 const videoClock = createVideoClock();
 const stemSync = { vocals: createTrackSync(), band: createTrackSync() };
 const seconds = () => performance.now() / 1000;
-let stemsFor = null;       // faixas (K.stemKey) carregadas nos <audio>
+let stemsFor = null;       // videoId carregado nos <audio>
 let stemsMuted = false;
 let stemsLoaded = false;   // as faixas atuais já tocaram ou podem tocar
 let stemsBlocked = false;  // o navegador recusou o play das faixas (Safari): o som fica no vídeo até um clique
@@ -404,10 +404,10 @@ let stemsFailedFor = null;  // id do item cuja falha já foi avisada
 let stemsGraph = null;      // caminho do som em uso; quando muda, as faixas são alinhadas de uma vez
 let stemsHeld = false;      // o vídeo ainda não chegou ao ponto pedido: as faixas já foram alinhadas com ele
 
-function stemsToPlay() {
+function stemsVideoId() {
   const cur = state?.player.current;
-  if (!started || !playerReady || !cur || loadedId !== cur.id) return null;
-  return K.stemInfo(state, cur).ready ? K.stemKey(cur) : null;
+  if (!started || !playerReady || !cur || !cur.separate || loadedId !== cur.id) return null;
+  return K.stemInfo(state, cur.video.videoId).ready ? cur.video.videoId : null;
 }
 
 function setYoutubeMuted(on) {
@@ -440,7 +440,7 @@ function onStemRefused(err) {
 document.addEventListener('click', () => { if (stemsBlocked) unlockStems(); });
 
 function stemsTick() {
-  const vid = stemsToPlay();
+  const vid = stemsVideoId();
   if (vid !== stemsFor) {
     stemsFor = vid;
     stemsLoaded = false;
@@ -512,8 +512,8 @@ setInterval(() => { stemsTick(); renderAudioTag(); }, 200);
 function renderAudioTag() {
   const cur = state?.player.current;
   if (!cur) return;
-  const failed = K.stemInfo(state, cur).failed || stemsFailedFor === cur.id || stemsBlocked;
-  const { kind, text } = audioSource({ sound: cur.sound, playingStems: stemsMuted, failed });
+  const failed = K.stemInfo(state, cur.video.videoId).failed || stemsFailedFor === cur.id || stemsBlocked;
+  const { kind, text } = audioSource({ separate: cur.separate, playingStems: stemsMuted, failed });
   for (const el of $$('.audio-tag')) {
     el.dataset.kind = kind;
     if (el.textContent !== text) el.textContent = text;
@@ -594,12 +594,12 @@ $$('#menu [data-tone]').forEach((b) => b.addEventListener('click', (e) => {
 
 function renderSound() {
   const cur = state?.player.current;
-  const info = K.stemKey(cur) ? K.stemInfo(state, cur) : { ready: false };
+  const info = cur?.separate ? K.stemInfo(state, cur.video.videoId) : { ready: false };
   const mix = state?.player.mix || { vocals: 0, band: 1, original: 1 };
   $('#tc-sound-on').classList.toggle('hidden', !info.ready);
   $('#tc-sound-off').classList.toggle('hidden', info.ready);
   $('#tc-sound-note').classList.toggle('hidden', !state?.stems?.enabled);
-  $('#tc-sound-note').textContent = !K.stemKey(cur) ? 'Tocando a música original. Para tirar a voz do artista, use o celular.'
+  $('#tc-sound-note').textContent = !cur?.separate ? 'Tocando a música original. Para tirar a voz do artista, use o celular.'
     : info.failed ? 'Não deu para separar esta música. Ela toca com a voz do artista.' : `Preparando a banda: ${info.label}, ${info.progress}%`;
   $('#tc-vocals').textContent = K.pct(mix.vocals);
   $('#tc-band').textContent = K.pct(mix.band);

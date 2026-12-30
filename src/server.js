@@ -22,8 +22,7 @@ import fs from 'node:fs';
 import { romanize } from './romaji-service.js';
 import { needsRomaji } from './romaji.js';
 import { voiceJobs, withoutWords, sameLyrics } from './word-timing.js';
-import { wantedStems, STEM_NAMES } from './stems-plan.js';
-import { parseStemKey, soundOf, stemKey } from './stem-models.js';
+import { wantedVideoIds, isVideoId, STEM_NAMES } from './stems-plan.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORTS = portsToTry(); // 80 e, se não der, 3000 (spec 010)
@@ -60,7 +59,7 @@ const tvs = []; // socket ids em ordem de chegada
 const isPrimaryTv = (socket) => tvs[0] === socket.id;
 
 function broadcast() {
-  stems.sync(wantedStems(store.state), voiceJobs(store.state));
+  stems.sync(wantedVideoIds(store.state), voiceJobs(store.state));
   io.to('phones').emit('state', fullState());
   const s = fullState({ words: true });
   for (const id of tvs) io.to(id).emit('state', { ...s, tvPrimary: tvs[0] === id });
@@ -147,11 +146,11 @@ app.disable('x-powered-by');
 app.use(express.static(path.join(ROOT, 'public'), { extensions: ['html'] }));
 app.get('/lyrics-style.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'lyrics-style.js')));
 app.get('/lyrics-paint.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'lyrics-paint.js')));
+app.get('/stem-models.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'stem-models.js')));
 app.get('/stems-sync.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'stems-sync.js')));
 app.get('/burned-lyrics.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'burned-lyrics.js')));
 app.get('/karaoke.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'karaoke.js')));
 app.get('/captions.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'captions.js')));
-app.get('/stem-models.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'stem-models.js')));
 app.get('/away.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'away.js')));
 app.get('/queue-eta.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'queue-eta.js')));
 app.get('/audio-source.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'audio-source.js')));
@@ -190,12 +189,12 @@ app.post('/api/extensao/abrir', express.json(), (req, res) => {
 
 app.get('/api/state', (_req, res) => res.json(fullState()));
 
-// Faixas separadas (spec 007), uma pasta por vídeo e som (spec 023). Só chaves válidas e só as duas faixas.
-app.get('/stems/:key/:file', (req, res) => {
-  const { key, file } = req.params;
+// Faixas separadas (spec 007). Só ids de vídeo válidos e só as duas faixas.
+app.get('/stems/:videoId/:file', (req, res) => {
+  const { videoId, file } = req.params;
   const stem = file.replace(/\.ogg$/, '');
-  if (!parseStemKey(key) || !STEM_NAMES.includes(stem) || file !== `${stem}.ogg` || !stems.isReady(key)) return res.sendStatus(404);
-  res.type('audio/ogg').sendFile(stems.filePath(key, stem), { maxAge: '1h' }, (err) => {
+  if (!isVideoId(videoId) || !STEM_NAMES.includes(stem) || file !== `${stem}.ogg` || !stems.isReady(videoId)) return res.sendStatus(404);
+  res.type('audio/ogg').sendFile(stems.filePath(videoId, stem), (err) => {
     if (err && !res.headersSent) res.sendStatus(404);
   });
 });
@@ -258,16 +257,16 @@ io.on('connection', (socket) => {
     }
   };
 
-  socket.on('queue:add', safe(({ video, singer, sound, separate } = {}) => {
-    const item = store.add(video, singer, { sound: stems.allowed(soundOf({ sound, separate })) });
-    stems.retry(stemKey(item.video.videoId, item.sound));
+  socket.on('queue:add', safe(({ video, singer, separate } = {}) => {
+    const item = store.add(video, singer, { separate: Boolean(separate) && stems.enabled });
+    stems.retry(item.video.videoId);
     fetchArtistFor(item);
     fetchLyricsFor(item);
     return { item };
   }));
-  socket.on('queue:readd', safe(({ historyId, singer, sound } = {}) => {
-    const item = store.readd(historyId, singer, { sound: sound && stems.allowed(sound) });
-    stems.retry(stemKey(item.video.videoId, item.sound));
+  socket.on('queue:readd', safe(({ historyId, singer, separate } = {}) => {
+    const item = store.readd(historyId, singer, { separate: separate == null ? undefined : Boolean(separate) && stems.enabled });
+    stems.retry(item.video.videoId);
     fetchArtistFor(item);
     if (item.lyricsStatus === 'pending') fetchLyricsFor(item);
     else { upgradeLyrics(item); fetchCaptionsFor(item); }
@@ -292,12 +291,11 @@ io.on('connection', (socket) => {
   socket.on('lyrics:style', safe((change = {}) => ({ style: store.updateLyricsStyle(change) })));
   socket.on('mix:set', safe((change = {}) => ({ mix: store.setMix(change) })));
   socket.on('tone:set', safe(({ id, step, tone } = {}) => ({ tone: store.setTone(id, { step, tone }) })));
-  // Só a banda, banda com coro ou original, por item ("Tocar já" = passar para original).
-  socket.on('queue:audio', safe(({ id, sound } = {}) => {
-    if (sound !== 'original' && !stems.enabled) throw new Error('A separação de voz não está instalada neste computador');
-    if (sound === 'choir' && !stems.choir) throw new Error('A banda com coro está desligada neste computador');
-    const item = store.setSound(id, sound);
-    stems.retry(stemKey(item.video.videoId, item.sound));
+  // Áudio original × voz e banda separadas, por item ("Tocar já" = passar para original).
+  socket.on('queue:audio', safe(({ id, separate } = {}) => {
+    if (separate && !stems.enabled) throw new Error('A separação de voz não está instalada neste computador');
+    const item = store.setSeparate(id, separate);
+    if (separate) stems.retry(item.video.videoId);
     return { item };
   }));
   socket.on('queuePanel:set', safe(({ mode } = {}) => ({ mode: store.setPanel(mode) })));

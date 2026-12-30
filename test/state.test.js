@@ -157,22 +157,21 @@ test('volumes de voz e banda (spec 007) e da música original (spec 014) têm pa
 
 test('modo de áudio por item (spec 007 RF-011): add, troca e readd mantém', () => {
   const s = new Store();
-  const a = s.add(v('a'), 'Ana', { sound: 'band' });
+  const a = s.add(v('a'), 'Ana', { separate: true });
   const b = s.add(v('b'), 'Bia');
-  assert.equal(a.sound, 'band');
-  assert.equal(b.sound, 'original');
-  s.setSound(b.id, 'choir');
-  assert.equal(s.findItem(b.id).sound, 'choir');
-  assert.throws(() => s.setSound('nada', 'band'), /fila/);
-  assert.throws(() => s.setSound(b.id, 'karaoke'), /inválida/);
+  assert.equal(a.separate, true);
+  assert.equal(b.separate, false);
+  s.setSeparate(b.id, true);
+  assert.equal(s.findItem(b.id).separate, true);
+  assert.throws(() => s.setSeparate('nada', true), /fila/);
   s.next(); // a vai para o histórico
-  assert.equal(s.readd(a.id).sound, 'band');
-  assert.equal(s.readd(a.id, null, { sound: 'original' }).sound, 'original');
+  assert.equal(s.readd(a.id).separate, true);
+  assert.equal(s.readd(a.id, null, { separate: false }).separate, false);
 });
 
 test('tom por música (spec 009): só separada, limita, não passa para a próxima e volta no readd', () => {
   const s = new Store();
-  const a = s.add(v('a'), 'Ana', { sound: 'band' });
+  const a = s.add(v('a'), 'Ana', { separate: true });
   const b = s.add(v('b'), 'Bia');
   assert.equal(a.tone, 0);
   assert.equal(s.setTone(a.id, { step: 2 }), 2);
@@ -188,8 +187,8 @@ test('tom sobrevive a reinício e item gravado antes da spec 009 começa no orig
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'karaoke-'));
   const file = path.join(dir, 'state.json');
   const s1 = new Store({ file });
-  const a = s1.add(v('a'), 'Ana', { sound: 'band' });
-  const b = s1.add(v('b'), 'Bia', { sound: 'band' });
+  const a = s1.add(v('a'), 'Ana', { separate: true });
+  const b = s1.add(v('b'), 'Bia', { separate: true });
   s1.setTone(a.id, { tone: -3 });
   delete b.tone;
   s1.saveNow();
@@ -231,7 +230,7 @@ test('a duração zera ao trocar de música e quando a TV sai (spec 011)', () =>
 test('setVoiceTiming vale para todos os itens com o mesmo vídeo e a mesma letra (spec 015)', () => {
   const s = new Store();
   const video = { videoId: 'aaaaaaaaaaa', title: 'x' };
-  const [a, b, c] = ['A', 'B', 'C'].map((n) => s.add(video, n, { sound: 'band' }));
+  const [a, b, c] = ['A', 'B', 'C'].map((n) => s.add(video, n, { separate: true }));
   for (const [it, id] of [[a, 7], [b, 7], [c, 8]]) s.setLyrics(it.id, { id, synced: [{ t: 1, text: 'oi' }] });
   s.setVoiceTiming('aaaaaaaaaaa', 7, { shift: 0, agree: 1, lines: [[[1, 2]]] });
   assert.deepEqual([a, b, c].map((i) => i.lyrics.timing), ['voice', 'voice', undefined]);
@@ -329,14 +328,4 @@ test('quem estava ausente continua ausente depois de reiniciar (spec 022)', () =
   assert.deepEqual(again.state.away.map((a) => a.singer), ['Ana']);
   assert.equal(again.advanceIfIdle(), false);
   assert.equal(again.state.player.current, null);
-});
-
-test('fila e histórico gravados antes da spec 023: separado vira só a banda', () => {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kajioke-')), 'state.json');
-  const old = (id, separate) => ({ id, video: v(id), singer: 'Ana', separate });
-  fs.writeFileSync(file, JSON.stringify({ queue: [old('b', false)], history: [old('c', true)], player: { current: old('a', true) } }));
-  const { queue, history } = new Store({ file }).state;
-  assert.deepEqual(queue.map((i) => i.sound), ['band', 'original']);
-  assert.equal(history[0].sound, 'band');
-  assert.equal('separate' in queue[0], false);
 });

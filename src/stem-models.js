@@ -1,33 +1,4 @@
-// Sons que se pode pedir e modelos que separam cada um (spec 023). Puro.
-
-export const SOUNDS = ['band', 'choir', 'original'];
-const VIDEO_ID = /^[\w-]{11}$/;
-const CHOIR = '~coro'; // o vídeo só com a banda continua na pasta de sempre, para aproveitar o que já foi separado
-
-/** Som pedido num item ou num pedido do celular. Antes da spec 023 existia só `separate`: sim ou não. */
-export function soundOf(from) {
-  if (SOUNDS.includes(from?.sound)) return from.sound;
-  return from?.separate ? 'band' : 'original';
-}
-
-/** Item no formato atual, sem o campo antigo. */
-export function withSound({ separate, ...item }) {
-  return { ...item, sound: soundOf({ separate, sound: item.sound }) };
-}
-
-/** Pasta e chave das faixas de um vídeo com este som; null = música original. public/shared.js tem a mesma regra. */
-export function stemKey(videoId, sound) {
-  if (!VIDEO_ID.test(String(videoId || '')) || sound === 'original' || !SOUNDS.includes(sound)) return null;
-  return sound === 'choir' ? `${videoId}${CHOIR}` : videoId;
-}
-
-/** @returns {{videoId: string, sound: string}|null} */
-export function parseStemKey(key) {
-  const s = String(key ?? '');
-  const sound = s.endsWith(CHOIR) ? 'choir' : 'band';
-  const videoId = sound === 'choir' ? s.slice(0, -CHOIR.length) : s;
-  return VIDEO_ID.test(videoId) ? { videoId, sound } : null;
-}
+// Modelos que separam a voz da banda, e qual usar em cada computador (spec 023). Puro.
 
 const FAST = { id: 'fast', name: 'Rápido', file: 'UVR-MDX-NET-Voc_FT.onnx', mb: 67 };
 const DETAILED_APPLE = { id: 'detailed', name: 'Detalhado', file: 'vocals_mel_band_roformer.ckpt', mb: 913 };
@@ -40,23 +11,20 @@ export function bandModels(device) {
 }
 
 /**
- * Modelos a tentar, em ordem. O último recurso é outro que já está no computador: não baixa nada à toa.
- * @param {string} sound 'band' ou 'choir'
- * @param {{device: string, chosen?: string|null, has: (file: string) => boolean}} o chosen: modelo escolhido (id)
+ * Modelos a tentar, em ordem: o escolhido, o padrão do computador e outro que já esteja aqui, para não baixar nada à toa.
+ * @param {{device: string, chosen?: string|null, has: (file: string) => boolean}} o chosen: 'fast', 'detailed' ou 'choir'
  * @returns {{use: object[], download: object|null}} download: baixar por trás, porque outro já serve por enquanto
  */
-export function planModels(sound, { device, chosen, has }) {
-  if (sound === 'choir') return { use: [CHOIR_MODEL], download: null };
+export function planModels({ device, chosen, has }) {
   const all = bandModels(device);
-  const first = all.find((m) => m.id === chosen) || all[0];
-  const order = [first, ...all.filter((m) => m !== first)];
-  const here = order.filter((m) => has(m.file));
-  if (!here.length || here.includes(first)) return { use: [...new Set([first, ...(first === all[0] ? [] : [all[0]]), ...here])], download: null };
-  return { use: here, download: first };
+  const first = [...all, CHOIR_MODEL].find((m) => m.id === chosen) || all[0];
+  const here = [first, ...all].filter((m, i, list) => list.indexOf(m) === i && has(m.file));
+  if (here.length && !here.includes(first)) return { use: here, download: first };
+  return { use: [...new Set([first, all[0], ...here])], download: null };
 }
 
-/** Com coro só começa ligado com placa de vídeo compatível: sem ela, pode demorar vários minutos. */
-export const choirByDefault = (device) => device === 'mps' || device === 'cuda';
+/** As faixas guardadas servem para o modelo escolhido? Só o coro muda o que se ouve: os outros valem um pelo outro. */
+export const fitsModel = (model, chosen) => (model === CHOIR_MODEL.id) === (chosen === CHOIR_MODEL.id);
 
 const LAST = 5;
 /** Média do preparo das últimas músicas com este modelo, em segundos; null = nunca usado aqui. */

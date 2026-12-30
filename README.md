@@ -75,7 +75,7 @@ O terminal mostra o endereço para os celulares e um QR code:
 | Quero voltar, avançar ou ir para um trecho | No celular, arraste a barra ou use **−10 s / +10 s** no Controle. Na TV, mexa o mouse para ver a barra embaixo. Atalhos na TV: `←` `→` (10 s), `Espaço` (pausar/continuar), `Home` (recomeçar) |
 | Letra pequena, ilegível ou no lugar errado | No celular, Controle > **Tela**; na TV, mexa o mouse e abra **Letra**: tamanho, faixa escura e lugar. Atalhos na TV: `+` `−` `S` `P` |
 | Quero ver a fila na TV | Ela começa sempre oculta. Aperte `F` na TV, ou no celular: Controle > **Tela** > **Fila na TV** |
-| O som está estranho | Veja a etiqueta no alto da TV: **Banda separada** ou **Banda com coro** (verde), **Áudio original** (neutra) ou o original no lugar da banda, com o motivo (amarela) |
+| O som está estranho | Veja a etiqueta no alto da TV: **Banda separada** (verde), **Áudio original** (neutra) ou o original no lugar da banda, com o motivo (amarela) |
 | Quero a linha inteira amarela, sem pintar palavra por palavra | No celular, Controle > **Letra** > desligue **Pintar palavra por palavra**; na TV, mexa o mouse e abra **Letra** |
 | O vídeo já tem letra na imagem | Em vídeos de karaokê, a letra do Kajiokê já começa escondida. Em outros vídeos: no celular, Controle > **Letra** > desligue **Mostrar a letra na TV** |
 | "Letra não encontrada" | Só vale letra com a mesma duração do vídeo (até 1 s de diferença). Se o vídeo tiver legenda, ela entra no lugar; senão, use **Trocar** ou escolha outra versão |
@@ -138,8 +138,7 @@ um Python isolado em `.separador/` com [audio-separator](https://github.com/noma
 em versão fixa. Com placa NVIDIA, a separação usa a GPU: uma música de 4 minutos fica pronta
 em menos de 1 minuto (em um Mac M4, uns 35 segundos; só com CPU, vários minutos). Ocupa de 1 a 5 GB.
 
-- **O que você quer ouvir**: ao entrar na fila, cada pessoa escolhe **Só a banda**, **Banda com coro** (sai a voz principal e ficam os vocais de apoio) ou **Música original**. Para mudar depois, toque na música na fila > **Som**. Depois da primeira música, o celular mostra quanto tempo cada opção leva neste computador.
-- **Modelos**: só a banda usa o UVR-MDX-NET Voc FT (67 MB) nos Macs com Apple Silicon e o BS-Roformer (639 MB) nos outros. Com coro usa o MelBand Roformer Karaoke (913 MB), baixado quando alguém pedir. Sem placa de vídeo compatível, a opção com coro não aparece, porque demoraria vários minutos.
+- **Modelo**: vale para a festa toda, e o celular mostra só o tempo de preparo depois da primeira música. O padrão é o Rápido (UVR-MDX-NET Voc FT, 67 MB) nos Macs com Apple Silicon e o Detalhado (BS-Roformer, 639 MB) nos outros. Para trocar, enquanto não existe a tela de admin, crie `data/separacao.json` com `{ "model": "choir" }` e reinicie. Opções: `fast` (Rápido), `detailed` (Detalhado) e `choir` (Com coro: sai a voz principal e ficam os vocais de apoio; 913 MB, e precisa de placa de vídeo para não demorar vários minutos).
 - A separação começa assim que a música entra na fila, uma por vez, na ordem de tocar. O andamento aparece na fila do celular ("preparando, 40%", "banda pronta").
 - Se a vez chegar antes de terminar, a TV espera. **Tocar a original agora** começa sem esperar.
 - **Tom**: com a música separada, os botões **− Tom +** (aba Som do celular e menu Som da TV) sobem ou descem voz e banda juntas, de meio em meio tom (cada toque muda 0,5; até 3 tons). O tom vale só para aquela música e volta junto no "Cantar de novo". Em vídeo original do YouTube o controle não aparece. A TV precisa estar aberta em `localhost` (o normal).
@@ -213,7 +212,7 @@ src/word-timing.js, src/lyrics-paint.js  tempo de cada palavra e pintura da linh
 src/network.js   IPs locais e QR code
 src/address*.js  nome na rede (kajioke.local, mDNS)
 src/stems*.js    separação opcional de voz e banda (fila de tarefas, cache)
-src/stem-models.js  sons que se pode pedir e o modelo de cada um
+src/stem-models.js  modelos de separação e qual usar em cada computador
 src/tone.js      tom da música (limites, passos e nome do tom original)
 src/playback.js  ponto da música (avançar, voltar e barra)
 scripts/         liberar a rede, instalar e rodar a separação

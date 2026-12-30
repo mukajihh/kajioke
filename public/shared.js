@@ -101,30 +101,24 @@ window.K = {
     };
   },
   pct(v) { return `${Math.round((Number(v) || 0) * 100)}%`; },
-  /** Pasta das faixas do som pedido (spec 023), a mesma regra de src/stem-models.js; null = música original. */
-  stemKey(item) {
-    if (!item || !['band', 'choir'].includes(item.sound)) return null;
-    return item.video.videoId + (item.sound === 'choir' ? '~coro' : '');
-  },
   /** A música deve esperar a separação antes de começar? (spec 007, RF-010) */
   waitingStems(state, item) {
     const s = state?.stems;
-    const key = K.stemKey(item);
-    if (!s?.enabled || !key) return false;
-    const st = s.items?.[key]?.status;
+    if (!s?.enabled || !item?.separate) return false;
+    const st = s.items?.[item.video.videoId]?.status;
     return st !== 'ready' && st !== 'error';
   },
   /** Tom em que a música está tocando, já com a mudança em semitons (spec 013); '' se não foi identificado. */
   keyName(info, tone) { return info?.keys?.[((Number(tone) || 0) + 12) % 12] || ''; },
-  /** Status da separação de voz e banda de um item (spec 007): { ready, failed, progress (0 a 100), label, keys? }. */
-  stemInfo(state, item) {
+  /** Status da separação de voz e banda de um vídeo (spec 007): { ready, failed, progress (0 a 100), label, keys? }. */
+  stemInfo(state, videoId) {
     const s = state?.stems;
     if (!s?.enabled) return { ready: false, failed: false, progress: 0, label: '' };
-    const st = s.items?.[K.stemKey(item)];
+    const st = s.items?.[videoId];
     const p = st?.progress || 0;
     const info = (label, progress = 0, extra = {}) => ({ ready: false, failed: false, progress, label, ...extra });
     switch (st?.status) {
-      case 'ready': return info(item.sound === 'choir' ? 'banda com coro pronta' : 'banda pronta', 100, { ready: true, keys: st.keys });
+      case 'ready': return info('banda pronta', 100, { ready: true, keys: st.keys });
       // baixar leva uns 15% do tempo; separar, 85%
       case 'downloading': return info('baixando a música', Math.round(0.15 * p));
       case 'separating': return info('tirando a voz do artista', Math.round(15 + 0.85 * p));

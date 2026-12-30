@@ -3,10 +3,10 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { pickNext, pickNextKey, pruneList, parseProgress, separationProgress, publicStatuses, STEM_NAMES, pickNextWords, wordsKey } from './stems-plan.js';
+import { pickNext, pickNextKey, pruneList, parseProgress, separationProgress, publicStatuses, isVideoId, STEM_NAMES, pickNextWords, wordsKey } from './stems-plan.js';
 import { alignId, alignInput } from './word-timing.js';
 import { keyNames, parseKey } from './tone.js';
-import { averageSeconds, choirByDefault, parseDevice, parseDone, parseStemKey, planModels } from './stem-models.js';
+import { CHOIR_MODEL, averageSeconds, fitsModel, parseDevice, parseDone, planModels } from './stem-models.js';
 
 const IS_WIN = process.platform === 'win32';
 const GB = 1024 ** 3;
@@ -65,18 +65,16 @@ export class StemsService {
     this.onWords = onWords || (() => {});
     this.maxBytes = maxBytes ?? (Number(process.env.KARAOKE_STEMS_MAX_GB) || 5) * GB;
     this.log = log;
-    // Daqui em diante, "id" é a chave das faixas: o vídeo e o som pedido (stemKey, spec 023).
-    this.statuses = {};  // id -> { status, progress?, error? }
+    this.statuses = {};  // videoId -> { status, progress?, error? }
     this.wanted = [];
-    this.songs = [];     // { videoId, stem, lyrics }: letras sem o tempo das palavras (spec 015)
+    this.songs = [];     // { videoId, lyrics }: letras sem o tempo das palavras (spec 015)
     this.wordsTried = new Set();
     this.wordsModel = null; // null: não conferido; 'loading'; 'ready'; 'error'
     this.running = null; // { id, child }
-    this.keys = {};      // id -> tom original (spec 013); null = não deu para identificar
+    this.keys = {};      // videoId -> tom original (spec 013); null = não deu para identificar
     this.runs = [];      // preparos já medidos aqui: { model, seconds, at } (spec 023)
     this.device = null;  // 'cuda', 'mps' ou 'cpu'; null = perguntando ao PyTorch
-    this.choir = false;  // oferecer banda com coro
-    this.options = this._readOptions(); // { band?: 'fast'|'detailed', choir?: boolean }
+    this.options = this._readOptions(); // { model?: 'fast'|'detailed'|'choir' }
     this.downloads = {}; // modelo que baixa enquanto outro atende: arquivo -> 'loading' | 'error'
     Object.assign(this, detectTools(home));
     if (this.enabled) { this._scanCache(); this._findDevice(); }
@@ -85,22 +83,25 @@ export class StemsService {
   _scanCache() {
     let names = [];
     try { names = fs.readdirSync(this.dir); } catch { return; }
+    this.runs = [];
     for (const id of names) {
-      if (!parseStemKey(id) || !STEM_NAMES.every((s) => fs.existsSync(this.filePath(id, s)))) continue;
+      if (!isVideoId(id) || !this._hasTracks(id)) continue;
       const meta = this._readMeta(id);
       if (meta.model && meta.prepSeconds > 0) this.runs.push({ model: meta.model, seconds: meta.prepSeconds, at: meta.createdAt || 0 });
-      this._ready(id, meta.key);
+      if (fitsModel(meta.model, this.options.model)) this._ready(id, meta.key); // senão, prepara de novo quando for pedida
     }
   }
 
-  /** Escolhas da festa, em data/separacao.json. A tela delas é a spec 024. */
+  _hasTracks(id) { return STEM_NAMES.every((s) => fs.existsSync(this.filePath(id, s))); }
+
+  /** Modelo escolhido para a festa, em data/separacao.json. A tela dele é a spec 024. */
   _optionsPath() { return path.join(path.dirname(this.dir), 'separacao.json'); }
 
   _readOptions() {
     try { return JSON.parse(fs.readFileSync(this._optionsPath(), 'utf8')) || {}; } catch { return {}; }
   }
 
-  /** Pergunta uma vez, ao abrir, qual placa o PyTorch usa e se a biblioteca serve para o coro. */
+  /** Pergunta uma vez, ao abrir, qual placa o PyTorch usa e se a biblioteca serve para o modelo com coro. */
   async _findDevice() {
     let found = null;
     try {
@@ -109,21 +110,19 @@ export class StemsService {
     this.deviceChild = null;
     if (this.stopped) return;
     this.device = found?.device || 'cpu';
-    this.choir = Boolean(found?.choir) && (this.options.choir ?? choirByDefault(this.device));
+    if (this.options.model === CHOIR_MODEL.id && !found?.choir) {
+      this.log.warn('A separação instalada não serve para o modelo com coro. Usando o padrão deste computador.');
+      this.options = {};
+      this._scanCache();
+    }
     this.onChange();
     this._pump();
   }
 
   _separator() { return path.join(this.root, 'scripts', 'separar.py'); }
 
-  _models(sound) {
-    return planModels(sound, { device: this.device, chosen: this.options.band, has: (f) => fs.existsSync(path.join(this.modelsDir, f)) });
-  }
-
-  /** O som pedido, ou o mais parecido que este computador oferece. */
-  allowed(sound) {
-    if (!this.enabled) return 'original';
-    return sound === 'choir' && !this.choir ? 'band' : sound;
+  _models() {
+    return planModels({ device: this.device, chosen: this.options.model, has: (f) => fs.existsSync(path.join(this.modelsDir, f)) });
   }
 
   /** Baixa um modelo sem segurar a separação, que continua com o anterior. */
@@ -155,9 +154,9 @@ export class StemsService {
   isReady(id) { return this.statuses[id]?.status === 'ready'; }
 
   publicState() {
-    // Tempo de preparo de cada opção neste computador, com o modelo que ela usaria agora (spec 023).
-    const seconds = !this.device ? {} : Object.fromEntries(['band', 'choir'].map((s) => [s, averageSeconds(this.runs, this._models(s).use[0].id)]));
-    return { enabled: this.enabled, reason: this.reason, choir: this.choir, seconds, items: publicStatuses(this.statuses, this.wanted) };
+    // Tempo de preparo neste computador, com o modelo que seria usado agora (spec 023).
+    const seconds = this.device ? averageSeconds(this.runs, this._models().use[0].id) : null;
+    return { enabled: this.enabled, reason: this.reason, seconds, items: publicStatuses(this.statuses, this.wanted) };
   }
 
   /**
@@ -196,7 +195,7 @@ export class StemsService {
     const words = song && this._wordsModelReady() ? song : null;
     const keyId = id || words ? null : pickNextKey(this.wanted, this.statuses, this.keys);
     if (!id && !words && !keyId) return;
-    this.running = { id: id || words?.stem || keyId, child: null };
+    this.running = { id: id || words?.videoId || keyId, child: null };
     (id ? this._process(id) : words ? this._findWords(words) : this._findKey(keyId)).finally(() => {
       this.running = null;
       this._prune();
@@ -207,7 +206,7 @@ export class StemsService {
   async _process(id) {
     const out = path.join(this.dir, id);
     const started = Date.now();
-    const { videoId, sound } = parseStemKey(id);
+    const before = this._hasTracks(id) ? this._readMeta(id) : null; // preparada antes, com outro modelo
     try {
       fs.mkdirSync(out, { recursive: true });
       this._set(id, { status: 'downloading', progress: 0 });
@@ -217,28 +216,33 @@ export class StemsService {
         '--ffmpeg-location', this.tools.ffmpeg,
         '--no-playlist', '--newline', '--no-mtime',
         '-o', path.join(out, 'source.%(ext)s'),
-        '--', `https://www.youtube.com/watch?v=${videoId}`,
+        '--', `https://www.youtube.com/watch?v=${id}`,
       ], (p) => this._set(id, { status: 'downloading', progress: p }));
       const wav = path.join(out, 'source.wav');
       if (!fs.existsSync(wav)) throw new Error('o download não gerou o áudio');
 
-      const { model, seconds } = await this._separate(id, sound, wav, out);
+      const { model, seconds } = await this._separate(id, wav, out);
       fs.rmSync(wav, { force: true });
       for (const s of STEM_NAMES) if (!fs.existsSync(this.filePath(id, s))) throw new Error(`faltou a faixa ${s}`);
-      fs.writeFileSync(this._metaPath(id), JSON.stringify({ videoId, sound, model: model.id, createdAt: Date.now(), seconds: (Date.now() - started) / 1000, prepSeconds: seconds }));
+      fs.writeFileSync(this._metaPath(id), JSON.stringify({ videoId: id, model: model.id, createdAt: Date.now(), seconds: (Date.now() - started) / 1000, prepSeconds: seconds }));
       if (seconds > 0) this.runs.push({ model: model.id, seconds, at: Date.now() });
       this.log.log(`Voz e banda separadas: ${id}, modelo ${model.name} (${Math.round((Date.now() - started) / 1000)} s)`);
       this._set(id, { status: 'ready' });
     } catch (err) {
       this.log.warn(`Separação falhou para ${id}: ${err.message}`);
+      if (before && this._hasTracks(id)) { // sem internet, por exemplo: melhor a banda de antes do que a original
+        fs.rmSync(path.join(out, 'source.wav'), { force: true });
+        this._ready(id, before.key);
+        return this.onChange();
+      }
       fs.rmSync(out, { recursive: true, force: true });
       this._set(id, { status: 'error', error: err.message.slice(0, 200) });
     }
   }
 
   /** Separa com o modelo escolhido e, se ele falhar, com o próximo do plano (spec 023). */
-  async _separate(id, sound, wav, out) {
-    const { use, download } = this._models(sound);
+  async _separate(id, wav, out) {
+    const { use, download } = this._models();
     if (download) this._download(download);
     let failure;
     for (const model of use) {
@@ -246,7 +250,7 @@ export class StemsService {
       if (failure) this.log.warn(`O modelo anterior falhou para ${id} (${failure.message}). Tentando o ${model.name}.`);
       this._set(id, { status: 'separating', progress: 0 });
       try {
-        const line = await this._run(this.tools.python, ['-I', this._separator(), wav, out, this.modelsDir, model.file, ...(sound === 'choir' ? ['1'] : [])],
+        const line = await this._run(this.tools.python, ['-I', this._separator(), wav, out, this.modelsDir, model.file, ...(model === CHOIR_MODEL ? ['1'] : [])],
           (p) => this._set(id, { status: 'separating', progress: p }), undefined, separationProgress());
         return { model, seconds: parseDone(line)?.seconds || 0 };
       } catch (err) { failure = err; }
@@ -290,8 +294,8 @@ export class StemsService {
   _wordsScript() { return path.join(this.root, 'scripts', 'palavras.py'); }
 
   /** Acha na voz o tempo de cada palavra (spec 015). Se falhar, a letra continua por linha. */
-  async _findWords({ videoId, stem: id, lyrics }) {
-    this.wordsTried.add(wordsKey({ stem: id, lyrics }));
+  async _findWords({ videoId: id, lyrics }) {
+    this.wordsTried.add(wordsKey({ videoId: id, lyrics }));
     const dir = path.join(this.dir, id);
     const read = () => {
       try {
@@ -309,7 +313,7 @@ export class StemsService {
         if (!found) throw new Error('o resultado não foi gravado');
         this.log.log(`Tempo das palavras de ${id}: ${Math.round(found.agree * 100)}% das linhas concordam, atraso de ${found.shift} s`);
       }
-      this.onWords(videoId, lyrics.id, found);
+      this.onWords(id, lyrics.id, found);
     } catch (err) {
       this.log.warn(`Não deu para achar o tempo das palavras de ${id}: ${err.message}`);
     }

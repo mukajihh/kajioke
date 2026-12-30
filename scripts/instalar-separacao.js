@@ -7,7 +7,7 @@
 //    audio-separator e PyTorch (CUDA quando há placa NVIDIA).
 // 3. Grava .separador/config.json com os caminhos, que o servidor lê ao iniciar.
 //
-// Ocupa de 1 GB (só CPU) a ~5 GB (com CUDA), mais 67 a 640 MB do modelo no primeiro uso, e 913 MB do modelo com coro se alguém pedir.
+// Ocupa de 1 GB (só CPU) a ~5 GB (com CUDA), mais 67 a 640 MB do modelo no primeiro uso, e 913 MB do modelo com coro se a festa escolher ele.
 import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';

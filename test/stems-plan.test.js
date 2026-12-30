@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  DEFAULT_MIX, GUIDE_VOCALS, normalizeMix, applyMixChange, wantedStems, pickNext, pickNextKey, pruneList, parseProgress, separationProgress, publicStatuses,
+  DEFAULT_MIX, GUIDE_VOCALS, normalizeMix, applyMixChange, wantedVideoIds, pickNext, pickNextKey, pruneList, parseProgress, separationProgress, publicStatuses, isVideoId,
 } from '../src/stems-plan.js';
 
-const item = (videoId, sound = 'band') => ({ id: `i-${videoId}`, video: { videoId }, sound });
+const item = (videoId, separate = true) => ({ id: `i-${videoId}`, video: { videoId }, separate });
 
 test('normalizeMix limita e arredonda; inválido volta ao padrão', () => {
   assert.deepEqual(normalizeMix(undefined), DEFAULT_MIX);
@@ -23,23 +23,18 @@ test('volume da música original (spec 014) não mexe em voz e banda', () => {
   assert.equal(applyMixChange({ original: 0.3 }, { original: 0 }).original, 0);
 });
 
-test('wantedStems: atual primeiro, sem repetir, ignora ids inválidos', () => {
+test('wantedVideoIds: atual primeiro, sem repetir, ignora ids inválidos', () => {
   const state = { player: { current: item('aaaaaaaaaaa') }, queue: [item('bbbbbbbbbbb'), item('aaaaaaaaaaa'), item('bad')] };
-  assert.deepEqual(wantedStems(state), ['aaaaaaaaaaa', 'bbbbbbbbbbb']);
-  assert.deepEqual(wantedStems({ player: { current: null }, queue: [] }), []);
+  assert.deepEqual(wantedVideoIds(state), ['aaaaaaaaaaa', 'bbbbbbbbbbb']);
+  assert.deepEqual(wantedVideoIds({ player: { current: null }, queue: [] }), []);
   // áudio original: não separa
-  assert.deepEqual(wantedStems({ player: { current: item('aaaaaaaaaaa', 'original') }, queue: [item('bbbbbbbbbbb')] }), ['bbbbbbbbbbb']);
+  assert.deepEqual(wantedVideoIds({ player: { current: item('aaaaaaaaaaa', false) }, queue: [item('bbbbbbbbbbb')] }), ['bbbbbbbbbbb']);
 });
 
-test('wantedStems: a mesma música só com a banda e com coro são dois preparos (spec 023)', () => {
-  const state = { player: { current: item('aaaaaaaaaaa', 'choir') }, queue: [item('aaaaaaaaaaa'), item('aaaaaaaaaaa', 'choir')] };
-  assert.deepEqual(wantedStems(state), ['aaaaaaaaaaa~coro', 'aaaaaaaaaaa']);
-});
-
-test('wantedStems prepara por último as músicas de quem está ausente (spec 022)', () => {
+test('wantedVideoIds prepara por último as músicas de quem está ausente (spec 022)', () => {
   const by = (singer, id) => ({ ...item(id), singer });
   const state = { player: { current: null }, queue: [by('Ana', 'aaaaaaaaaaa'), by('Bia', 'bbbbbbbbbbb')], away: [{ singer: 'Ana' }] };
-  assert.deepEqual(wantedStems(state), ['bbbbbbbbbbb', 'aaaaaaaaaaa']);
+  assert.deepEqual(wantedVideoIds(state), ['bbbbbbbbbbb', 'aaaaaaaaaaa']);
 });
 
 test('pickNext pega o primeiro sem status', () => {
@@ -73,6 +68,11 @@ test('parseProgress entende o script e o yt-dlp', () => {
 
 test('publicStatuses filtra para a fila', () => {
   assert.deepEqual(publicStatuses({ a: { status: 'ready' }, z: { status: 'ready' } }, ['a', 'b']), { a: { status: 'ready' } });
+});
+
+test('isVideoId', () => {
+  assert.ok(isVideoId('cxSzri346W0'));
+  assert.ok(!isVideoId('../etc/pass'));
 });
 
 test('separationProgress: baixar o modelo não mostra 100% antes de a separação terminar', () => {

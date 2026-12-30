@@ -41,8 +41,8 @@ O Kajiokê sorteia um PIN e mostra no terminal ao abrir, igual no Windows, no Ma
 ### História 4: Escolher o som e o modelo (Prioridade: P1)
 **Critérios de aceite**:
 1. **Dado** a tela Som, **então** escolho como a música entra na fila, os volumes iniciais, o limite de espaço e posso apagar as músicas preparadas.
-2. **Dado** o modelo de separação, **então** escolho entre Rápido e Detalhado, vejo o tempo de cada um neste computador e o andamento do download.
-3. **Dado** a banda com coro desligada, **então** essa opção some dos celulares.
+2. **Dado** o modelo de separação, **então** escolho entre Rápido, Detalhado e Com coro, vejo o tempo de cada um neste computador e o andamento do download.
+3. **Dado** qualquer modelo escolhido, **então** os celulares dos convidados não mostram essa escolha: ela vale para a festa toda.
 4. **Dado** um computador sem a separação instalada, **então** a tela diz isso e como instalar, e só a música original pode ser escolhida.
 5. **Dado** uma música que toca pela primeira vez, **então** ela começa com os volumes definidos no admin.
 6. **Dado** que alguém mudou um volume durante a música, **então** ela guarda o valor novo e o usa quando tocar de novo. A próxima música não é afetada.
