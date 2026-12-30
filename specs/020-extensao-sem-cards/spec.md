@@ -16,12 +16,20 @@ Muitos canais põem vídeos sugeridos e o círculo do canal sobre os últimos se
 3. **Dado** que a extensão não está ativa, **então** o Kajiokê funciona como antes, com os cards.
 
 ### História 2: Escolher na instalação (Prioridade: P1)
-1. **Dado** o instalador do Windows, **então** há uma opção desmarcada para esconder os cards. **Quando** a marco, **então** o passo a passo abre no fim.
-2. **Dado** macOS ou Linux, **então** há um atalho opcional com o mesmo passo a passo.
-3. **Dado** que atualizo o Kajiokê, **então** a extensão ativada continua funcionando.
+1. **Dado** o instalador do Windows, **então** há uma opção desmarcada para esconder os cards. **Quando** a marco, **então** o Kajiokê abre no passo a passo, que termina na TV.
+2. **Dado** o Linux, **então** a instalação pergunta se quero esconder os cards. **Dado** o macOS, que não tem instalador, **então** há um arquivo para isso ao lado do app.
+3. **Dado** que pulei essa etapa, **então** a tela inicial da TV tem um atalho para ela, até eu ativar.
+4. **Dado** que atualizo o Kajiokê, **então** a extensão ativada continua funcionando.
+
+### História 3: Ativar no navegador que uso (Prioridade: P1)
+Ordem de prioridade: Chrome, Edge e Safari. Outros navegadores Chromium aproveitam o caminho do Chrome.
+1. **Dado** a página `/extensao`, **então** ela reconhece o navegador e mostra só os passos dele, com botões para abrir a pasta e copiar o endereço.
+2. **Quando** a ativação dá certo, **então** a página avisa sozinha e oferece abrir a TV.
+3. **Dado** o Safari, **então** os cards somem com uma folha de estilo, porque ele não aceita a extensão.
+4. **Dado** o Firefox ou outro computador, **então** a página diz onde abrir.
 
 ### Casos de borda
-- Sem Chrome no lugar padrão: os passos aparecem escritos e a pasta pode ser escolhida à mão.
+- A pasta não abre: o caminho aparece na página, com botão de copiar.
 - O YouTube muda o nome interno dos cards: eles voltam a aparecer e nada mais quebra.
 
 ## Requisitos
@@ -30,6 +38,7 @@ Muitos canais põem vídeos sugeridos e o círculo do canal sobre os últimos se
 - **RF-001**: A extensão DEVE esconder só os elementos da tela final, e só no player que a TV do Kajiokê marcou.
 - **RF-002**: A extensão NÃO DEVE pedir permissões, ter código executável, usar a rede ou mexer em anúncios.
 - **RF-003**: A instalação DEVE ser opcional e desmarcada por padrão.
+- **RF-005**: A página `/extensao` DEVE mostrar o caminho e abrir a pasta só no computador do karaokê.
 - **RF-004**: A extensão DEVE ficar numa pasta do usuário, fora do app. Ao abrir, o Kajiokê DEVE atualizar essa pasta, se ela existir.
 
 ## Critérios de sucesso
@@ -38,4 +47,5 @@ Muitos canais põem vídeos sugeridos e o círculo do canal sobre os últimos se
 ## Fora de escopo
 - Ativar a extensão sem a pessoa: o Chrome só aceita, no Windows e no macOS, instaladores que apontem para a Chrome Web Store, e ainda pede confirmação ([regras](https://developer.chrome.com/docs/extensions/how-to/distribute/install-extensions)).
 - Publicar na Chrome Web Store.
-- Safari e Firefox.
+- Firefox.
+- Extensão própria para o Safari: exige um app assinado e a conta paga da Apple.

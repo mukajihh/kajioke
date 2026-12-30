@@ -1,0 +1,19 @@
+/* Página que guia a ativação da extensão (spec 020) */
+body { margin:0; background:var(--bg); color:var(--white); font:500 18px/1.5 var(--font); }
+main { max-width:680px; margin:0 auto; padding:40px 24px 64px; }
+.logo { height:56px; }
+h1 { margin:20px 0 8px; font:800 48px/1 var(--font-title); }
+h2 { margin:0; font:700 26px/1.2 var(--font-title); }
+p { margin:6px 0 0; color:var(--soft); }
+section, ol { margin:28px 0 0; }
+ol { padding:0; list-style:none; counter-reset:n; }
+li { position:relative; padding:0 0 28px 60px; counter-increment:n; }
+li::before { content:counter(n); position:absolute; top:-4px; left:0; width:40px; height:40px; border-radius:50%; background:var(--purple); font:800 24px/40px var(--font-title); text-align:center; }
+.go { display:inline-block; margin-top:12px; padding:12px 24px; border:0; border-radius:14px; background:var(--yellow); color:var(--bg); font-weight:600; text-decoration:none; cursor:pointer; }
+.copy { display:flex; align-items:center; gap:16px; max-width:100%; margin-top:12px; padding:10px 16px; border:1px solid var(--line); border-radius:14px; background:var(--surface); cursor:pointer; text-align:left; }
+.copy code { min-width:0; overflow-wrap:anywhere; font-size:16px; }
+.copy span { flex:none; color:var(--yellow); font-weight:600; }
+.done { padding:24px; border:2px solid var(--green); border-radius:20px; background:var(--surface); }
+.waiting { padding:14px 18px; border-radius:14px; background:var(--surface); }
+.later { display:inline-block; margin-top:24px; color:var(--soft); }
+:focus-visible { outline:3px solid var(--yellow); outline-offset:3px; }

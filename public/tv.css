@@ -30,6 +30,7 @@ body.sheet-open .screen { right:var(--sheet-w); }
 .start .mascot { height:calc(var(--u) * 310); }
 .start .btn { padding:calc(var(--u) * 28) calc(var(--u) * 72); border-radius:calc(var(--u) * 28); font:700 calc(var(--u) * 60)/1.1 var(--font-title); }
 .start p { color:#E4DCF8; }
+.start a { color:var(--white); font-size:calc(var(--u) * 28); text-underline-offset:.3em; }
 
 /* Espera */
 #idle { padding-top:calc(var(--u) * 140); }

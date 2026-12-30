@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Kajiokê: servidor local (HTTP + Socket.IO).
 import express from 'express';
+import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +17,7 @@ import { AddressService } from './address.js';
 import { findRunning, listenOnFirst, portsToTry } from './port.js';
 import { StemsService } from './stems.js';
 import { appHome } from './paths.js';
+import { copyExtension, extensionDir, openCommands } from './extension.js';
 import fs from 'node:fs';
 import { voiceJobs, withoutWords, sameLyrics } from './word-timing.js';
 import { wantedVideoIds, isVideoId, STEM_NAMES } from './stems-plan.js';
@@ -116,6 +118,7 @@ app.get('/lyrics-style.js', (_req, res) => res.type('text/javascript').sendFile(
 app.get('/lyrics-paint.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'lyrics-paint.js')));
 app.get('/queue-eta.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'queue-eta.js')));
 app.get('/audio-source.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'audio-source.js')));
+app.get('/browser.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'browser.js')));
 app.get('/title.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'title.js')));
 // Mudança de tom no navegador da TV (spec 009): AudioWorklet + WASM num arquivo só.
 app.get('/pitch-shift.js', (_req, res) => res.type('text/javascript').sendFile(fileURLToPath(import.meta.resolve('signalsmith-stretch'))));
@@ -128,6 +131,24 @@ app.get('/api/info', async (req, res) => {
     urls, qr: await qrDataUrl(urls[0]), warnings: networkWarnings,
     friendlyUrl: friendlyUrl(), name: address.name, nameError: address.error, canRename: isLoopback(req.socket.remoteAddress),
   });
+});
+
+// Extensão opcional (spec 020). Só o próprio computador vê o caminho e abre a pasta.
+app.get('/api/extensao', (req, res) => {
+  const local = isLoopback(req.socket.remoteAddress);
+  res.json({ local, dir: local ? extensionDir(HOME) : null });
+});
+// O corpo em JSON impede que outro site dispare isto pelo navegador.
+app.post('/api/extensao/abrir', express.json(), (req, res) => {
+  if (!isLoopback(req.socket.remoteAddress) || !req.is('json')) return res.sendStatus(403);
+  const dir = copyExtension(path.join(ROOT, 'extensao'), HOME);
+  const commands = openCommands(process.platform, dir, req.body?.browser);
+  for (const [cmd, args] of process.env.KARAOKE_ABRIR === '0' ? [] : commands) {
+    const child = spawn(cmd, args, { detached: true, stdio: 'ignore' });
+    child.on('error', () => {}); // a página também mostra o caminho
+    child.unref();
+  }
+  res.json({ page: commands.length > 1 });
 });
 
 app.get('/api/state', (_req, res) => res.json(fullState()));

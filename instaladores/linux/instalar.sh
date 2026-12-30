@@ -56,3 +56,10 @@ EOF
 
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPS" || true
 echo "Pronto! Abra \"Kajiokê\" no menu de aplicativos ou rode: karaoke-central"
+
+# Opcional (spec 020): só pergunta quando há alguém no terminal.
+if [ -t 0 ]; then
+  printf 'Esconder na TV os cards que o YouTube põe no fim dos vídeos? É uma extensão do navegador. [s/N] '
+  read -r R || R=""
+  case "$R" in [sS]*) exec "$DEST/karaoke-central" --sem-cards ;; esac
+fi

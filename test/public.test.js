@@ -21,7 +21,7 @@ test('toda fonte de theme.css está no projeto', () => {
 });
 
 test('todo #id procurado pelo JavaScript existe no HTML', () => {
-  for (const [js, html] of [['phone.js', 'index.html'], ['tv.js', 'tv.html']]) {
+  for (const [js, html] of [['phone.js', 'index.html'], ['tv.js', 'tv.html'], ['extensao.js', 'extensao.html']]) {
     const ids = new Set([...`${read(html)}${read(js)}`.matchAll(/\bid="([\w-]+)"/g)].map((m) => m[1]));
     for (const [, id] of read(js).matchAll(/\$\(['"]#([\w-]+)/g)) assert.ok(ids.has(id), `${js}: #${id} não existe`);
   }

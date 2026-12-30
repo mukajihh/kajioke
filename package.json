@@ -13,7 +13,6 @@
     "test": "node --test",
     "liberar-rede": "node scripts/liberar-rede.js",
     "instalar-separacao": "node scripts/instalar-separacao.js",
-    "instalar-extensao": "node scripts/instalar-extensao.js",
     "empacotar": "node scripts/empacotar.js"
   },
   "engines": {

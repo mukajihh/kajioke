@@ -3,6 +3,7 @@ import { TRANSITION, etaList, minutesLabel } from '/queue-eta.js';
 import { songLabel, songParts } from '/title.js';
 import { paintedUntil } from '/lyrics-paint.js';
 import { audioSource } from '/audio-source.js';
+import { browserOf, extensionActive } from '/browser.js';
 
 const { $, esc, icon, setHtml } = K;
 const $$ = (sel) => document.querySelectorAll(sel);
@@ -21,6 +22,13 @@ let countdownTimer = null;
 
 // Carrega já as letras da festa, para o nome e a letra nunca aparecerem com outra fonte.
 for (const f of ['800 1em "Barlow Condensed"', '700 1em "Barlow Condensed"', '700 1em "Barlow Semi Condensed"', '600 1em "Barlow"']) document.fonts.load(f).catch(() => {});
+
+// ---------- Cards do fim do vídeo (spec 020) ----------
+// O atalho da tela inicial só aparece no computador do karaokê, enquanto a extensão opcional não está ativa.
+if (['localhost', '127.0.0.1'].includes(location.hostname)) {
+  const browser = browserOf(navigator.userAgent, { brave: Boolean(navigator.brave) });
+  if (browser) extensionActive(browser).then((on) => $('#no-cards').classList.toggle('hidden', on));
+}
 
 // ---------- Endereço e QR ----------
 let addressName = '';
