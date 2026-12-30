@@ -1,6 +1,6 @@
 # Tarefas: Ausente
 
-Formato: `- [x] T001 (#N) [H1] Descrição`. `(#N)` = issue no GitHub (rótulo `spec:022`).
+Formato: `- [ ] T001 (#N) [H1] Descrição`. `(#N)` = issue no GitHub (rótulo `spec:022`).
 
 - [x] T001 (#164) [H1] Escolher a próxima música pulando quem está ausente, com testes (`src/away.js`, `src/state.js`)
 - [x] T002 (#165) [H2] Tempo de espera e preparo da banda sem contar quem está ausente (`src/queue-eta.js`, `src/stems-plan.js`)
