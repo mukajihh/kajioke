@@ -709,7 +709,7 @@ function renderSheet() {
   $('#sheet-empty').classList.toggle('hidden', queue.length > 0);
   setHtml($('#sheet-list'), queue.slice(0, SHEET_MAX_ITEMS).map((i, n) => `
     <li class="${n === 0 ? 'first' : ''} ${freshIds.has(i.id) ? 'fresh' : ''}">
-      <img src="${esc(i.video.thumbnail)}" alt="">
+      ${K.thumb(i.video)}
       <p><b>${esc(i.singer)}</b><span>${esc(shortTitle(i.video.title))}</span></p>
       <strong data-eta="${n}"></strong>
     </li>`).join(''));
@@ -745,7 +745,7 @@ const HIST_MAX_ITEMS = 7;
 function renderHistory() {
   setHtml($('#hist-list'), (state.history || []).slice(0, HIST_MAX_ITEMS).map((i) => `
     <li>
-      <img src="${esc(i.video.thumbnail)}" alt="">
+      ${K.thumb(i.video)}
       <p><b>${esc(i.singer)}</b><span>${esc([shortTitle(i.video.title), K.timeAgo(i.playedAt)].filter(Boolean).join(' · '))}</span></p>
       <button class="again" data-id="${esc(i.id)}">De novo</button>
     </li>`).join(''));

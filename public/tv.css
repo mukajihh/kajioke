@@ -148,6 +148,9 @@ body.sheet-open .sheet { transform:none; }
 .sheet-list li.fresh { animation:fresh 2.5s ease; }
 @keyframes fresh { 0%,40% { background:var(--purple); } }
 .sheet-list img { flex:none; width:calc(var(--u) * 120); aspect-ratio:16/9; border-radius:calc(var(--u) * 10); background:var(--raised); object-fit:cover; }
+.sheet-list .thumb { position:relative; flex:none; overflow:visible; }
+.sheet-list .thumb img { display:block; }
+.sheet-list .thumb small { position:absolute; right:calc(var(--u) * 4); bottom:calc(var(--u) * 4); padding:0 calc(var(--u) * 7); border-radius:calc(var(--u) * 6); background:rgba(8,4,15,.88); color:var(--white); font-size:calc(var(--u) * 24); font-weight:600; line-height:1.25; }
 .sheet-list p { flex:1; min-width:0; }
 .sheet-list b, .sheet-list span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .sheet-list b, .sheet-list strong { font:700 calc(var(--u) * 44)/1.1 var(--font-title); }

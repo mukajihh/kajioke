@@ -290,7 +290,7 @@ function joined(item) {
 // ---------- Cantar de novo ----------
 const historyRow = (h, sub) => `
   <li>
-    <img src="${esc(h.video.thumbnail)}" alt="" loading="lazy">
+    ${K.thumb(h.video)}
     <div class="meta"><span class="title">${esc(shortTitle(h.video.title))}</span><span class="sub">${esc(sub)}</span></div>
     <button class="again" data-id="${esc(h.id)}" aria-label="Cantar ${esc(shortTitle(h.video.title))} de novo">De novo</button>
   </li>`;
@@ -391,7 +391,7 @@ function renderQueue() {
     <li data-id="${esc(item.id)}" class="${mine ? 'mine' : ''}">
       <button class="grip" aria-label="Mudar ${title} de lugar. Use as setas para cima e para baixo.">${icon('grip-vertical')}</button>
       <button class="open" aria-haspopup="dialog">
-        <img src="${esc(item.video.thumbnail)}" alt="" loading="lazy">
+        ${K.thumb(item.video)}
         <span class="meta">
           <span class="title">${esc(track)}</span>
           ${artist ? `<span class="artist">${esc(artist)}</span>` : ''}
@@ -684,16 +684,31 @@ function openLyricsPicker(item) {
   if (!item) return;
   pickerItem = item;
   $('#lq').value = item.lyrics ? `${item.lyrics.artist} ${item.lyrics.track}` : shortTitle(item.video.title).replace(/karaok[eê]/gi, '').trim();
+  const { track, artist } = songParts(item);
+  $('#ly-thumb').src = item.video.thumbnail;
+  setText('#ly-track', track);
+  setText('#ly-artist', artist || item.video.channel);
+  const time = videoTime(item);
+  setText('#ly-time', time ? `Vídeo de ${K.fmtTime(time)}` : '');
   openDialog($('#lyrics-dialog'));
   searchLyrics();
 }
 $('#lyrics-form').addEventListener('submit', (e) => { e.preventDefault(); $('#lq').blur(); searchLyrics(); });
+/** Duração do vídeo; quando ele entrou por link, pode ser só a que a TV informa. */
+const videoTime = (item) => item.video.duration || (item.id === state.player.current?.id ? state.player.duration : 0) || 0;
+/** Duração da letra, com destaque quando é a do vídeo (até 1 s de diferença, como na busca). */
+function lyricsTime(duration) {
+  if (!duration) return '';
+  const same = Math.abs(Math.round(duration) - Math.round(videoTime(pickerItem))) <= 1;
+  return `<b class="${same ? 'same' : ''}">${K.fmtTime(Math.round(duration))}${same ? ', igual ao vídeo' : ''}</b>`;
+}
 /** Uma linha da lista de letras; a que está em uso não tem botão. */
-function lyricsRow(title, sub, id) {
+function lyricsRow(title, artist, { duration, kind, id } = {}) {
+  const info = [lyricsTime(duration), esc(kind || '')].filter(Boolean).join(' · ');
   return `
       <li>
-        <div class="meta"><span class="title">${esc(title)}</span><span class="sub">${esc(sub.filter(Boolean).join(' · '))}</span></div>
-        ${id == null ? `<span class="using">${icon('check')}Em uso</span>` : `<button class="use" data-id="${Number(id)}" aria-label="Usar a letra de ${esc(sub[0])}">Usar</button>`}
+        <div class="meta"><span class="title">${esc(title)}</span><span class="sub">${esc(artist)}</span>${info ? `<span class="sub">${info}</span>` : ''}</div>
+        ${id == null ? `<span class="using">${icon('check')}Em uso</span>` : `<button class="use" data-id="${Number(id)}" aria-label="Usar a letra de ${esc(artist)}">Usar</button>`}
       </li>`;
 }
 const lyricsKind = (synced, words) => (words ? 'palavra por palavra' : synced ? 'sincronizada' : 'sem tempo');
@@ -701,9 +716,9 @@ const lyricsKind = (synced, words) => (words ? 'palavra por palavra' : synced ? 
 function usingRow(item) {
   const { lyrics, lyricsStatus } = item;
   const caption = captionFor(item);
-  if (caption) return lyricsRow('Legenda do YouTube', [captionLabel(caption)]);
-  if (lyrics) return lyricsRow(lyrics.track, [lyrics.artist, lyrics.duration && K.fmtTime(lyrics.duration), lyricsKind(lyrics.synced?.length, lyrics.timing === 'words' || lyrics.timing === 'voice')]);
-  return lyricsStatus === 'none' ? lyricsRow('Sem letra', ['Escolha uma abaixo para mostrar na TV']) : '';
+  if (caption) return lyricsRow('Legenda do YouTube', captionLabel(caption));
+  if (lyrics) return lyricsRow(lyrics.track, lyrics.artist, { duration: lyrics.duration, kind: lyricsKind(lyrics.synced?.length, lyrics.timing === 'words' || lyrics.timing === 'voice') });
+  return lyricsStatus === 'none' ? lyricsRow('Sem letra', 'Escolha uma abaixo para mostrar na TV') : '';
 }
 /** Legendas do vídeo que ainda dá para escolher (spec 018): a principal antes das letras, os outros idiomas no fim. */
 function captionRows(item) {
@@ -728,7 +743,7 @@ async function searchLyrics() {
     if (seq !== lyricsSeq) return;
     const others = found.filter((r) => r.id !== inUse);
     const none = found.length ? 'Nenhuma outra letra encontrada.' : 'Nenhuma letra encontrada. Tente só o nome da música.';
-    setHtml(list, using + (others.map((r) => lyricsRow(r.track, [r.artist, K.fmtTime(r.duration), lyricsKind(r.synced, r.words)], r.id)).join('') || `<li class="msg">${none}</li>`) + otherCaptions);
+    setHtml(list, using + (others.map((r) => lyricsRow(r.track, r.artist, { duration: r.duration, kind: lyricsKind(r.synced, r.words), id: r.id })).join('') || `<li class="msg">${none}</li>`) + otherCaptions);
   } catch (err) {
     if (seq === lyricsSeq) setHtml(list, `${using}<li class="msg">${esc(err.message)}</li>${otherCaptions}`);
   }

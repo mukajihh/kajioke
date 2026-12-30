@@ -23,6 +23,11 @@ Quem canta uma versão ao vivo, acústica ou de karaokê vê a letra daquela gra
 3. **Dado** um vídeo com legenda em vários idiomas, **quando** abro "Trocar a letra", **então** posso escolher o idioma.
 4. **Dado** que escolhi "Cantar sem letra", **quando** a música toca, **então** a legenda não aparece.
 
+### História 3: Comparar durações (Prioridade: P2)
+**Critérios de aceite**:
+1. **Dado** músicas na fila ou no histórico, **quando** olho a lista no celular ou na TV, **então** vejo a duração na miniatura.
+2. **Dado** que abri "Trocar a letra", **quando** a lista aparece, **então** vejo no topo a música atual (nome, artista e duração do vídeo) e, em cada letra, a duração, com destaque nas que são iguais à do vídeo.
+
 ### Casos de borda
 - "Live" no nome da música (Live Forever, Long Live) não é versão.
 - "DVD" no título indica gravação ao vivo.
@@ -43,6 +48,7 @@ Quem canta uma versão ao vivo, acústica ou de karaokê vê a letra daquela gra
 - **RF-005**: Sem letra encontrada, a legenda do YouTube DEVE ser ligada sozinha se existir, menos em vídeo de karaokê.
 - **RF-006**: Sem escolha da pessoa, a legenda DEVE ser a do idioma cantado, que o YouTube indica pela legenda automática. Sem essa indicação: inglês se houver mais de 3 idiomas, senão português, senão a primeira.
 - **RF-007**: Celular e TV DEVEM permitir ligar e desligar a legenda; o celular também escolhe o idioma.
+- **RF-009**: As listas de músicas e a troca de letra DEVEM mostrar a duração do vídeo; a troca de letra também mostra a de cada letra.
 - **RF-008**: A escolha de uma pessoa DEVE valer mais que a busca automática.
 
 ### Entidades-chave
