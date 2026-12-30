@@ -18,6 +18,7 @@
 | Linux | `Kajioke-<v>-linux-<arch>.tar.gz` | A mesma troca de pastas em `~/.local/share/karaoke-central-app`, mantendo os atalhos |
 
 - **Voltar atrás**: o processo de troca espera `/api/info` responder com a versão nova por até 60 s. Se não responder, restaura a anterior e anota a versão recusada em `data/atualizacao.json`. No Windows, guarda uma cópia da pasta antes de rodar o instalador.
+- **Pelo admin**: o servidor grava a fila, passa o PIN sorteado ao processo de troca por um canal que não aparece na lista de processos e encerra. O resto é igual à atualização ao abrir.
 - **Tempo**: consulta com limite de 3 s. Download com limite de 2 min antes de abrir a TV, e depois ele continua por trás.
 
 ## Verificação da Constituição
@@ -38,7 +39,7 @@
 | `scripts/atualizar.js` (novo) | Baixar, conferir, trocar, reabrir e voltar atrás |
 | `scripts/iniciar.js` | Consulta antes de subir o servidor |
 | `instaladores/windows/karaoke.iss` | Modo silencioso que mantém as escolhas da instalação |
-| `public/admin.*`, `src/settings.js` | Versão instalada e opção de desligar |
+| `public/admin.*`, `src/settings.js` | Versão instalada, procurar, atualizar com confirmação e opção de desligar |
 
 ## Fases
 1. Emenda. 2. Consulta e download. 3. Troca em cada sistema. 4. Admin. 5. Teste com uma versão real.
