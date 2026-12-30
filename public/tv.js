@@ -1,5 +1,6 @@
 /* global io, K, YT */
 import { TRANSITION, etaList, minutesLabel } from '/queue-eta.js';
+import { activeQueue } from '/away.js';
 import { songLabel, songParts } from '/title.js';
 import { paintedUntil, originalAt, originalLine } from '/lyrics-paint.js';
 import { audioSource } from '/audio-source.js';
@@ -646,7 +647,7 @@ function showPlaying(prefix, item) {
 /** O que está tocando (esquerda) e a próxima pessoa (direita e rodapé da contagem). */
 function renderNow() {
   const cur = state.player.current;
-  const next = state.queue[0];
+  const next = activeQueue(state)[0];
   const onVideo = Boolean(cur) && document.body.classList.contains('on-video');
   $('#now').classList.toggle('hidden', !onVideo);
   $('#corner').classList.toggle('hidden', !onVideo);
@@ -737,8 +738,8 @@ let freshIds = new Set();
 function bumpSheet(ms) { sheetAutoUntil = Math.max(sheetAutoUntil, Date.now() + ms); updateSheetVisibility(); }
 
 function renderSheet() {
-  const { queue, player } = state;
-  const cur = player.current;
+  const queue = activeQueue(state); // quem está ausente não aparece na TV (spec 022)
+  const cur = state.player.current;
   // Detecta mudanças na fila para o modo automático e o destaque de itens novos.
   const ids = queue.map((i) => i.id);
   if (lastQueueIds) {
@@ -772,7 +773,7 @@ function currentPosition() {
 
 function updateEtas() {
   if (!state) return;
-  const etas = etaList(state, currentPosition());
+  const etas = etaList({ ...state, queue: activeQueue(state) }, currentPosition());
   $$('#sheet-list [data-eta]').forEach((el) => { el.textContent = minutesLabel(etas[Number(el.dataset.eta)] || 0); });
 }
 

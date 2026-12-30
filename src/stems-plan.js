@@ -1,5 +1,6 @@
 // Lógica pura da separação de voz e banda (spec 007): ordem das tarefas, cache e mix.
 import { alignId } from './word-timing.js';
+import { prepareOrder } from './away.js';
 
 export const DEFAULT_MIX = Object.freeze({ vocals: 0, band: 1, original: 1 }); // original: som do vídeo (spec 014)
 export const GUIDE_VOCALS = 0.25;
@@ -30,11 +31,10 @@ export function applyMixChange(mix, change = {}) {
   return normalizeMix({ vocals: change.vocals ?? cur.vocals, band: change.band ?? cur.band, original: change.original ?? cur.original });
 }
 
-/** Ids de vídeo que pediram voz e banda separadas, na ordem em que vão tocar (atual primeiro), sem repetição. */
+/** Ids de vídeo que pediram voz e banda separadas, na ordem em que vão tocar (atual primeiro, de quem está ausente por último), sem repetição. */
 export function wantedVideoIds(state) {
-  const items = [state?.player?.current, ...(state?.queue || [])];
   const out = [];
-  for (const it of items) {
+  for (const it of prepareOrder(state)) {
     if (!it?.separate) continue;
     const id = it.video?.videoId;
     if (isVideoId(id) && !out.includes(id)) out.push(id);

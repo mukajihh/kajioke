@@ -3,6 +3,7 @@
 // `lyrics.timing` diz de onde veio: 'words' (LRCLIB), 'voice' (faixa de voz) ou
 // 'line' (a voz não bateu com a letra: a linha fica inteira em amarelo).
 import { parse } from 'yaml';
+import { prepareOrder } from './away.js';
 
 /** Parte mínima das linhas que precisa concordar com o mesmo atraso para confiar na voz. */
 export const MIN_AGREE = 0.6;
@@ -79,7 +80,7 @@ function placeWords(text, { words, end_ms: lineEnd }) {
 /** Músicas separadas cuja letra ainda não tem tempo por palavra, na ordem em que vão tocar. */
 export function voiceJobs(state) {
   const out = [];
-  for (const it of [state?.player?.current, ...(state?.queue || [])]) {
+  for (const it of prepareOrder(state)) {
     const l = it?.lyrics;
     if (it?.separate && l?.id != null && l.synced?.length && !l.timing) out.push({ videoId: it.video.videoId, lyrics: l });
   }

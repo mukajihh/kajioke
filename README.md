@@ -64,6 +64,7 @@ O terminal mostra o endereço para os celulares e um QR code:
 
 - **Cantar**: busca, quanto falta para a sua vez e o que já tocou hoje.
 - **Fila**: arraste pelos pontinhos para mudar a ordem; toque numa música para cantar em seguida, trocar a letra ou o som, ou tirar da fila. A sua aparece destacada (vale o nome salvo no celular).
+- **Ausente**: vai sair um pouco? Toque numa música sua na fila > **Ficar ausente**. A fila passa direto por você, a TV esconde suas músicas e elas guardam o lugar até você tocar em **Voltar**.
 - **Barra roxa**: a música que está na TV. Toque nela para abrir o Controle, com o tempo e as abas **Som**, **Letra** e **Tela**.
 
 ### Dicas
@@ -198,6 +199,7 @@ Nova funcionalidade? Crie `specs/NNN-nome/` a partir de `.specify/templates/`, a
 ```
 src/server.js    servidor HTTP + Socket.IO
 src/state.js     fila, player e persistência
+src/away.js      quem está ausente e qual é a próxima música
 src/youtube.js   busca no YouTube (youtubei.js) e links colados
 src/title.js     título curto para mostrar na tela
 src/song-info.js artista, música e versão a partir do título do vídeo

@@ -46,9 +46,9 @@ const friendlyUrl = () => (address.host ? urlFor(address.host, PORT) : null);
 
 /** Estado para as telas. O tempo por palavra (spec 015) é grande e só a TV usa, na música atual. */
 function fullState({ words = false } = {}) {
-  const { queue, player, history } = store.state;
+  const { queue, player, history, away } = store.state;
   return {
-    queue: queue.map(withoutWords), history: history.map(withoutWords),
+    queue: queue.map(withoutWords), away, history: history.map(withoutWords),
     player: words ? player : { ...player, current: withoutWords(player.current) },
     stems: stems.publicState(),
   };
@@ -150,6 +150,7 @@ app.get('/stems-sync.js', (_req, res) => res.type('text/javascript').sendFile(pa
 app.get('/burned-lyrics.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'burned-lyrics.js')));
 app.get('/karaoke.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'karaoke.js')));
 app.get('/captions.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'captions.js')));
+app.get('/away.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'away.js')));
 app.get('/queue-eta.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'queue-eta.js')));
 app.get('/audio-source.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'audio-source.js')));
 app.get('/browser.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'browser.js')));
@@ -272,6 +273,7 @@ io.on('connection', (socket) => {
   }));
   socket.on('queue:remove', safe(({ id } = {}) => store.remove(id)));
   socket.on('queue:move', safe(({ id, to } = {}) => store.move(id, to)));
+  socket.on('singer:away', safe(({ singer, away } = {}) => store.setAway(singer, Boolean(away))));
 
   socket.on('player:play', safe(() => { store.setStatus('playing'); tvCommand('play'); }));
   socket.on('player:pause', safe(() => { store.setStatus('paused'); tvCommand('pause'); }));

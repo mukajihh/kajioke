@@ -10,6 +10,7 @@ import { applyVoice } from './word-timing.js';
 import { hasBurnedLyrics } from './burned-lyrics.js';
 import { cleanTracks } from './captions.js';
 import { livePosition, seekTarget } from './playback.js';
+import { isAway, nextIndex, pruneAway, sameSinger, setAway } from './away.js';
 
 /** Vídeo de karaokê já traz a letra: a nossa começa escondida, só nessa música (spec 019). */
 const karaokeLyrics = (video) => (hasBurnedLyrics(video) ? { showLyrics: false } : {});
@@ -22,6 +23,7 @@ export function emptyState() {
     queue: [],
     player: { current: null, status: 'idle', position: 0, duration: 0, lyricsOffset: 0, showLyrics: true, queuePanel: 'hidden', lyricsStyle: { ...DEFAULT_STYLE }, mix: { ...DEFAULT_MIX } },
     history: [],
+    away: [], // quem a fila deve pular (spec 022)
   };
 }
 
@@ -50,6 +52,7 @@ export class Store {
         queue: Array.isArray(raw.queue) ? raw.queue : [],
         history: Array.isArray(raw.history) ? raw.history.slice(0, HISTORY_MAX) : [],
         player: { ...base.player, ...(raw.player || {}) },
+        away: [],
       };
       // Depois de reiniciar, a música atual volta para o início da fila em pausa.
       const cur = this.state.player.current;
@@ -62,6 +65,7 @@ export class Store {
       };
       // Fila gravada antes da spec 019.
       this.state.queue = this.state.queue.map((i) => ({ ...karaokeLyrics(i.video), ...i }));
+      this.state.away = pruneAway(raw.away, this.state.queue);
       // Letras que estavam sendo buscadas precisam ser buscadas de novo.
       for (const item of this.state.queue) if (item.lyricsStatus === 'pending') item.lyricsStatus = 'retry';
     } catch (err) {
@@ -145,7 +149,25 @@ export class Store {
   remove(id) {
     const before = this.state.queue.length;
     this.state.queue = this.state.queue.filter((i) => i.id !== id);
-    if (this.state.queue.length !== before) this._changed();
+    if (this.state.queue.length === before) return;
+    this.state.away = pruneAway(this.state.away, this.state.queue);
+    this._changed();
+  }
+
+  /** Marca uma pessoa como ausente ou de volta (spec 022). A música atual não para. */
+  setAway(singer, on) {
+    const name = cleanSinger(singer);
+    if (isAway(this.state, name) === Boolean(on)) return;
+    if (on && !this.state.queue.some((i) => sameSinger(i.singer, name))) throw new Error('Você não tem música na fila');
+    this.state.away = setAway(this.state.away, name, on);
+    if (!on) this.advanceIfIdle(false); // a TV podia estar esperando alguém voltar
+    this._changed();
+  }
+
+  /** Tira da fila a próxima música, sem mexer nas de quem está ausente. */
+  _takeNext() {
+    const at = nextIndex(this.state);
+    return at < 0 ? null : this.state.queue.splice(at, 1)[0];
   }
 
   move(id, to) {
@@ -166,7 +188,7 @@ export class Store {
       this.state.history.unshift({ ...p.current, playedAt: Date.now() });
       this.state.history.length = Math.min(this.state.history.length, HISTORY_MAX);
     }
-    p.current = this.state.queue.shift() || null;
+    p.current = this._takeNext();
     p.status = p.current ? 'playing' : 'idle';
     p.position = 0;
     p.duration = 0;
@@ -175,11 +197,11 @@ export class Store {
     return p.current;
   }
 
-  /** Começa a tocar se não houver nada tocando. */
+  /** Começa a tocar se não houver nada tocando e alguém puder cantar. */
   advanceIfIdle(notify = true) {
-    if (this.state.player.current || !this.state.queue.length) return false;
+    if (this.state.player.current || nextIndex(this.state) < 0) return false;
     const p = this.state.player;
-    p.current = this.state.queue.shift();
+    p.current = this._takeNext();
     p.status = 'playing';
     p.position = 0;
     p.duration = 0;

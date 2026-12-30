@@ -1,5 +1,6 @@
 /* global io, K */
-import { etaList, minutesLabel, nextTurn, queueEnd, sameSinger } from '/queue-eta.js';
+import { etaList, minutesLabel, nextTurn, queueEnd } from '/queue-eta.js';
+import { activeQueue, isAway, nextIndex, sameSinger } from '/away.js';
 import { shortTitle, songParts } from '/title.js';
 import { captionFor, captionLabel, pickTrack } from '/captions.js';
 
@@ -263,14 +264,16 @@ function renderAdd() {
   const repeated = at >= 0 || playing;
   $('#add-warning').classList.toggle('hidden', !repeated);
   if (at >= 0) {
-    const wait = minutesLabel(etaList(state, player.position)[at]);
+    const eta = etaList(state, player.position)[at];
+    const wait = eta == null ? 'agora' : minutesLabel(eta); // quem está ausente não tem previsão
     const who = sameSinger(queue[at].singer, myName()) ? 'Você' : queue[at].singer;
     $('#add-warning-text').textContent = `${who} já colocou esta música na fila${wait === 'agora' ? '' : `, daqui a ${wait}`}.`;
   } else if (playing) $('#add-warning-text').textContent = 'Esta música está tocando agora.';
   setLabel($('#add-ok'), repeated ? 'Colocar mesmo assim' : 'Entrar na fila');
   $('#add-who-name').textContent = myName();
   const wait = minutesLabel(queueEnd(state, player.position));
-  $('#add-when').textContent = !player.current && !queue.length ? 'Começa na TV em seguida' : wait === 'agora' ? 'Você canta logo em seguida' : `Você canta em cerca de ${wait}`;
+  $('#add-when').textContent = isAway(state, $('#add-singer').value) ? 'Você está ausente: a fila passa direto por você até você voltar'
+    : !player.current && !queue.length ? 'Começa na TV em seguida' : wait === 'agora' ? 'Você canta logo em seguida' : `Você canta em cerca de ${wait}`;
 }
 $('#add-form').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -288,6 +291,7 @@ $('#add-form').addEventListener('submit', (e) => {
   });
 });
 function joined(item) {
+  if (isAway(state, item.singer)) return toast(`${shortTitle(item.video.title)} entrou na fila e espera você voltar`);
   const pos = state ? state.queue.findIndex((i) => i.id === item.id) + 1 : 0;
   toast(pos > 0 ? `${shortTitle(item.video.title)} entrou na fila, na posição ${pos}` : 'Já vai tocar na TV');
 }
@@ -326,11 +330,18 @@ function renderTimes() {
 }
 
 function renderTurn() {
-  const { queue, player } = state;
-  const turn = nextTurn(state, myName(), player.position);
-  $('#stage-free').classList.toggle('hidden', Boolean(player.current || queue.length));
+  const { player } = state;
+  const away = isAway(state, myName());
+  const turn = away ? null : nextTurn(state, myName(), player.position);
+  $('#stage-free').classList.toggle('hidden', Boolean(player.current || activeQueue(state).length || away));
   $('#turn').classList.toggle('hidden', !turn);
-  $('#home-empty').classList.toggle('hidden', !$('#stage-free').classList.contains('hidden') || !$('#today').classList.contains('hidden'));
+  $('#turn-away').classList.toggle('hidden', !away);
+  $('#queue-away').classList.toggle('hidden', !away);
+  if (away) {
+    const mine = state.queue.filter((i) => sameSinger(i.singer, myName()));
+    setText('#turn-away-what', `A fila passa direto por você. ${shortTitle(mine[0]?.video.title)} ${mine.length > 1 ? 'e as outras guardam' : 'guarda'} o lugar até você voltar.`);
+  }
+  $('#home-empty').classList.toggle('hidden', !$('#stage-free').classList.contains('hidden') || away || !$('#today').classList.contains('hidden'));
   if (!turn) return;
   const title = shortTitle(turn.item.video.title);
   const wait = minutesLabel(turn.seconds);
@@ -381,7 +392,7 @@ function songStatus(item) {
 function renderQueue() {
   const { queue, player } = state;
   setLabel($('#queue-count'), String(queue.length));
-  $('#queue-total').classList.toggle('hidden', !queue.length);
+  $('#queue-total').classList.toggle('hidden', !activeQueue(state).length);
   setText('#queue-total-time', minutesLabel(queueEnd(state, player.position)));
   $('#queue-empty').classList.toggle('hidden', queue.length > 0);
   $('#queue-hint').classList.toggle('hidden', !queue.length);
@@ -392,8 +403,9 @@ function renderQueue() {
     const title = esc(shortTitle(item.video.title));
     const { track, artist } = songParts(item);
     const status = songStatus(item).join(' · ');
+    const away = etas[i] == null;
     return `
-    <li data-id="${esc(item.id)}" class="${mine ? 'mine' : ''}">
+    <li data-id="${esc(item.id)}" class="${mine ? 'mine' : ''}${away ? ' away' : ''}">
       <button class="grip" aria-label="Mudar ${title} de lugar. Use as setas para cima e para baixo.">${icon('grip-vertical')}</button>
       <button class="open" aria-haspopup="dialog">
         ${K.thumb(item.video)}
@@ -401,7 +413,7 @@ function renderQueue() {
           <span class="title">${esc(track)}</span>
           ${artist ? `<span class="artist">${esc(artist)}</span>` : ''}
           ${status ? `<span class="sub">${esc(status)}</span>` : ''}
-          <span class="foot"><span class="singer">${icon('mic-vocal')}${mine ? 'Você' : esc(item.singer)}</span><span class="when">${minutesLabel(etas[i])}</span></span>
+          <span class="foot"><span class="singer">${icon('mic-vocal')}${mine ? 'Você' : esc(item.singer)}</span><span class="when">${away ? 'Ausente' : minutesLabel(etas[i])}</span></span>
         </span>
       </button>
     </li>`;
@@ -490,11 +502,17 @@ function renderOptions() {
   const i = state.queue.findIndex((x) => x.id === optionsId);
   if (i < 0) return $('#options').close(); // tocou ou saiu da fila
   const item = state.queue[i];
-  const wait = minutesLabel(etaList(state, state.player.position)[i]);
+  const eta = etaList(state, state.player.position)[i];
+  const away = eta == null;
+  const wait = minutesLabel(eta);
+  const mine = sameSinger(item.singer, myName());
   $('#opt-thumb').src = item.video.thumbnail;
   setText('#opt-title', shortTitle(item.video.title));
-  setText('#opt-info', wait === 'agora' ? `${item.singer} canta agora` : `${item.singer} canta em ${wait}`);
-  $('#opt-first').classList.toggle('hidden', i === 0);
+  setText('#opt-info', away ? `${item.singer} está ausente` : wait === 'agora' ? `${item.singer} canta agora` : `${item.singer} canta em ${wait}`);
+  $('#opt-first').classList.toggle('hidden', away || i === nextIndex(state));
+  $('#opt-away').classList.toggle('hidden', !mine);
+  setText('#opt-away-title', away ? 'Voltar para a fila' : 'Ficar ausente');
+  setText('#opt-away-info', away ? 'Suas músicas tocam quando chegar a vez' : 'A fila passa direto por você até você voltar');
   setText('#opt-lyrics-info', lyricsText(item));
   $('#opt-sound').classList.toggle('hidden', !state.stems?.enabled);
   setText('#opt-sound-title', item.separate ? 'Som: só a banda' : 'Som: música original');
@@ -508,6 +526,11 @@ $('#opt-first').addEventListener('click', () => {
 });
 $('#opt-lyrics').addEventListener('click', () => { const item = optionsItem(); $('#options').close(); openLyricsPicker(item); });
 $('#opt-sound').addEventListener('click', () => { const item = optionsItem(); if (item) setAudio(item, !item.separate); });
+function setMyAway(away) {
+  send('singer:away', { singer: myName(), away }, () => toast(away ? 'Você está ausente. A fila passa direto por você.' : 'Você voltou para a fila'));
+}
+$('#opt-away').addEventListener('click', () => { const away = isAway(state, myName()); $('#options').close(); setMyAway(!away); });
+for (const b of $$('[data-back]')) b.addEventListener('click', () => setMyAway(false));
 $('#opt-remove').addEventListener('click', () => {
   const item = optionsItem();
   $('#options').close();
@@ -584,7 +607,7 @@ $('#btn-restart').addEventListener('click', () => send('player:restart'));
 $$('[data-seek]').forEach((b) => b.addEventListener('click', () => send('player:seek', { id: state.player.current?.id, delta: Number(b.dataset.seek) })));
 $('#btn-skip').addEventListener('click', async () => {
   const cur = state.player.current;
-  const next = state.queue[0];
+  const next = activeQueue(state)[0];
   if (!cur) return;
   const ok = await ask({
     title: `Pular ${shortTitle(cur.video.title)}?`,

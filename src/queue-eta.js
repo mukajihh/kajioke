@@ -1,5 +1,5 @@
 // Tempo estimado até cada item da fila começar. Puro: roda no Node (testes) e no navegador (TV).
-import { plain } from './title.js';
+import { activeQueue, isAway, sameSinger } from './away.js';
 
 export const DEFAULT_DURATION = 240; // link colado sem duração conhecida
 export const TRANSITION = 5;         // tela "Próxima música" entre vídeos
@@ -7,14 +7,15 @@ export const TRANSITION = 5;         // tela "Próxima música" entre vídeos
 const dur = (item) => (item?.video?.duration > 0 ? item.video.duration : DEFAULT_DURATION);
 
 /**
- * @param {{queue: object[], player: {current: object|null}}} state
+ * @param {{queue: object[], player: {current: object|null}, away?: object[]}} state
  * @param {number} position posição atual (s) da música tocando
- * @returns {number[]} segundos até cada item de `state.queue` começar
+ * @returns {(number|null)[]} segundos até cada item de `state.queue` começar; null = pessoa ausente (spec 022)
  */
 export function etaList(state, position = 0) {
   const cur = state?.player?.current;
   let t = cur ? Math.max(0, dur(cur) - (Number(position) || 0)) + TRANSITION : 0;
   return (state?.queue || []).map((item) => {
+    if (isAway(state, item.singer)) return null;
     const start = t;
     t += dur(item) + TRANSITION;
     return start;
@@ -23,23 +24,22 @@ export function etaList(state, position = 0) {
 
 /** Segundos até começar uma música que entrasse agora no fim da fila (spec 012). */
 export function queueEnd(state, position = 0) {
-  return etaList({ player: state?.player, queue: [...(state?.queue || []), {}] }, position).at(-1);
-}
-
-/** O mesmo nome, sem diferenciar maiúsculas, acentos e espaços sobrando. Nome vazio não é de ninguém. */
-export function sameSinger(a, b) {
-  return plain(a) !== '' && plain(a) === plain(b);
+  return etaList({ ...state, queue: [...(state?.queue || []), {}] }, position).at(-1);
 }
 
 /**
  * Próxima vez de uma pessoa (spec 012).
- * @returns {{item: object, index: number, seconds: number}|null} index 0 = é a próxima; -1 = está cantando agora
+ * @returns {{item: object, index: number, seconds: number|null, away?: boolean}|null}
+ *   index: quantas músicas tocam antes; 0 = é a próxima; -1 = está cantando agora. Quem está ausente não tem tempo (spec 022).
  */
 export function nextTurn(state, singer, position = 0) {
   const current = state?.player?.current;
   if (current && sameSinger(current.singer, singer)) return { item: current, index: -1, seconds: 0 };
-  const index = (state?.queue || []).findIndex((i) => sameSinger(i.singer, singer));
-  return index < 0 ? null : { item: state.queue[index], index, seconds: etaList(state, position)[index] };
+  const queue = state?.queue || [];
+  const at = queue.findIndex((i) => sameSinger(i.singer, singer));
+  if (at < 0) return null;
+  const index = activeQueue({ ...state, queue: queue.slice(0, at) }).length;
+  return { item: queue[at], index, seconds: etaList(state, position)[at], ...(isAway(state, singer) && { away: true }) };
 }
 
 /** "agora", "3 min", "1h05" */

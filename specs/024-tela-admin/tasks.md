@@ -10,7 +10,7 @@ Formato: `- [ ] T001 (#N) [H1] Descrição`. `(#N)` = issue no GitHub (rótulo `
 
 ## Fase 2: Festa
 - [ ] T005 (#185) [H3] Limite de músicas por pessoa (sem limite, 0, 1, 2…) e revezamento, os dois desligados no início, com testes (`src/turns.js`, `src/state.js`)
-- [ ] T006 (#186) [H3] Seção Festa: regras, quem está na fila com congelar e festa nova (`public/admin.*`, `src/state.js`)
+- [ ] T006 (#186) [H3] Seção Festa: regras, quem está na fila com marcar ausente e festa nova (`public/admin.*`, `src/state.js`)
 - [ ] T007 (#187) [H3] Celular dos convidados sem os controles que são só do admin (`public/phone.js`, `public/index.html`)
 
 ## Fase 3: Som

@@ -83,6 +83,7 @@ button:disabled { opacity:.45; cursor:default; }
 .turn strong { margin:2px 0 4px; color:var(--yellow); font:800 52px/50px var(--font-title); }
 .turn.soon strong { color:inherit; }
 #turn-label { font-weight:600; }
+.turn .btn { margin-top:14px; }
 .sub-head { margin:4px 0; font:600 19px/24px var(--font); }
 
 /* ---------- Fila ---------- */
@@ -101,6 +102,12 @@ button:disabled { opacity:.45; cursor:default; }
 #queue .singer .icon { margin-right:4px; }
 #queue li.mine { padding:8px 12px 8px 0; margin:10px 0; }
 #queue li.mine:first-child { margin-top:0; }
+/* De quem está ausente (spec 022): apagada e, se for minha, com contorno tracejado no lugar do amarelo. */
+#queue li.away .open { opacity:.7; }
+#queue li.mine.away { border:2px dashed var(--line); background:var(--raised); }
+.away .btn { flex:none; width:auto; min-height:44px; padding:0 16px; }
+#tab-queue .warning.away { margin-bottom:12px; background:var(--surface); }
+.warning.away b { font-size:16px; line-height:20px; }
 .grip { display:grid; flex:none; place-items:center; width:44px; height:56px; margin:0 -4px 0 -17px; padding:0; border:0; background:none; color:var(--soft); touch-action:none; cursor:grab; }
 #queue li.mine .grip { margin-left:-7px; }
 #queue li.dragging { z-index:2; box-shadow:0 10px 30px rgba(8,4,15,.6); }
