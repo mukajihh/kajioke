@@ -6,7 +6,7 @@ Formato: `- [ ] T001 (#N) [H1] Descrição`. `(#N)` = issue no GitHub (rótulo `
 - [ ] T001 (#181) [H3] Configurações em arquivo próprio, com os valores de hoje como iniciais e testes (`src/settings.js`)
 - [ ] T002 (#182) [H1] PIN definido ou sorteado e mostrado no terminal, acesso do computador e limite de tentativas, com testes (`src/admin-access.js`, `src/server.js`)
 - [ ] T003 (#183) [H1] Permissão conferida em todos os eventos do servidor (`src/server.js`, `src/admin-access.js`)
-- [ ] T004 (#184) [H1] Página do admin com o menu e a entrada por PIN no celular (`public/admin.*`)
+- [ ] T004 (#184) [H1] Página do admin aberta na Festa, com menu fixo no computador, menu lateral no celular e entrada por PIN (`public/admin.*`)
 
 ## Fase 2: Festa
 - [ ] T005 (#185) [H3] Limite de músicas por pessoa (sem limite, 0, 1, 2…) e revezamento, os dois desligados no início, com testes (`src/turns.js`, `src/state.js`)
