@@ -15,7 +15,8 @@ Quem vai ao banheiro ou atender o telefone fica indisponível por um tempo e mar
 1. **Dado** que a próxima da fila é a Ana e ela está ausente, **quando** a música atual acaba, **então** toca a da pessoa seguinte e a da Ana continua onde estava.
 2. **Dado** que a vez da Ana passou, **quando** ela volta, **então** a música dela é a próxima.
 3. **Dado** que fiquei ausente, **então** a tela Cantar e a Fila mostram "Ausente" e o botão de voltar, a um toque.
-4. **Dado** que fiquei ausente enquanto canto, **então** a música atual vai até o fim e a fila só pula as próximas.
+4. **Dado** que toco no meu nome, no alto da tela Cantar, **então** posso ficar ausente ou voltar, mesmo sem música na fila.
+5. **Dado** que fiquei ausente enquanto canto, **então** a música atual vai até o fim e a fila só pula as próximas.
 
 ### História 2: A TV só mostra quem vai cantar (Prioridade: P1)
 **Teste independente**: marcar alguém como ausente e olhar a fila, a próxima pessoa e a contagem na TV.
@@ -31,9 +32,9 @@ Quem vai ao banheiro ou atender o telefone fica indisponível por um tempo e mar
 ### Casos de borda
 - Duas pessoas com o mesmo nome são a mesma para a fila, como já acontece em "Sua vez". Se uma fica ausente, a outra também fica.
 - Coloquei uma música enquanto estou ausente: ela entra na fila e espera eu voltar.
-- A última música da pessoa saiu da fila: ela deixa de estar ausente, para não ficar assim sem perceber.
+- A última música da pessoa saiu da fila: ela continua ausente até voltar. Ao abrir o Kajiokê de novo, quem não tem música na fila deixa de estar ausente.
 - Troquei meu nome no celular: o nome antigo continua ausente, e o admin pode marcar que voltou.
-- O Kajiokê reiniciou: quem estava ausente continua ausente.
+- O Kajiokê reiniciou: quem estava ausente e tem música na fila continua ausente.
 
 ## Requisitos
 
@@ -52,7 +53,7 @@ Quem vai ao banheiro ou atender o telefone fica indisponível por um tempo e mar
 - **Ausente**: nome de quem canta e desde quando.
 
 ## Critérios de sucesso
-- **CS-001**: Ficar ausente leva no máximo 3 toques a partir da Fila. Voltar leva 1 toque.
+- **CS-001**: Ficar ausente leva no máximo 3 toques, pelo nome ou pela Fila. Voltar leva 1 toque.
 - **CS-002**: Em nenhum caminho de avanço da fila a música de quem está ausente começa a tocar.
 
 ## Fora de escopo

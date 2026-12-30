@@ -25,7 +25,7 @@
     <section id="tab-search" class="tab" aria-labelledby="h-search">
       <header id="search-head" class="head">
         <h1 id="h-search"><img class="brand" src="/logo-topo.png" alt="">Cantar</h1>
-        <button id="me" class="pill" aria-label="Trocar seu nome"><svg class="icon" aria-hidden="true"><use href="/icons.svg#user-round"/></svg><span id="me-name"></span></button>
+        <button id="me" class="pill" aria-label="Seu nome"><svg class="icon" aria-hidden="true"><use id="me-icon" href="/icons.svg#user-round"/></svg><span id="me-name"></span></button>
       </header>
       <form id="search-form" class="search" role="search">
         <svg class="icon" aria-hidden="true"><use href="/icons.svg#search"/></svg>
@@ -263,6 +263,16 @@
       <button id="add-ok" class="btn primary"><span>Entrar na fila</span></button>
       <p id="add-when" class="note center"></p>
     </form>
+  </dialog>
+
+  <!-- Quem canta neste celular -->
+  <dialog id="me-panel" class="sheet" aria-labelledby="me-panel-name">
+    <header class="sheet-head"><h2 id="me-panel-name"></h2></header>
+    <div class="menu">
+      <button id="me-away"><svg class="icon" aria-hidden="true"><use href="/icons.svg#coffee"/></svg><span class="row-text"><b id="me-away-title"></b><small id="me-away-info"></small></span></button>
+      <button id="me-rename"><svg class="icon" aria-hidden="true"><use href="/icons.svg#pencil"/></svg><span class="row-text"><b>Trocar meu nome</b><small>Ele aparece na TV quando chegar a sua vez</small></span></button>
+    </div>
+    <button data-close class="btn">Fechar</button>
   </dialog>
 
   <!-- Opções de uma música da fila -->

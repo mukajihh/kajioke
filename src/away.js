@@ -34,7 +34,7 @@ export function setAway(list, singer, on, now = Date.now()) {
   return others.length < (list || []).length ? list : [...others, { singer, since: now }];
 }
 
-/** Tira quem não tem mais música na fila, para ninguém ficar ausente sem perceber. */
+/** Só quem tem música na fila. Usado ao abrir o Kajiokê, para uma festa não herdar os ausentes da outra. */
 export function pruneAway(list, queue) {
   return (Array.isArray(list) ? list : []).filter((f) => queue.some((i) => sameSinger(i.singer, f?.singer)));
 }

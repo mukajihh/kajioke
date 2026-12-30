@@ -302,17 +302,16 @@ test('ficar ausente não para a música atual, e quem chega presente começa a t
   assert.equal(s.state.player.current.id, bia.id);
 });
 
-test('só fica ausente quem tem música na fila, e volta quando a última sai (spec 022)', () => {
+test('dá para ficar ausente sem música na fila, e a música colocada depois espera (spec 022)', () => {
   const s = new Store();
-  s.add(v('a'), 'Bia');
-  assert.throws(() => s.setAway('Ana', true), /não tem música/);
-  const [x, y] = [s.add(v('b'), 'Ana'), s.add(v('c'), 'Ana')];
   s.setAway('Ana', true);
   s.setAway('ana', true);
   assert.equal(s.state.away.length, 1);
-  s.remove(x.id);
+  const ana = s.add(v('a'), 'Ana');
+  assert.equal(s.state.player.current, null);
+  s.remove(ana.id);
   assert.equal(s.state.away.length, 1);
-  s.remove(y.id);
+  s.setAway('Ana', false);
   assert.deepEqual(s.state.away, []);
 });
 
@@ -322,10 +321,11 @@ test('quem estava ausente continua ausente depois de reiniciar (spec 022)', () =
   s.add(v('a'), 'Bia');
   s.add(v('b'), 'Ana');
   s.setAway('Ana', true);
+  s.setAway('Zé', true); // sem música: não passa para a próxima festa
   s.next();
   s.saveNow();
   const again = new Store({ file });
-  assert.equal(again.state.away[0].singer, 'Ana');
+  assert.deepEqual(again.state.away.map((a) => a.singer), ['Ana']);
   assert.equal(again.advanceIfIdle(), false);
   assert.equal(again.state.player.current, null);
 });

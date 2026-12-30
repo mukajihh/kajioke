@@ -25,7 +25,7 @@ A fila continua sendo uma lista só. Uma segunda lista, `away`, diz quais nomes 
 ## Estrutura do projeto
 | Arquivo | Mudança |
 |---|---|
-| `src/away.js` (novo) | `isAway`, `nextIndex`, `activeQueue`, `setAway`, limpeza de nomes sem música |
+| `src/away.js` (novo) | `isAway`, `nextIndex`, `activeQueue`, `setAway`, limpeza de nomes sem música ao abrir |
 | `src/state.js` | `away` no estado, avanço da fila, gravação |
 | `src/queue-eta.js` | Tempo de espera sem os ausentes |
 | `src/stems-plan.js` | `wantedVideoIds` põe os ausentes no fim |

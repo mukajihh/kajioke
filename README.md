@@ -64,7 +64,7 @@ O terminal mostra o endereço para os celulares e um QR code:
 
 - **Cantar**: busca, quanto falta para a sua vez e o que já tocou hoje.
 - **Fila**: arraste pelos pontinhos para mudar a ordem; toque numa música para cantar em seguida, trocar a letra ou o som, ou tirar da fila. A sua aparece destacada (vale o nome salvo no celular).
-- **Ausente**: vai sair um pouco? Toque numa música sua na fila > **Ficar ausente**. A fila passa direto por você, a TV esconde suas músicas e elas guardam o lugar até você tocar em **Voltar**.
+- **Ausente**: vai sair um pouco? Toque no seu nome, no alto de **Cantar**, ou numa música sua na fila, e em **Ficar ausente**. A fila passa direto por você, a TV esconde suas músicas e elas guardam o lugar até você tocar em **Voltar**.
 - **Barra roxa**: a música que está na TV. Toque nela para abrir o Controle, com o tempo e as abas **Som**, **Letra** e **Tela**.
 
 ### Dicas

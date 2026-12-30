@@ -138,7 +138,22 @@ async function editName() {
   if (name) saveName(name);
   return name;
 }
-$('#me').addEventListener('click', editName);
+$('#me').addEventListener('click', () => { if (!myName()) return editName(); openDialog($('#me-panel')); });
+$('#me-rename').addEventListener('click', () => { $('#me-panel').close(); editName(); });
+$('#me-away').addEventListener('click', () => { const away = isAway(state, myName()); $('#me-panel').close(); setMyAway(!away); });
+/** Nome no alto de Cantar e o painel dele, com ficar ausente e voltar (spec 022). */
+function renderMe() {
+  const away = isAway(state, myName());
+  setText('#me-name', myName() || 'Seu nome');
+  $('#me-icon').setAttribute('href', `/icons.svg#${away ? 'coffee' : 'user-round'}`);
+  $('#me').setAttribute('aria-label', !myName() ? 'Dizer seu nome' : `${myName()}${away ? ', ausente' : ''}. Ficar ausente ou trocar o nome`);
+  setText('#me-panel-name', myName());
+  awayLabels('#me-away', away);
+}
+function awayLabels(id, away) {
+  setText(`${id}-title`, away ? 'Voltar para a fila' : 'Ficar ausente');
+  setText(`${id}-info`, away ? 'Suas músicas tocam quando chegar a vez' : 'A fila passa direto por você até você voltar');
+}
 
 // ---------- Abas ----------
 $$('.tabs button').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
@@ -312,7 +327,7 @@ for (const sel of ['#today-list', '#history']) $(sel).addEventListener('click', 
 
 // ---------- Desenho das telas ----------
 function render() {
-  $('#me-name').textContent = myName() || 'Seu nome';
+  renderMe();
   if (!state) return;
   renderResults();
   renderHistory();
@@ -339,7 +354,7 @@ function renderTurn() {
   $('#queue-away').classList.toggle('hidden', !away);
   if (away) {
     const mine = state.queue.filter((i) => sameSinger(i.singer, myName()));
-    setText('#turn-away-what', `A fila passa direto por você. ${shortTitle(mine[0]?.video.title)} ${mine.length > 1 ? 'e as outras guardam' : 'guarda'} o lugar até você voltar.`);
+    setText('#turn-away-what', `A fila passa direto por você. ${!mine.length ? 'As músicas que você colocar esperam' : `${shortTitle(mine[0].video.title)} ${mine.length > 1 ? 'e as outras guardam' : 'guarda'} o lugar até`} você voltar.`);
   }
   $('#home-empty').classList.toggle('hidden', !$('#stage-free').classList.contains('hidden') || away || !$('#today').classList.contains('hidden'));
   if (!turn) return;
@@ -511,8 +526,7 @@ function renderOptions() {
   setText('#opt-info', away ? `${item.singer} está ausente` : wait === 'agora' ? `${item.singer} canta agora` : `${item.singer} canta em ${wait}`);
   $('#opt-first').classList.toggle('hidden', away || i === nextIndex(state));
   $('#opt-away').classList.toggle('hidden', !mine);
-  setText('#opt-away-title', away ? 'Voltar para a fila' : 'Ficar ausente');
-  setText('#opt-away-info', away ? 'Suas músicas tocam quando chegar a vez' : 'A fila passa direto por você até você voltar');
+  awayLabels('#opt-away', away);
   setText('#opt-lyrics-info', lyricsText(item));
   $('#opt-sound').classList.toggle('hidden', !state.stems?.enabled);
   setText('#opt-sound-title', item.separate ? 'Som: só a banda' : 'Som: música original');

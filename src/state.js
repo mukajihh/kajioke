@@ -10,7 +10,7 @@ import { applyVoice } from './word-timing.js';
 import { hasBurnedLyrics } from './burned-lyrics.js';
 import { cleanTracks } from './captions.js';
 import { livePosition, seekTarget } from './playback.js';
-import { isAway, nextIndex, pruneAway, sameSinger, setAway } from './away.js';
+import { isAway, nextIndex, pruneAway, setAway } from './away.js';
 
 /** Vídeo de karaokê já traz a letra: a nossa começa escondida, só nessa música (spec 019). */
 const karaokeLyrics = (video) => (hasBurnedLyrics(video) ? { showLyrics: false } : {});
@@ -65,6 +65,7 @@ export class Store {
       };
       // Fila gravada antes da spec 019.
       this.state.queue = this.state.queue.map((i) => ({ ...karaokeLyrics(i.video), ...i }));
+      // Quem já não tinha música provavelmente era de outra festa.
       this.state.away = pruneAway(raw.away, this.state.queue);
       // Letras que estavam sendo buscadas precisam ser buscadas de novo.
       for (const item of this.state.queue) if (item.lyricsStatus === 'pending') item.lyricsStatus = 'retry';
@@ -149,16 +150,13 @@ export class Store {
   remove(id) {
     const before = this.state.queue.length;
     this.state.queue = this.state.queue.filter((i) => i.id !== id);
-    if (this.state.queue.length === before) return;
-    this.state.away = pruneAway(this.state.away, this.state.queue);
-    this._changed();
+    if (this.state.queue.length !== before) this._changed();
   }
 
   /** Marca uma pessoa como ausente ou de volta (spec 022). A música atual não para. */
   setAway(singer, on) {
     const name = cleanSinger(singer);
     if (isAway(this.state, name) === Boolean(on)) return;
-    if (on && !this.state.queue.some((i) => sameSinger(i.singer, name))) throw new Error('Você não tem música na fila');
     this.state.away = setAway(this.state.away, name, on);
     if (!on) this.advanceIfIdle(false); // a TV podia estar esperando alguém voltar
     this._changed();
