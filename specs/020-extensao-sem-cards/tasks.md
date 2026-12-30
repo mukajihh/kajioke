@@ -7,3 +7,4 @@ Formato: `- [x] T001 (#N) [H1] Descrição`. `(#N)` = issue no GitHub (rótulo `
 - [x] T003 (#149) [H1] Conferir com vídeos reais que têm tela final
 - [x] T004 (#150) [H3] Passo a passo que reconhece o navegador (`public/extensao.*`, `src/browser.js`)
 - [ ] T005 (#151) [H3] Conferir no Edge e no Safari com vídeo real
+- [x] T006 (#152) [H2] Extensão como arquivo da release (`.github/workflows/release.yml`)

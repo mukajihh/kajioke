@@ -17,6 +17,7 @@ Baixe o instalador do seu sistema na [página de versões](https://github.com/mu
 | Windows 10/11 | `Kajioke-Setup-<versão>-x64.exe` | Abra e avance. Não precisa ser administrador. Cria **Kajiokê** no Menu Iniciar. |
 | macOS | `Kajioke-<versão>-mac-arm64.zip` (M1 em diante) ou `-mac-x64.zip` (Intel) | Abra o `.zip` e arraste **Kajioke** para Aplicativos. |
 | Linux | `Kajioke-<versão>-linux-x64.tar.gz` | `tar -xzf Kajioke-*.tar.gz && "Kajioke/instalar.sh"`. Aparece no menu de aplicativos. |
+| Extensão (opcional) | `Kajioke-extensao-<versão>.zip` | Já vem no app. Baixe só se a TV fica aberta em outro computador: descompacte e carregue a pasta `extensao` na página de extensões do navegador, com o modo do desenvolvedor ligado. |
 
 O app se chamava **Karaokê Central** até a versão 1.1.0, e os arquivos dela ainda começam com `KaraokeCentral-`.
 Atualizar mantém a fila, o histórico e as faixas. No macOS, apague o **Karaoke Central** antigo de Aplicativos depois de instalar o novo.

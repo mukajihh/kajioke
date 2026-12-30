@@ -39,6 +39,7 @@ Ordem de prioridade: Chrome, Edge e Safari. Outros navegadores Chromium aproveit
 - **RF-002**: A extensão NÃO DEVE pedir permissões, ter código executável, usar a rede ou mexer em anúncios.
 - **RF-003**: A instalação DEVE ser opcional e desmarcada por padrão.
 - **RF-005**: A página `/extensao` DEVE mostrar o caminho e abrir a pasta só no computador do karaokê.
+- **RF-006**: Cada versão publicada DEVE trazer a extensão como arquivo separado, para quem abre a TV em outro computador.
 - **RF-004**: A extensão DEVE ficar numa pasta do usuário, fora do app. Ao abrir, o Kajiokê DEVE atualizar essa pasta, se ela existir.
 
 ## Critérios de sucesso
