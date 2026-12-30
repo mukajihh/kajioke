@@ -19,7 +19,7 @@ const CACHE = path.join(DIST, 'cache');
 const INST = path.join(ROOT, 'instaladores');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 const VERSION = pkg.version;
-const APP_FILES = ['package.json', 'package-lock.json', 'LICENSE', 'README.md', 'src', 'public', 'scripts'];
+const APP_FILES = ['package.json', 'package-lock.json', 'LICENSE', 'README.md', 'src', 'public', 'scripts', 'extensao'];
 
 function arg(name, def) {
   const i = process.argv.indexOf(`--${name}`);
@@ -141,9 +141,11 @@ async function packMac(appBundle, base, stage) {
     fs.copyFileSync(path.join(INST, 'macos', src), dest);
     fs.chmodSync(dest, 0o755);
   }
-  const extra = path.join(stage, 'Instalar separação de voz.command');
-  fs.copyFileSync(path.join(INST, 'macos', 'Instalar separação de voz.command'), extra);
-  fs.chmodSync(extra, 0o755);
+  for (const name of ['Instalar separação de voz.command', 'Esconder os cards do YouTube.command']) {
+    const extra = path.join(stage, name);
+    fs.copyFileSync(path.join(INST, 'macos', name), extra);
+    fs.chmodSync(extra, 0o755);
+  }
   if (process.platform !== 'darwin') {
     // Fora do Mac não há iconutil/codesign/hdiutil: monta o .icns na mão e entrega um .zip.
     // O executável do .app é um script e o node oficial já vem assinado, então roda sem assinar.

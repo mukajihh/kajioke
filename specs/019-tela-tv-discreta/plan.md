@@ -33,6 +33,6 @@ A faixa de cima vira uma linha só. A etiqueta de áudio sai de uma função pur
 | `public/tv.*` | Faixa única, etiqueta, menu e barra menores |
 
 ## Riscos
-- Sem a cobertura, os cards de sugestão do YouTube e do canal podem aparecer no fim do vídeo: a API não permite desligá-los. Foi uma escolha do Murillo, para a letra não sumir.
+- Sem a cobertura, os cards de sugestão do YouTube e do canal podem aparecer no fim do vídeo: a API não permite desligá-los. Foi uma escolha do Murillo, para a letra não sumir. A [spec 020](../020-extensao-sem-cards/spec.md) oferece uma extensão opcional para escondê-los.
 - QR code menor durante a música: quem estiver longe usa o da contagem ou o da espera.
 - Vídeos com letra no topo extremo da imagem ainda podem encostar na faixa.

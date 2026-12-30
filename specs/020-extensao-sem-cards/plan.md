@@ -1,0 +1,33 @@
+# Plano de implementação: Vídeo sem os cards do YouTube
+
+**Branch**: `claude/project-thread-vlzvuk` · **Spec**: [spec.md](./spec.md)
+
+## Resumo
+Uma extensão só com uma folha de estilo esconde `.ytp-ce-element` dentro do player. O instalador copia a pasta e guia a ativação.
+
+## Contexto técnico
+- O player é de outro site: o CSS e o JavaScript da TV não chegam a ele, e a API não tem opção para desligar a tela final. Uma extensão chega.
+- A TV abre o player com o parâmetro `kajioke=1`, que o YouTube mantém no endereço e ignora. O `include_globs` da extensão só vale com ele, sem depender do endereço da rede local.
+- Os ajustes de abertura do player foram avaliados à parte; nenhum é documentado.
+- A cópia vai para a pasta de dados do usuário: no macOS, o conteúdo do `.app` não aparece no seletor do Chrome, e a atualização apaga a pasta do app.
+
+## Verificação da Constituição
+| Princípio | Atende? | Observação |
+|---|---|---|
+| I. Local primeiro | ✔ | Sem rede e sem dados |
+| II. Multiplataforma | ✔ | Chrome e Edge nos três sistemas |
+| III. Zero atrito | ✔ | Opcional, só no computador da TV |
+| V. Plataformas | ✔ | O vídeo toca no player oficial e os anúncios ficam; só a tela final do canal é escondida, por escolha de quem usa |
+| VII. Testável e simples | ✔ | `src/extension.js` com testes; sem build |
+
+## Estrutura do projeto
+| Arquivo | Mudança |
+|---|---|
+| `extensao/` | Manifesto, folha de estilo e ícone |
+| `src/extension.js`, `scripts/instalar-extensao.js` | Cópia e passo a passo |
+| `public/tv.js` | Marca `kajioke: 1` no player |
+| `instaladores/*`, `scripts/empacotar.js` | Opção no Windows e atalhos nos três sistemas |
+
+## Riscos
+- O nome interno dos cards não é documentado e pode mudar: basta corrigir uma linha e rodar o atalho de novo.
+- Extensão carregada de pasta exige o "Modo do desenvolvedor" ligado, e o Chrome pode avisar sobre isso ao abrir. Publicar na loja evitaria.

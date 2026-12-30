@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Kajiokê: vídeo sem cards",
+  "description": "Esconde, só na TV do Kajiokê, os cards que o YouTube põe sobre os últimos segundos do vídeo.",
+  "version": "1.0.0",
+  "icons": { "128": "icone.png" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/embed/*", "https://www.youtube-nocookie.com/embed/*"],
+      "include_globs": ["*kajioke=1*"],
+      "css": ["cards.css"],
+      "all_frames": true,
+      "run_at": "document_start"
+    }
+  ]
+}

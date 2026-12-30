@@ -9,7 +9,7 @@ APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 BIN="$HOME/.local/bin"
 
 if [ "$1" = "--remover" ]; then
-  rm -rf "$DEST" "$APPS/karaoke-central.desktop" "$APPS/karaoke-central-separacao.desktop" "$BIN/karaoke-central"
+  rm -rf "$DEST" "$APPS/karaoke-central.desktop" "$APPS/karaoke-central-separacao.desktop" "$APPS/karaoke-central-sem-cards.desktop" "$BIN/karaoke-central"
   echo "Kajiokê removido."
   exit 0
 fi
@@ -38,6 +38,17 @@ Type=Application
 Name=Kajiokê: instalar separação de voz
 Comment=Opcional: separa voz e banda das músicas
 Exec="$DEST/karaoke-central" --separacao
+Icon=$DEST/icone.png
+Terminal=true
+Categories=AudioVideo;Audio;
+EOF
+
+cat > "$APPS/karaoke-central-sem-cards.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Kajiokê: esconder os cards do YouTube
+Comment=Opcional: extensão do Chrome para a tela da TV
+Exec="$DEST/karaoke-central" --sem-cards
 Icon=$DEST/icone.png
 Terminal=true
 Categories=AudioVideo;Audio;

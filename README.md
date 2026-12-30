@@ -28,6 +28,7 @@ Para encerrar, feche essa janela. Abrir de novo com o karaokê já aberto só ab
 - **Primeira vez no macOS**: se o app for bloqueado, clique nele com o botão direito > **Abrir** > **Abrir**. Se disser que está "danificado", rode no Terminal: `xattr -dr com.apple.quarantine "/Applications/Kajioke.app"`.
 - **Celulares não conectam (Windows)**: Menu Iniciar > Kajiokê > **Liberar no firewall**.
 - **Voz e banda separadas (opcional)**: Menu Iniciar > Kajiokê > **Instalar separação de voz** (no macOS, o arquivo de mesmo nome dentro do `.zip`; no Linux, o item "instalar separação de voz" do menu).
+- **Esconder os cards do fim dos vídeos (opcional)**: alguns canais põem sugestões de vídeos sobre os últimos segundos, na frente da letra. O navegador não deixa o Kajiokê escondê-las sozinho, então existe uma extensão do Chrome para isso. No Windows, marque a opção no instalador ou use Menu Iniciar > Kajiokê > **Esconder os cards do YouTube** (no macOS, o arquivo de mesmo nome dentro do `.zip`; no Linux, o item do menu). O passo a passo leva a ativá-la em `chrome://extensions`, uma vez, no computador ligado na TV. Ela só age na TV do Kajiokê, não pede acesso aos seus dados e não mexe nos anúncios. Pelo código: `npm run instalar-extensao`.
 - Os dados (fila, histórico, faixas separadas) ficam em `%APPDATA%\Karaoke Central` (Windows), `~/Library/Application Support/Karaoke Central` (macOS) ou `~/.local/share/karaoke-central` (Linux). Atualizar ou desinstalar não apaga.
 
 ## Requisitos (para rodar pelo código)
@@ -197,6 +198,7 @@ src/stems*.js    separação opcional de voz e banda (fila de tarefas, cache)
 src/tone.js      tom da música (limites, passos e nome do tom original)
 src/playback.js  ponto da música (avançar, voltar e barra)
 scripts/         liberar a rede, instalar e rodar a separação
+extensao/        extensão opcional do Chrome que esconde os cards do fim do vídeo
 public/          páginas da TV e do celular (HTML/CSS/JS puros)
 test/            testes
 ```

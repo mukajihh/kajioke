@@ -1,0 +1,41 @@
+# Especificação: Vídeo sem os cards do YouTube
+
+**Branch**: `claude/project-thread-vlzvuk` · **Status**: Em validação · **Criada em**: 2026-12-29
+**Depende de**: [008](../008-instaladores/spec.md), [019](../019-tela-tv-discreta/spec.md) · **Constituição**: 2.0.0
+
+## Cenários de uso e testes
+
+### História 1: Ler a letra do vídeo até o fim (Prioridade: P1)
+Muitos canais põem vídeos sugeridos e o círculo do canal sobre os últimos segundos. Em vídeo de karaokê, eles tampam a letra.
+
+**Por que essa prioridade**: sem ler a letra, não dá para cantar o fim da música.
+**Teste independente**: com a extensão ativa, tocar na TV os últimos 20 segundos de um karaokê que tenha tela final.
+**Critérios de aceite**:
+1. **Dado** a extensão ativa, **quando** o vídeo chega ao fim, **então** os cards não aparecem e o vídeo não escurece.
+2. **Dado** a extensão ativa, **quando** abro o YouTube ou outro site com vídeo do YouTube, **então** nada muda neles.
+3. **Dado** que a extensão não está ativa, **então** o Kajiokê funciona como antes, com os cards.
+
+### História 2: Escolher na instalação (Prioridade: P1)
+1. **Dado** o instalador do Windows, **então** há uma opção desmarcada para esconder os cards. **Quando** a marco, **então** o passo a passo abre no fim.
+2. **Dado** macOS ou Linux, **então** há um atalho opcional com o mesmo passo a passo.
+3. **Dado** que atualizo o Kajiokê, **então** a extensão ativada continua funcionando.
+
+### Casos de borda
+- Sem Chrome no lugar padrão: os passos aparecem escritos e a pasta pode ser escolhida à mão.
+- O YouTube muda o nome interno dos cards: eles voltam a aparecer e nada mais quebra.
+
+## Requisitos
+
+### Funcionais
+- **RF-001**: A extensão DEVE esconder só os elementos da tela final, e só no player que a TV do Kajiokê marcou.
+- **RF-002**: A extensão NÃO DEVE pedir permissões, ter código executável, usar a rede ou mexer em anúncios.
+- **RF-003**: A instalação DEVE ser opcional e desmarcada por padrão.
+- **RF-004**: A extensão DEVE ficar numa pasta do usuário, fora do app.
+
+## Critérios de sucesso
+- **CS-001**: Nenhum card visível nos últimos 20 segundos de vídeos que têm tela final.
+
+## Fora de escopo
+- Ativar a extensão sem a pessoa: o Chrome só aceita, no Windows e no macOS, instaladores que apontem para a Chrome Web Store, e ainda pede confirmação ([regras](https://developer.chrome.com/docs/extensions/how-to/distribute/install-extensions)).
+- Publicar na Chrome Web Store.
+- Safari e Firefox.
