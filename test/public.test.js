@@ -44,3 +44,12 @@ test('logo e favicon usados nas páginas existem (spec 016)', () => {
 test('fundo colorido do celular não usa background, que não resiste ao modo escuro forçado (spec 016)', () => {
   assert.doesNotMatch(read('phone.css'), /background:[^;}]*var\(--(?:yellow|purple|purple-dark|red|green)\)/);
 });
+
+test('truques contra o modo escuro forçado ficam fora do Safari, que some com o ícone e com o fundo (spec 016)', () => {
+  const css = read('phone.css');
+  const safe = css.replace(/@supports not \(-webkit-hyphens:none\) \{[\s\S]*?\n\}/g, '');
+  assert.notEqual(safe, css);
+  assert.doesNotMatch(safe, /filter:|--ink-png/);
+  assert.match(safe, /background:var\(--fill\); \}/);
+  assert.match(safe, /> \.icon \{ color:var\(--tint\); \}/);
+});

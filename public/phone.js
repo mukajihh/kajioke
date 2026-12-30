@@ -89,6 +89,11 @@ function lockPage() {
   $('meta[name="theme-color"]').content = $('#control').open ? '#5B1FD1' : '#130A26';
 }
 
+/** O Safari contorna de amarelo o botão que recebe o foco do painel mesmo quando ele abre com um toque. O contorno só aparece depois que alguém navega pelo teclado. */
+const byKeys = (on) => document.documentElement.classList.toggle('by-keys', on);
+document.addEventListener('pointerdown', () => byKeys(false), true);
+document.addEventListener('keydown', (e) => { if (/^(Tab|Arrow)/.test(e.key)) byKeys(true); }, true);
+
 /**
  * Pergunta curta. Devolve true/false (confirmação) ou o texto/null (com input).
  * @param {{title: string, text?: string, ok: string, cancel: string, danger?: boolean, input?: {value?: string, placeholder?: string}}} o
