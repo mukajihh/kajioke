@@ -40,10 +40,12 @@ O Kajiokê sorteia um PIN e mostra no terminal ao abrir, igual no Windows, no Ma
 
 ### História 4: Escolher o som e o modelo (Prioridade: P1)
 **Critérios de aceite**:
-1. **Dado** a tela Som, **então** escolho como a música entra na fila, os volumes, o limite de espaço e posso apagar as músicas preparadas.
+1. **Dado** a tela Som, **então** escolho como a música entra na fila, os volumes iniciais, o limite de espaço e posso apagar as músicas preparadas.
 2. **Dado** o modelo de separação, **então** escolho entre Rápido e Detalhado, vejo o tempo de cada um neste computador e o andamento do download.
 3. **Dado** a banda com coro desligada, **então** essa opção some dos celulares.
 4. **Dado** um computador sem a separação instalada, **então** a tela diz isso e como instalar, e só a música original pode ser escolhida.
+5. **Dado** uma música que toca pela primeira vez, **então** ela começa com os volumes definidos no admin.
+6. **Dado** que alguém mudou um volume durante a música, **então** ela guarda o valor novo e o usa quando tocar de novo. A próxima música não é afetada.
 
 ### História 5: Ajustar a TV e a letra (Prioridade: P2)
 1. **Dado** as telas TV e Letra, **quando** mudo uma opção, **então** a TV muda na hora e um exemplo ao lado mostra como fica.
@@ -56,6 +58,8 @@ O Kajiokê sorteia um PIN e mostra no terminal ao abrir, igual no Windows, no Ma
 4. **Dado** o celular, **então** posso mudar tudo, menos trocar o endereço, trocar o PIN e fechar o admin para celulares, que são só no computador.
 
 ### Casos de borda
+- O admin muda um volume inicial durante uma música: vale na hora se ninguém ajustou aquele volume nela. Músicas já ajustadas ficam como estão.
+- Alguém mudou só a voz: a banda daquela música continua seguindo o valor do admin.
 - Limite 0: ninguém coloca música nova, e a fila toca até acabar. Serve para encerrar a festa. O celular avisa que a fila está fechada.
 - PIN errado 5 vezes seguidas: aquele aparelho espera 1 minuto.
 - Alguém já passou do limite quando ele diminui: as músicas ficam, e a pessoa só não coloca outra.
@@ -72,15 +76,17 @@ O Kajiokê sorteia um PIN e mostra no terminal ao abrir, igual no Windows, no Ma
 - **RF-002**: O servidor DEVE conferir a permissão em cada ação de admin. Esconder o botão não basta.
 - **RF-003**: O PIN DEVE ter 4 números e NÃO DEVE ter valor padrão. O PIN definido por alguém DEVE ser guardado de forma que não dê para ler. O sorteado fica só na memória e aparece no terminal e em Rede e acesso, no computador.
 - **RF-004**: O acesso sem PIN DEVE valer só para páginas abertas no próprio computador e servidas pelo Kajiokê. Outro site aberto nesse computador NÃO DEVE conseguir usá-lo.
-- **RF-005**: Os valores iniciais DEVEM manter o Kajiokê como é hoje: sem limite por pessoa, sem revezamento e tudo liberado para todos.
+- **RF-005**: Os valores iniciais DEVEM manter as regras de hoje: sem limite por pessoa, sem revezamento, tudo liberado para todos, voz em 0%, banda e original em 100%.
 - **RF-006**: As configurações DEVEM ficar num arquivo separado do da fila.
 - **RF-007**: "Começar festa nova" DEVE pedir confirmação e dizer quantas músicas serão apagadas.
 - **RF-008**: A contagem antes da música DEVE poder mudar, e o tempo de espera da fila DEVE usar o mesmo valor. O padrão continua 5 segundos.
 - **RF-009**: O admin DEVE poder desligar a legenda do YouTube automática e a letra escondida em karaokê.
 - **RF-010**: Os controles da TV no próprio computador DEVEM continuar funcionando, mesmo com "Só o admin".
 - **RF-011**: A escolha da fila na TV DEVE ser lembrada. Substitui a spec 019, RF-005, só nessa parte. Sem escolha feita, ela continua começando escondida.
+- **RF-012**: O ajuste de volume DEVE ser guardado por vídeo e por volume (voz, banda e original), e continuar depois de reiniciar e de começar uma festa nova. Substitui o volume único para todas as músicas das specs 007 e 014.
 
 ### Entidades-chave
+- **Volume da música**: o que alguém mudou naquele vídeo. O resto vem do valor inicial.
 - **Configurações**: regras da festa, da TV, da letra e da separação.
 - **PIN**: definido por alguém (guardado só o resumo criptográfico) ou sorteado ao abrir (só na memória).
 - **Acesso**: celular que acertou o PIN, até o PIN mudar.

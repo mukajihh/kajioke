@@ -14,7 +14,8 @@ Formato: `- [ ] T001 (#N) [H1] Descrição`. `(#N)` = issue no GitHub (rótulo `
 - [ ] T007 (#187) [H3] Celular dos convidados sem os controles que são só do admin (`public/phone.js`, `public/index.html`)
 
 ## Fase 3: Som
-- [ ] T008 (#188) [H4] Seção Som: som inicial, volumes, limite de espaço e apagar músicas preparadas (`public/admin.*`, `src/stems.js`)
+- [ ] T013 (#197) [H4] Volume inicial definido no admin e ajuste guardado em cada música, com testes (`src/stems-plan.js`, `src/state.js`)
+- [ ] T008 (#188) [H4] Seção Som: som inicial, volumes iniciais, limite de espaço e apagar músicas preparadas (`public/admin.*`, `src/stems.js`)
 - [ ] T009 (#189) [H4] Escolher o modelo de separação, com tempo, download e coro ligado ou não (`public/admin.*`, `src/stems.js`)
 
 ## Fase 4: TV e Letra
