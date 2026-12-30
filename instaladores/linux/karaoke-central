@@ -6,4 +6,7 @@ export KARAOKE_PACKAGED=1
 if [ "$1" = "--separacao" ]; then
   exec "$DIR/node/bin/node" scripts/separacao-app.js
 fi
+if [ "$1" = "--sem-cards" ]; then
+  exec "$DIR/node/bin/node" scripts/iniciar.js --extensao
+fi
 exec "$DIR/node/bin/node" scripts/iniciar.js

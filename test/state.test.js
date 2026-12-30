@@ -88,23 +88,23 @@ test('cleanSinger corta e normaliza', () => {
   assert.equal(cleanSinger('x'.repeat(50)).length, 30);
 });
 
-test('modo do painel da fila alterna e sobrevive a reinício', () => {
+test('modo do painel da fila alterna e volta a ficar oculto ao reiniciar (spec 019)', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'karaoke-'));
   const file = path.join(dir, 'state.json');
   const s1 = new Store({ file });
-  assert.equal(s1.state.player.queuePanel, 'auto');
+  assert.equal(s1.state.player.queuePanel, 'hidden');
   assert.equal(s1.cyclePanel(), 'pinned');
   s1.saveNow();
-  assert.equal(new Store({ file }).state.player.queuePanel, 'pinned');
+  assert.equal(new Store({ file }).state.player.queuePanel, 'hidden');
   fs.rmSync(dir, { recursive: true });
 });
 
 test('modo do painel da fila pode ser escolhido direto', () => {
   const s = new Store();
-  assert.equal(s.setPanel('hidden'), 'hidden');
-  assert.equal(s.state.player.queuePanel, 'hidden');
+  assert.equal(s.setPanel('auto'), 'auto');
+  assert.equal(s.state.player.queuePanel, 'auto');
   assert.throws(() => s.setPanel('lixo'));
-  assert.equal(s.state.player.queuePanel, 'hidden');
+  assert.equal(s.state.player.queuePanel, 'auto');
 });
 
 test('aparência da letra é alterada e sobrevive a reinício', () => {

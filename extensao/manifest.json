@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "Kajiokê: vídeo sem cards",
+  "description": "Só na TV do Kajiokê: esconde os cards que o YouTube põe no fim do vídeo e centraliza a legenda.",
+  "version": "1.2.0",
+  "icons": {
+    "128": "icone.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/embed/*",
+        "https://www.youtube-nocookie.com/embed/*"
+      ],
+      "include_globs": [
+        "*kajioke=1*"
+      ],
+      "css": [
+        "cards.css",
+        "legenda.css"
+      ],
+      "all_frames": true,
+      "run_at": "document_start"
+    }
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0n0Nv8xzLk7NtIg0ukD2P10qRM+27nGOJcNeOkjViRImhhHkioptQKunFctrV6HzGaEh+9TvRDp+9aV0hl3chj2vf1ufSE4oCrxUioLl6oSPe65kyFSysn2XZmSqjYc45os7XvibOFKmwk58673vXcwRgysVYT21RS+t6O85ctOLWjJS1SPRPyVNcFH9x/u0Hwbz5P2lStlp6D36udmoyc81a+88SMMZMyf4tQakLidvtQROQ9PUhBfVBTkhWvtMT1d99yt0g1g8xuVFSxR9vh2CW60EEdl24WA+TA+nN5AcSejOwnysiZCj5tuGsu+zHQNiyBl/RWHCckOCQyVMJwIDAQAB",
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "icone.png"
+      ],
+      "matches": [
+        "http://localhost/*",
+        "http://127.0.0.1/*",
+        "http://*.local/*"
+      ]
+    }
+  ]
+}

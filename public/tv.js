@@ -1,8 +1,10 @@
 /* global io, K, YT */
 import { TRANSITION, etaList, minutesLabel } from '/queue-eta.js';
-import { shortTitle, songParts } from '/title.js';
+import { songLabel, songParts } from '/title.js';
 import { paintedUntil } from '/lyrics-paint.js';
 import { createVideoClock, createTrackSync } from '/stems-sync.js';
+import { audioSource } from '/audio-source.js';
+import { browserOf, extensionActive } from '/browser.js';
 
 const { $, esc, icon, setHtml } = K;
 const $$ = (sel) => document.querySelectorAll(sel);
@@ -21,6 +23,13 @@ let countdownTimer = null;
 
 // Carrega já as letras da festa, para o nome e a letra nunca aparecerem com outra fonte.
 for (const f of ['800 1em "Barlow Condensed"', '700 1em "Barlow Condensed"', '700 1em "Barlow Semi Condensed"', '600 1em "Barlow"']) document.fonts.load(f).catch(() => {});
+
+// ---------- Cards do fim do vídeo (spec 020) ----------
+// O atalho da tela inicial só aparece no computador do karaokê, enquanto a extensão opcional não está ativa.
+if (['localhost', '127.0.0.1'].includes(location.hostname)) {
+  const browser = browserOf(navigator.userAgent, { brave: Boolean(navigator.brave) });
+  if (browser) extensionActive(browser).then((on) => $('#no-cards').classList.toggle('hidden', on));
+}
 
 // ---------- Endereço e QR ----------
 let addressName = '';
@@ -94,7 +103,8 @@ function hideCaptions() {
 window.onYouTubeIframeAPIReady = () => {
   player = new YT.Player('player', {
     width: '100%', height: '100%',
-    playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1, cc_load_policy: 0, cc_lang_pref: 'none', hl: 'pt-BR' },
+    playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1, cc_load_policy: 0, cc_lang_pref: 'none', hl: 'pt-BR',
+      kajioke: 1 /* marca o player para a extensão opcional (spec 020) */ },
     events: {
       onReady: () => { playerReady = true; sync(); },
       onStateChange: (e) => {
@@ -186,6 +196,8 @@ function sync() {
     return;
   }
   if (cur.id !== loadedId && !transitionTimer) startTransition(cur);
+  // O artista pode ser confirmado durante a contagem.
+  else if (transitionTimer && cur.id !== loadedId && !$('#next-screen').classList.contains('waiting')) setNextScreen(cur);
 }
 
 let songPaint = null;
@@ -437,10 +449,22 @@ function stemsTick() {
     if (el.paused) el.play().catch(onStemRefused);
   }
 }
-setInterval(stemsTick, 200);
+setInterval(() => { stemsTick(); renderAudioTag(); }, 200);
 setInterval(() => {
   if (stemsFor && !pendingSeek && player.getPlayerState() === YT.PlayerState.PLAYING) videoClock.sample(player.getCurrentTime() || 0, seconds());
 }, 40);
+
+/** De onde vem o som agora (spec 019): segue o que se ouve, não o que foi pedido. */
+function renderAudioTag() {
+  const cur = state?.player.current;
+  if (!cur) return;
+  const failed = K.stemInfo(state, cur.video.videoId).failed || stemsFailedFor === cur.id || stemsBlocked;
+  const { kind, text } = audioSource({ separate: cur.separate, playingStems: stemsMuted, failed });
+  for (const el of $$('.audio-tag')) {
+    el.dataset.kind = kind;
+    if (el.textContent !== text) el.textContent = text;
+  }
+}
 
 // ---------- Tom (spec 009) ----------
 // No tom original o som sai direto dos <audio>. Na primeira mudança, eles passam pelo Web Audio,
@@ -573,7 +597,7 @@ function renderNow() {
   if (cur) {
     showPlaying('now', cur);
   }
-  const title = next ? shortTitle(next.video.title) : 'Escolha uma música pelo celular';
+  const title = next ? songLabel(next) : 'Escolha uma música pelo celular';
   $('#corner-singer').textContent = next ? `Depois, ${next.singer}` : 'Fila vazia';
   $('#corner-title').textContent = title;
   $('#after').classList.toggle('hidden', !next);
@@ -676,7 +700,7 @@ function renderSheet() {
   setHtml($('#sheet-list'), queue.slice(0, SHEET_MAX_ITEMS).map((i, n) => `
     <li class="${n === 0 ? 'first' : ''} ${freshIds.has(i.id) ? 'fresh' : ''}">
       <img src="${esc(i.video.thumbnail)}" alt="">
-      <p><b>${esc(i.singer)}</b><span>${esc(shortTitle(i.video.title))}</span></p>
+      <p><b>${esc(i.singer)}</b><span>${esc(songLabel(i))}</span></p>
       <strong data-eta="${n}"></strong>
     </li>`).join(''));
   const more = queue.length - SHEET_MAX_ITEMS;
@@ -697,7 +721,7 @@ function updateEtas() {
 }
 
 function updateSheetVisibility() {
-  const mode = state?.player.queuePanel || 'auto';
+  const mode = state?.player.queuePanel || 'hidden';
   // Tela de espera (QR grande): o painel mostra o histórico, se houver e o modo não for "nunca".
   const idleHistory = started && !state?.player.current && !transitionTimer && mode !== 'hidden' && (state?.history.length || 0) > 0;
   // Na contagem, a tela já diz quem vem depois: a fila só fica se for "sempre".
@@ -712,7 +736,7 @@ function renderHistory() {
   setHtml($('#hist-list'), (state.history || []).slice(0, HIST_MAX_ITEMS).map((i) => `
     <li>
       <img src="${esc(i.video.thumbnail)}" alt="">
-      <p><b>${esc(i.singer)}</b><span>${esc([shortTitle(i.video.title), K.timeAgo(i.playedAt)].filter(Boolean).join(' · '))}</span></p>
+      <p><b>${esc(i.singer)}</b><span>${esc([songLabel(i), K.timeAgo(i.playedAt)].filter(Boolean).join(' · '))}</span></p>
       <button class="again" data-id="${esc(i.id)}">De novo</button>
     </li>`).join(''));
 }
@@ -728,7 +752,7 @@ setInterval(() => {
   updateSheetVisibility();
 }, 1000);
 
-// Tecla F alterna o modo do painel (automático → sempre → oculto).
+// Tecla F alterna o modo do painel (oculto → sempre → automático).
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
@@ -739,22 +763,6 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'p') STYLE_ACTIONS.position();
   else if (k === 'v' && state?.stems?.enabled) changeMix('guide');
 });
-
-// ---------- Fim do vídeo ----------
-// O YouTube não deixa desligar os cards de sugestão do fim do vídeo (nem as "telas finais" do
-// canal, que aparecem nos últimos ~20 s). Então cobrimos o vídeo com o fundo da TV nesse trecho;
-// o áudio continua e a letra fica por cima.
-const END_COVER_S = 20;
-setInterval(() => {
-  let ending = false;
-  if (playerReady && loadedId && player.getPlayerState) {
-    const st = player.getPlayerState();
-    const dur = player.getDuration?.() || 0;
-    const left = dur - (player.getCurrentTime?.() || 0);
-    ending = st === YT.PlayerState.ENDED || (dur > 0 && left <= Math.min(END_COVER_S, dur / 4));
-  }
-  document.body.classList.toggle('video-ending', ending);
-}, 250);
 
 // ---------- Progresso (só a TV principal informa) ----------
 setInterval(() => {
@@ -863,7 +871,7 @@ function lyricsFrame() {
   const box = $('#lyrics');
   const plain = $('#lyrics-plain');
   const cur = state?.player.current;
-  const visible = started && playerReady && cur && loadedId === cur.id && state.player.showLyrics && cur.lyrics;
+  const visible = started && playerReady && cur && loadedId === cur.id && K.lyricsOn(state.player) && cur.lyrics;
   if (!visible) { box.classList.add('hidden'); plain.classList.add('hidden'); document.body.classList.remove('ly-visible', 'ly-plain'); return; }
 
   const t = playerTime() - state.player.lyricsOffset + LYRICS_LEAD;

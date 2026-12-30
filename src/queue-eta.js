@@ -2,7 +2,7 @@
 import { plain } from './title.js';
 
 export const DEFAULT_DURATION = 240; // link colado sem duração conhecida
-export const TRANSITION = 3;         // tela "Próxima música" entre vídeos
+export const TRANSITION = 5;         // tela "Próxima música" entre vídeos
 
 const dur = (item) => (item?.video?.duration > 0 ? item.video.duration : DEFAULT_DURATION);
 
@@ -49,7 +49,8 @@ export function minutesLabel(seconds) {
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;
 }
 
-export const PANEL_MODES = ['auto', 'pinned', 'hidden'];
+// Começa por 'hidden', o padrão: o primeiro toque em F já mostra a fila (spec 019).
+export const PANEL_MODES = ['hidden', 'pinned', 'auto'];
 export const PANEL_LABELS = { auto: 'Quando mudar', pinned: 'Sempre', hidden: 'Nunca' };
 export function nextPanelMode(mode) {
   const i = PANEL_MODES.indexOf(mode);

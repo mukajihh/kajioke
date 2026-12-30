@@ -597,10 +597,11 @@ $('#btn-skip').addEventListener('click', async () => {
 
 /** Abas Som, Letra e Tela. */
 function renderControl() {
-  const { current: cur, lyricsOffset, showLyrics, lyricsStyle: st, queuePanel } = state.player;
+  const { current: cur, lyricsOffset, lyricsStyle: st, queuePanel } = state.player;
   if (!cur) return;
   renderSound(cur);
-  setSwitch('#btn-lyrics-toggle', showLyrics);
+  setSwitch('#btn-lyrics-toggle', K.lyricsOn(state.player));
+  $('#d-lyrics').classList.toggle('hidden', typeof cur.showLyrics !== 'boolean');
   setSwitch('#style-by-word', st.byWord);
   setText('#offset', K.fmtOffset(lyricsOffset));
   setText('#lyrics-name', cur.lyrics?.track || 'Sem letra');
