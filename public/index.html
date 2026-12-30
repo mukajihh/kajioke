@@ -173,7 +173,14 @@
       </div>
 
       <div id="ctl-lyrics" class="pane hidden">
-        <div class="row"><b id="l-lyrics">Mostrar a letra na TV</b><button id="btn-lyrics-toggle" class="switch" role="switch" aria-checked="true" aria-labelledby="l-lyrics"></button></div>
+        <div>
+          <div class="row"><b id="l-lyrics">Mostrar a letra na TV</b><button id="btn-lyrics-toggle" class="switch" role="switch" aria-checked="true" aria-labelledby="l-lyrics" aria-describedby="d-lyrics"></button></div>
+          <small id="d-lyrics" class="hidden">Este vídeo de karaokê já traz a letra. A mudança vale só para esta música.</small>
+        </div>
+        <div>
+          <div class="row"><b id="l-captions">Legenda do YouTube</b><button id="btn-captions" class="switch" role="switch" aria-checked="false" aria-labelledby="l-captions" aria-describedby="d-captions"></button></div>
+          <small id="d-captions"></small>
+        </div>
         <div>
           <div class="row"><b id="l-by-word">Pintar palavra por palavra</b><button id="style-by-word" class="switch" role="switch" aria-checked="true" aria-labelledby="l-by-word" aria-describedby="d-by-word"></button></div>
           <small id="d-by-word">Desligado, a linha inteira fica amarela.</small>
@@ -258,6 +265,7 @@
   <!-- Trocar a letra -->
   <dialog id="lyrics-dialog" class="sheet tall" aria-labelledby="ly-title">
     <header class="sheet-head"><h2 id="ly-title">Trocar a letra</h2><button data-close class="icon-btn" aria-label="Fechar"><svg class="icon" aria-hidden="true"><use href="/icons.svg#x"/></svg></button></header>
+    <div class="song"><img id="ly-thumb" alt=""><span class="row-text"><b id="ly-track"></b><small id="ly-artist"></small><small id="ly-time" class="ly-time"></small></span></div>
     <form id="lyrics-form" class="search">
       <svg class="icon" aria-hidden="true"><use href="/icons.svg#search"/></svg>
       <input id="lq" type="search" placeholder="Artista e música" aria-label="Artista e música" enterkeyhint="search" autocomplete="off">

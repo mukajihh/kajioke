@@ -10,6 +10,11 @@ window.K = {
   setHtml(el, html) { if (el._html !== html) { el._html = html; el.innerHTML = html; } },
   /** Pinta de amarelo a parte já tocada do texto (0 a 1). */
   paint(el, part) { el.style.setProperty('--p', `${(Math.max(0, Math.min(1, part || 0)) * 100).toFixed(1)}%`); },
+  /** Miniatura do vídeo com a duração no canto, quando ela é conhecida (spec 018). */
+  thumb(video) {
+    const time = video.duration ? `<small>${K.fmtTime(video.duration)}</small>` : '';
+    return `<span class="thumb"><img src="${K.esc(video.thumbnail)}" alt="" loading="lazy">${time}</span>`;
+  },
   /** "há 12 min" */
   timeAgo(ts) {
     if (!ts) return '';
@@ -31,6 +36,8 @@ window.K = {
     }
     return ans;
   },
+  /** A letra deve aparecer na TV agora? Num karaokê, vale a escolha daquela música (spec 019). */
+  lyricsOn(player) { return player?.current?.showLyrics ?? player?.showLyrics; },
   lyricsLabel(item) {
     switch (item?.lyricsStatus) {
       case 'found': return 'sincronizada';

@@ -15,18 +15,32 @@ export function shortTitle(title) {
 const NOT_ARTIST = /karaok|kara ?fun|sing|cante|playback|canta/i;
 const same = (a, b) => Boolean(plain(a) && plain(b)) && (plain(a).includes(plain(b)) || plain(b).includes(plain(a)));
 
+/** Partes do título separadas por traço, sem o que só diz que é karaokê: "Creep - Radiohead (Karaoke Version)" → ["Creep", "Radiohead"]. */
+export function titleParts(title) {
+  const text = shortTitle(title).replace(/\s*\|.*$/, '').replace(/\s*[([【][^()[\]【】]*(?:karaok|playback|cante junto)[^()[\]【】]*[)\]】]/gi, '');
+  return text.split(/\s+[-–—]\s+/).map((s) => s.replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').trim())
+    .filter((s) => s && !/^(vers[aã]o )?karaok[eê]$/i.test(s))
+    .map((s) => s.replace(/^karaok[eê]\s+|\s+karaok[eê]$/gi, ''));
+}
+
 /**
  * Música e artista, para mostrar separados. O YouTube só dá o título do vídeo: "Artista - Música" é o comum,
- * e a letra encontrada ou o canal dizem quando está ao contrário.
- * @returns {{track: string, artist: string}} artist vazio quando não dá para saber
+ * e o acervo de letras (`item.artist`, spec 019), a letra encontrada ou o canal dizem quando está ao contrário.
+ * @returns {{track: string, artist: string, sure: boolean}} artist vazio quando não dá para saber; sure: a ordem foi confirmada
  */
 export function songParts(item) {
   const channel = String(item?.video?.channel || '').replace(/\s*-\s*topic$/i, '').replace(/VEVO$/, '').trim();
-  const known = [item?.lyrics?.artist, channel].filter(Boolean);
-  const full = shortTitle(item?.video?.title);
-  const parts = full.replace(/\s*\|.*$/, '').split(/\s+[-–—]\s+/).map((s) => s.trim()).filter((s) => s && !/^(vers[aã]o )?karaok[eê]$/i.test(s));
-  if (parts.length < 2) return { track: parts[0] || full, artist: item?.lyrics?.artist || (NOT_ARTIST.test(channel) ? '' : channel) };
-  const last = parts.at(-1);
-  const reversed = known.some((k) => same(last, k)) && !known.some((k) => same(parts[0], k));
-  return reversed ? { track: parts.slice(0, -1).join(' - '), artist: last } : { track: parts.slice(1).join(' - '), artist: parts[0] };
+  const known = [item?.artist, item?.lyrics?.artist, channel].filter(Boolean);
+  const isKnown = (part) => known.some((k) => same(part, k));
+  const parts = titleParts(item?.video?.title);
+  if (parts.length < 2) return { track: parts[0] || shortTitle(item?.video?.title), artist: item?.lyrics?.artist || (NOT_ARTIST.test(channel) ? '' : channel), sure: false };
+  const at = isKnown(parts[0]) ? 0 : parts.findIndex(isKnown);
+  if (at > 0) return { track: parts.slice(0, at).join(' - '), artist: parts[at], sure: true };
+  return { track: parts.slice(1).join(' - '), artist: parts[0], sure: at === 0 };
+}
+
+/** "Música · Artista", para listas. */
+export function songLabel(item) {
+  const { track, artist } = songParts(item);
+  return [track, artist].filter(Boolean).join(' · ');
 }

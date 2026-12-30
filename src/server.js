@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 // Kajiokê: servidor local (HTTP + Socket.IO).
 import express from 'express';
+import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
+import { findArtist } from './song-artist.js';
 import { Store } from './state.js';
 import { shortTitle } from './title.js';
-import { searchVideos, resolveVideo } from './youtube.js';
+import { searchVideos, resolveVideo, videoDetails } from './youtube.js';
 import { findLyrics, searchLyrics, getLyricsById } from './lyrics.js';
 import { urlFor, urlsFor, isLoopback, qrDataUrl, qrTerminal, localAddresses } from './network.js';
 import { checkNetwork } from './netcheck.js';
@@ -15,6 +17,7 @@ import { AddressService } from './address.js';
 import { findRunning, listenOnFirst, portsToTry } from './port.js';
 import { StemsService } from './stems.js';
 import { appHome } from './paths.js';
+import { copyExtension, extensionDir, openCommands } from './extension.js';
 import fs from 'node:fs';
 import { voiceJobs, withoutWords, sameLyrics } from './word-timing.js';
 import { wantedVideoIds, isVideoId, STEM_NAMES } from './stems-plan.js';
@@ -75,19 +78,44 @@ function toast(message, kind = 'info') {
   io.emit('toast', { message, kind });
 }
 
+// ---------- Artista ----------
+/** Confirma quem é o artista quando o título não deixa claro (spec 019). */
+async function fetchArtistFor(item) {
+  if (item && !item.artist) store.setArtist(item.id, await findArtist(item.video));
+}
+
 // ---------- Letras ----------
 const lyricsInFlight = new Set();
 async function fetchLyricsFor(item) {
   if (!item || lyricsInFlight.has(item.id)) return;
   lyricsInFlight.add(item.id);
+  // Se alguém escolheu a letra enquanto isso, vale a escolha da pessoa.
+  const save = (...args) => {
+    const now = store.findItem(item.id);
+    if (now && now.lyricsSource !== 'none' && !(now.lyricsSource === 'lyrics' && now.lyrics)) store.setLyrics(item.id, ...args);
+  };
   try {
-    const lyrics = await findLyrics({ title: item.video.title, channel: item.video.channel, duration: item.video.duration });
-    store.setLyrics(item.id, lyrics);
+    const details = fetchCaptionsFor(item);
+    if (!item.video.duration) await details; // vídeo que entrou por link
+    if (!item.video.duration) return; // a busca acontece quando a TV informar a duração (tv:progress)
+    save(await findLyrics({ title: item.video.title, channel: item.video.channel, duration: item.video.duration }));
   } catch (err) {
     console.warn(`Letra: falha ao buscar "${item.video.title}": ${err.message}`);
-    store.setLyrics(item.id, null, 'error');
+    save(null, 'error');
   } finally {
     lyricsInFlight.delete(item.id);
+  }
+}
+
+/** Legendas do vídeo no YouTube (spec 018). Se a consulta falhar, a TV descobre quando ele tocar. */
+async function fetchCaptionsFor(item) {
+  if (item.captions && item.video.duration) return;
+  try {
+    const { duration, captions } = await videoDetails(item.video.videoId);
+    store.setVideoDuration(item.id, duration);
+    store.setCaptions(item.id, captions);
+  } catch (err) {
+    console.warn(`Legenda: não consegui consultar "${item.video.title}": ${err.message}`);
   }
 }
 
@@ -107,7 +135,13 @@ app.disable('x-powered-by');
 app.use(express.static(path.join(ROOT, 'public'), { extensions: ['html'] }));
 app.get('/lyrics-style.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'lyrics-style.js')));
 app.get('/lyrics-paint.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'lyrics-paint.js')));
+app.get('/stems-sync.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'stems-sync.js')));
+app.get('/burned-lyrics.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'burned-lyrics.js')));
+app.get('/karaoke.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'karaoke.js')));
+app.get('/captions.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'captions.js')));
 app.get('/queue-eta.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'queue-eta.js')));
+app.get('/audio-source.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'audio-source.js')));
+app.get('/browser.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'browser.js')));
 app.get('/title.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'title.js')));
 // Mudança de tom no navegador da TV (spec 009): AudioWorklet + WASM num arquivo só.
 app.get('/pitch-shift.js', (_req, res) => res.type('text/javascript').sendFile(fileURLToPath(import.meta.resolve('signalsmith-stretch'))));
@@ -120,6 +154,24 @@ app.get('/api/info', async (req, res) => {
     urls, qr: await qrDataUrl(urls[0]), warnings: networkWarnings,
     friendlyUrl: friendlyUrl(), name: address.name, nameError: address.error, canRename: isLoopback(req.socket.remoteAddress),
   });
+});
+
+// Extensão opcional (spec 020). Só o próprio computador vê o caminho e abre a pasta.
+app.get('/api/extensao', (req, res) => {
+  const local = isLoopback(req.socket.remoteAddress);
+  res.json({ local, dir: local ? extensionDir(HOME) : null });
+});
+// O corpo em JSON impede que outro site dispare isto pelo navegador.
+app.post('/api/extensao/abrir', express.json(), (req, res) => {
+  if (!isLoopback(req.socket.remoteAddress) || !req.is('json')) return res.sendStatus(403);
+  const dir = copyExtension(path.join(ROOT, 'extensao'), HOME);
+  const commands = openCommands(process.platform, dir, req.body?.browser);
+  for (const [cmd, args] of process.env.KARAOKE_ABRIR === '0' ? [] : commands) {
+    const child = spawn(cmd, args, { detached: true, stdio: 'ignore' });
+    child.on('error', () => {}); // a página também mostra o caminho
+    child.unref();
+  }
+  res.json({ page: commands.length > 1 });
 });
 
 app.get('/api/state', (_req, res) => res.json(fullState()));
@@ -195,14 +247,16 @@ io.on('connection', (socket) => {
   socket.on('queue:add', safe(({ video, singer, separate } = {}) => {
     const item = store.add(video, singer, { separate: Boolean(separate) && stems.enabled });
     stems.retry(item.video.videoId);
+    fetchArtistFor(item);
     fetchLyricsFor(item);
     return { item };
   }));
   socket.on('queue:readd', safe(({ historyId, singer, separate } = {}) => {
     const item = store.readd(historyId, singer, { separate: separate == null ? undefined : Boolean(separate) && stems.enabled });
     stems.retry(item.video.videoId);
+    fetchArtistFor(item);
     if (item.lyricsStatus === 'pending') fetchLyricsFor(item);
-    else upgradeLyrics(item);
+    else { upgradeLyrics(item); fetchCaptionsFor(item); }
     return { item };
   }));
   socket.on('queue:remove', safe(({ id } = {}) => store.remove(id)));
@@ -240,17 +294,21 @@ io.on('connection', (socket) => {
       .then(() => done({ ok: true, url: friendlyUrl() }))
       .catch((err) => done({ ok: false, error: err.message }));
   });
+  socket.on('lyrics:captions', safe(({ itemId, on, lang } = {}) => store.useCaptions(itemId, { on: Boolean(on), lang })));
   socket.on('lyrics:toggle', safe(() => store.toggleLyrics()));
   socket.on('lyrics:set', (payload = {}, ack) => {
     const { itemId, lyricsId } = payload;
     const done = (r) => typeof ack === 'function' && ack(r);
-    if (lyricsId == null) { store.setLyrics(itemId, null, 'none'); return done({ ok: true }); }
+    if (lyricsId == null) { store.chooseLyrics(itemId, null); return done({ ok: true }); }
     getLyricsById(lyricsId)
-      .then((lyrics) => done({ ok: store.setLyrics(itemId, lyrics) }))
+      .then((lyrics) => { const ok = Boolean(lyrics) && store.chooseLyrics(itemId, lyrics); store.revealLyrics(itemId); done({ ok }); })
       .catch((err) => done({ ok: false, error: err.message }));
   });
 
   // Somente a TV principal informa o andamento do vídeo.
+  socket.on('tv:captions', ({ itemId, tracks } = {}) => {
+    if (isPrimaryTv(socket) && !store.findItem(itemId)?.captions) store.setCaptions(itemId, tracks);
+  });
   socket.on('tv:ended', ({ itemId } = {}) => { if (isPrimaryTv(socket)) store.finish(itemId); });
   socket.on('tv:error', ({ itemId, code } = {}) => {
     if (!isPrimaryTv(socket)) return;
@@ -270,6 +328,7 @@ io.on('connection', (socket) => {
     if (!store.progress(itemId, Number(position), { duration: Number(duration), moving: status === 'playing' })) return;
     sendPosition();
     if (status === 'playing' || status === 'paused') store.setStatus(status);
+    if (status === 'playing' && store.setVideoDuration(itemId, Number(duration))) fetchLyricsFor(store.findItem(itemId));
   });
 });
 
@@ -281,6 +340,7 @@ if (running) {
   process.exit(1);
 }
 for (const item of [store.state.player.current, ...store.state.queue]) {
+  fetchArtistFor(item);
   if (item && (item.lyricsStatus === 'retry' || item.lyricsStatus === 'error')) fetchLyricsFor(item);
 }
 store.advanceIfIdle();

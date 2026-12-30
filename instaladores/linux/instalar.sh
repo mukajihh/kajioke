@@ -9,7 +9,7 @@ APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 BIN="$HOME/.local/bin"
 
 if [ "$1" = "--remover" ]; then
-  rm -rf "$DEST" "$APPS/karaoke-central.desktop" "$APPS/karaoke-central-separacao.desktop" "$BIN/karaoke-central"
+  rm -rf "$DEST" "$APPS/karaoke-central.desktop" "$APPS/karaoke-central-separacao.desktop" "$APPS/karaoke-central-sem-cards.desktop" "$BIN/karaoke-central"
   echo "Kajiokê removido."
   exit 0
 fi
@@ -43,5 +43,23 @@ Terminal=true
 Categories=AudioVideo;Audio;
 EOF
 
+cat > "$APPS/karaoke-central-sem-cards.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=Kajiokê: esconder os cards do YouTube
+Comment=Opcional: extensão do Chrome para a tela da TV
+Exec="$DEST/karaoke-central" --sem-cards
+Icon=$DEST/icone.png
+Terminal=true
+Categories=AudioVideo;Audio;
+EOF
+
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPS" || true
 echo "Pronto! Abra \"Kajiokê\" no menu de aplicativos ou rode: karaoke-central"
+
+# Opcional (spec 020): só pergunta quando há alguém no terminal.
+if [ -t 0 ]; then
+  printf 'Esconder na TV os cards que o YouTube põe no fim dos vídeos? É uma extensão do navegador. [s/N] '
+  read -r R || R=""
+  case "$R" in [sS]*) exec "$DEST/karaoke-central" --sem-cards ;; esac
+fi

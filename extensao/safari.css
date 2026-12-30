@@ -1,0 +1,5 @@
+/* Folha de estilo para o Safari (spec 020): Ajustes > Avançado > Folha de estilo.
+   O Safari a aplica em todos os sites, então os cards somem também no YouTube. Os anúncios não são tocados. */
+.ytp-ce-element, .ytmCreatorEndscreenElement { display: none !important; }
+/* O Kajiokê usa este elemento para saber que a folha está ativa. */
+.kajioke-sem-cards { display: none !important; }

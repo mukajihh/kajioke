@@ -88,23 +88,23 @@ test('cleanSinger corta e normaliza', () => {
   assert.equal(cleanSinger('x'.repeat(50)).length, 30);
 });
 
-test('modo do painel da fila alterna e sobrevive a reinício', () => {
+test('modo do painel da fila alterna e volta a ficar oculto ao reiniciar (spec 019)', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'karaoke-'));
   const file = path.join(dir, 'state.json');
   const s1 = new Store({ file });
-  assert.equal(s1.state.player.queuePanel, 'auto');
+  assert.equal(s1.state.player.queuePanel, 'hidden');
   assert.equal(s1.cyclePanel(), 'pinned');
   s1.saveNow();
-  assert.equal(new Store({ file }).state.player.queuePanel, 'pinned');
+  assert.equal(new Store({ file }).state.player.queuePanel, 'hidden');
   fs.rmSync(dir, { recursive: true });
 });
 
 test('modo do painel da fila pode ser escolhido direto', () => {
   const s = new Store();
-  assert.equal(s.setPanel('hidden'), 'hidden');
-  assert.equal(s.state.player.queuePanel, 'hidden');
+  assert.equal(s.setPanel('auto'), 'auto');
+  assert.equal(s.state.player.queuePanel, 'auto');
   assert.throws(() => s.setPanel('lixo'));
-  assert.equal(s.state.player.queuePanel, 'hidden');
+  assert.equal(s.state.player.queuePanel, 'auto');
 });
 
 test('aparência da letra é alterada e sobrevive a reinício', () => {
@@ -234,4 +234,42 @@ test('setVoiceTiming vale para todos os itens com o mesmo vídeo e a mesma letra
   for (const [it, id] of [[a, 7], [b, 7], [c, 8]]) s.setLyrics(it.id, { id, synced: [{ t: 1, text: 'oi' }] });
   s.setVoiceTiming('aaaaaaaaaaa', 7, { shift: 0, agree: 1, lines: [[[1, 2]]] });
   assert.deepEqual([a, b, c].map((i) => i.lyrics.timing), ['voice', 'voice', undefined]);
+});
+
+test('legenda do YouTube e letra escolhida (spec 018)', () => {
+  const s = new Store();
+  const a = s.add({ videoId: 'aaaaaaaaaaa', title: 'A' }, 'Ana');
+  s.setCaptions(a.id, [{ lang: 'pt', name: 'Português' }, { lang: 'en', name: 'Inglês' }]);
+  s.toggleLyrics();
+  s.useCaptions(a.id, { on: true, lang: 'en' });
+  assert.equal(a.lyricsSource, 'youtube');
+  assert.equal(a.captionLang, 'en');
+  assert.equal(s.state.player.showLyrics, true, 'ligar a legenda mostra a letra na TV');
+  s.useCaptions(a.id, { on: false });
+  assert.equal(a.lyricsSource, 'lyrics');
+  s.chooseLyrics(a.id, null);
+  assert.deepEqual([a.lyricsSource, a.lyricsStatus], ['none', 'none']);
+  s.setCaptions(a.id, []);
+  assert.throws(() => s.useCaptions(a.id, { on: true }), /não tem legenda/);
+  assert.throws(() => s.useCaptions('x', { on: true }), /não está mais/);
+});
+
+test('cantar de novo procura outra vez a letra que não foi encontrada, menos em "cantar sem letra" (spec 018)', () => {
+  const s = new Store();
+  const a = s.add({ videoId: 'aaaaaaaaaaa', title: 'A' }, 'Ana');
+  s.setLyrics(a.id, null);
+  s.next();
+  assert.equal(s.readd(s.state.history[0].id).lyricsStatus, 'pending');
+  s.chooseLyrics(s.state.player.current.id, null);
+  s.next();
+  assert.equal(s.readd(s.state.history[0].id).lyricsStatus, 'none');
+});
+
+test('duração de vídeo que entrou por link é preenchida uma vez (spec 018)', () => {
+  const s = new Store();
+  const a = s.add({ videoId: 'aaaaaaaaaaa', title: 'A' }, 'Ana');
+  assert.equal(s.setVideoDuration(a.id, 0), false);
+  assert.equal(s.setVideoDuration(a.id, 200.6), true);
+  assert.equal(a.video.duration, 201);
+  assert.equal(s.setVideoDuration(a.id, 300), false);
 });

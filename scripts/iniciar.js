@@ -4,11 +4,17 @@
 // - Se o karaokê já está aberto, só abre a TV no navegador.
 // - Senão sobe o servidor e abre a TV quando ele responder (KARAOKE_ABRIR_TV=0 desliga).
 import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { urlFor } from '../src/network.js';
+import { refreshExtension } from '../src/extension.js';
+import { appHome } from '../src/paths.js';
 import { findRunning, portsToTry } from '../src/port.js';
 
 const PORTS = portsToTry();
-const tvUrl = (port) => `${urlFor('localhost', port)}/tv`;
+// --extensao: abre o passo a passo da extensão opcional (spec 020), que leva à TV no fim.
+const PAGE = process.argv.includes('--extensao') ? 'extensao' : 'tv';
+const tvUrl = (port) => `${urlFor('localhost', port)}/${PAGE}`;
 
 /** Abre uma URL no navegador padrão. */
 export function openBrowser(url) {
@@ -35,11 +41,16 @@ async function main() {
 
   const running = await findRunning(PORTS);
   if (running) {
-    console.log(`O Kajiokê já está aberto. Abrindo a TV: ${tvUrl(running)}`);
+    console.log(`O Kajiokê já está aberto. Abrindo: ${tvUrl(running)}`);
     if (open) openBrowser(tvUrl(running));
     setTimeout(() => process.exit(0), 1500);
     return;
   }
+
+  try {
+    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+    refreshExtension(path.join(root, 'extensao'), appHome(root));
+  } catch { /* a extensão é opcional: o karaokê abre do mesmo jeito */ }
 
   await import('../src/server.js');
   if (!open) return;

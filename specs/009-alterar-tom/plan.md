@@ -14,7 +14,8 @@ TV:  <audio> voz  ─┬─ direto (tom 0) ───────────┬�
 - **Por que não ffmpeg/Python**: gerar arquivos novos a cada mudança levaria segundos e ocuparia cache; no navegador o ajuste é imediato.
 - **Grafo criado só no primeiro uso**: quem não muda o tom continua com os `<audio>` simples da spec 007. Os `<audio>` só são ligados ao Web Audio depois que o processamento carregou e o som está liberado; se algo falhar antes, nada muda.
 - **Um nó por faixa**, com o mesmo tom. Na voz, a compensação de formantes evita o efeito "esquilo".
-- **Atraso**: o nó informa a própria latência; com tom ≠ 0 as faixas tocam adiantadas nesse valor em relação ao vídeo.
+- **Atraso**: o nó informa a própria latência; depois da primeira mudança de tom, as faixas tocam adiantadas nesse valor, mais o atraso do Web Audio até a caixa de som (`outputLatency`). O caminho direto (tom 0) passa por um `DelayNode` com o mesmo atraso do processador, então trocar o tom não mexe no ponto da música.
+- **Sincronia sem mudar o andamento** (`src/stems-sync.js`): antes, um desvio acima de 40 ms fazia a faixa tocar 4% mais rápida ou mais lenta, e o tempo informado pelo player oscila, então ela acelerava e freava. Agora a TV segue a mediana das leituras do vídeo, corrige até 150 ms com 1% de velocidade e, acima disso, pula para o ponto certo, já descontando a demora do pulo anterior.
 - **AudioWorklet exige contexto seguro**: `http://localhost` atende; TV aberta pelo IP da rede não (RF-006).
 
 ## Verificação da Constituição
@@ -32,7 +33,8 @@ TV:  <audio> voz  ─┬─ direto (tom 0) ───────────┬�
 |---|---|
 | `src/tone.js` | Lógica pura: limites, soma e valor absoluto |
 | `src/state.js` | `item.tone`, `setTone`, cópia em `readd` |
-| `src/server.js` | `/pitch-shift.js`, `tone:set`, `tv:tone-error` |
+| `src/stems-sync.js` | Lógica pura: relógio estável do vídeo e correção de cada faixa |
+| `src/server.js` | `/stems-sync.js`, `/pitch-shift.js`, `tone:set`, `tv:tone-error` |
 | `public/tv.*` | Processamento do tom, sincronia com atraso, controle Tom na barra |
 | `public/index.html`, `phone.*`, `shared.js` | Linha Tom no bloco Som |
 

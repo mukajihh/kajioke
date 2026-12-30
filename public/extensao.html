@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vídeo sem cards · Kajiokê</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="/extensao.css">
+</head>
+<body>
+  <main>
+    <img class="logo" src="/logo.svg" alt="Kajiokê">
+    <h1>Vídeo sem cards no fim</h1>
+    <p>Alguns canais põem sugestões de vídeos na frente da letra, nos últimos segundos. Dá para esconder essas sugestões na TV do Kajiokê. É opcional e você ativa uma vez.</p>
+
+    <section id="done" class="done hidden" role="status">
+      <h2>Pronto, os cards não aparecem mais</h2>
+      <p>Se a TV já estava aberta, recarregue.</p>
+      <a class="go" href="/tv">Abrir a TV</a>
+    </section>
+
+    <section id="other" class="hidden">
+      <h2>Abra esta página em outro navegador</h2>
+      <p>Funciona no Chrome, no Edge, no Safari do Mac e em outros baseados no Chromium, como Brave, Opera e Vivaldi, no computador ligado na TV. Use o mesmo navegador em que a TV fica aberta.</p>
+      <button class="copy" data-copy-from="page-url"><code id="page-url"></code><span>Copiar</span></button>
+    </section>
+
+    <section id="remote" class="hidden">
+      <h2>Abra no computador do karaokê</h2>
+      <p>A ativação é feita no computador onde o Kajiokê está instalado, em <b>localhost</b>.</p>
+      <p>Se a TV fica aberta neste outro computador, baixe <b>Kajioke-extensao</b> na <a href="https://github.com/mukajihh/kajioke/releases/latest">página de versões</a>, descompacte e carregue a pasta na página de extensões do navegador, com o modo do desenvolvedor ligado.</p>
+    </section>
+
+    <ol id="steps" class="hidden">
+      <li>
+        <h2>Abra a pasta da extensão</h2>
+        <button class="go" data-open>Abrir a pasta</button>
+        <p role="status"></p>
+      </li>
+      <li>
+        <h2>Abra a página de extensões</h2>
+        <p>Copie, cole numa aba nova deste navegador e aperte Enter.</p>
+        <button class="copy" data-copy-from="ext-url"><code id="ext-url"></code><span>Copiar</span></button>
+      </li>
+      <li>
+        <h2>Ligue o modo do desenvolvedor</h2>
+        <p id="dev-where"></p>
+      </li>
+      <li>
+        <h2>Arraste a pasta <b>extensao</b> para essa página</h2>
+        <p>Se preferir, clique no botão de carregar sem compactação e escolha esta pasta:</p>
+        <button class="copy" data-copy-from="dir"><code id="dir"></code><span>Copiar</span></button>
+      </li>
+    </ol>
+    <ol id="safari" class="hidden">
+      <li>
+        <h2>Abra a pasta com o arquivo</h2>
+        <button class="go" data-open>Abrir a pasta</button>
+        <p role="status"></p>
+      </li>
+      <li>
+        <h2>Abra os Ajustes do Safari</h2>
+        <p>Aperte Command + vírgula e clique em <b>Avançado</b>.</p>
+      </li>
+      <li>
+        <h2>Em <b>Folha de estilo</b>, escolha outro arquivo</h2>
+        <p>Arraste o arquivo <b>safari.css</b> para a janela que abrir e confirme. O caminho dele é:</p>
+        <button class="copy" data-copy-from="css"><code id="css"></code><span>Copiar</span></button>
+        <p>No Safari, os cards somem também quando você usa o YouTube. Para voltar, tire o arquivo nesse mesmo menu.</p>
+      </li>
+    </ol>
+    <p id="waiting" class="waiting hidden" role="status">Esperando a extensão. Esta página avisa sozinha quando ela ficar ativa.</p>
+    <a id="later" class="later" href="/tv">Agora não, abrir a TV</a>
+  </main>
+  <script type="module" src="/extensao.js"></script>
+</body>
+</html>

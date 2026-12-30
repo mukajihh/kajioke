@@ -31,7 +31,7 @@ TV: vídeo mudo + 2 <audio> (/stems/<id>/*.ogg) presos a player.getCurrentTime()
 - **WAV antes de separar**: o `soundfile` não lê WebM/Opus.
 - **Ferramentas e Python dentro de `.separador/`** (ignorado pelo git): nada é instalado no Python do sistema. No Windows, rodar `uv` fora do `AppData` evita a virtualização de pastas de apps empacotados.
 - **`<audio>.volume`** em vez de Web Audio: suficiente para dois volumes, sem gesto extra (o clique em "Começar" já libera o som).
-- **Sincronia**: a cada 250 ms, se o player está tocando e o vídeo é o esperado, corrige o `currentTime` das faixas quando o desvio passa de 150 ms; pausado, anúncio ou carregando, as faixas pausam.
+- **Sincronia**: a cada 250 ms, se o player está tocando e o vídeo é o esperado, corrige o `currentTime` das faixas quando o desvio passa de 150 ms (detalhes da correção no plano da spec 009); pausado, anúncio ou carregando, as faixas pausam.
 
 ## Verificação da Constituição
 - **II**: recurso opcional, detectado em tempo de execução, fora do `npm install`. Sem ele, nada muda. ✔ (2.0.0)

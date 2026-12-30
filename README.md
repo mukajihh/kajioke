@@ -17,6 +17,7 @@ Baixe o instalador do seu sistema na [página de versões](https://github.com/mu
 | Windows 10/11 | `Kajioke-Setup-<versão>-x64.exe` | Abra e avance. Não precisa ser administrador. Cria **Kajiokê** no Menu Iniciar. |
 | macOS | `Kajioke-<versão>-mac-arm64.zip` (M1 em diante) ou `-mac-x64.zip` (Intel) | Abra o `.zip` e arraste **Kajioke** para Aplicativos. |
 | Linux | `Kajioke-<versão>-linux-x64.tar.gz` | `tar -xzf Kajioke-*.tar.gz && "Kajioke/instalar.sh"`. Aparece no menu de aplicativos. |
+| Extensão (opcional) | `Kajioke-extensao-<versão>.zip` | Já vem no app. Baixe só se a TV fica aberta em outro computador: descompacte e carregue a pasta `extensao` na página de extensões do navegador, com o modo do desenvolvedor ligado. |
 
 O app se chamava **Karaokê Central** até a versão 1.1.0, e os arquivos dela ainda começam com `KaraokeCentral-`.
 Atualizar mantém a fila, o histórico e as faixas. No macOS, apague o **Karaoke Central** antigo de Aplicativos depois de instalar o novo.
@@ -28,6 +29,7 @@ Para encerrar, feche essa janela. Abrir de novo com o karaokê já aberto só ab
 - **Primeira vez no macOS**: se o app for bloqueado, clique nele com o botão direito > **Abrir** > **Abrir**. Se disser que está "danificado", rode no Terminal: `xattr -dr com.apple.quarantine "/Applications/Kajioke.app"`.
 - **Celulares não conectam (Windows)**: Menu Iniciar > Kajiokê > **Liberar no firewall**.
 - **Voz e banda separadas (opcional)**: Menu Iniciar > Kajiokê > **Instalar separação de voz** (no macOS, o arquivo de mesmo nome dentro do `.zip`; no Linux, o item "instalar separação de voz" do menu).
+- **Esconder os cards do fim dos vídeos (opcional)**: alguns canais põem sugestões de vídeos sobre os últimos segundos, na frente da letra. No Windows, marque a opção no instalador; no Linux, responda sim no fim da instalação; no macOS, abra o arquivo **Esconder os cards do YouTube**, dentro do `.zip`. Depois, dá para ativar pelo atalho na tela inicial da TV, abaixo de **Começar**. O Kajiokê abre um passo a passo para o seu navegador e avisa quando ficou ativo. É uma vez só, no computador ligado na TV. No Chrome, no Edge e em outros baseados no Chromium é uma extensão, que só age na TV do Kajiokê e também centraliza a legenda do YouTube; no Safari é uma folha de estilo, que vale para todo o YouTube. Nada disso lê seus dados nem mexe nos anúncios. Pelo código, abra `/extensao` no endereço da TV.
 - Os dados (fila, histórico, faixas separadas) ficam em `%APPDATA%\Karaoke Central` (Windows), `~/Library/Application Support/Karaoke Central` (macOS) ou `~/.local/share/karaoke-central` (Linux). Atualizar ou desinstalar não apaga.
 
 ## Requisitos (para rodar pelo código)
@@ -71,9 +73,12 @@ O terminal mostra o endereço para os celulares e um QR code:
 | A letra está adiantada/atrasada | No celular, Controle > **Letra** > **Mais cedo / Mais tarde** |
 | Quero voltar, avançar ou ir para um trecho | No celular, arraste a barra ou use **−10 s / +10 s** no Controle. Na TV, mexa o mouse para ver a barra embaixo. Atalhos na TV: `←` `→` (10 s), `Espaço` (pausar/continuar), `Home` (recomeçar) |
 | Letra pequena, ilegível ou no lugar errado | No celular, Controle > **Tela**; na TV, mexa o mouse e abra **Letra**: tamanho, faixa escura e lugar. Atalhos na TV: `+` `−` `S` `P` |
-| A fila cobre a TV, ou não aparece | Controle > **Tela** > **Fila na TV**: Quando mudar, Sempre ou Nunca. Atalho na TV: `F` |
+| Quero ver a fila na TV | Ela começa sempre oculta. Aperte `F` na TV, ou no celular: Controle > **Tela** > **Fila na TV** |
+| O som está estranho | Veja a etiqueta no alto da TV: **Banda separada** (verde), **Áudio original** (neutra) ou o original no lugar da banda, com o motivo (amarela) |
 | Quero a linha inteira amarela, sem pintar palavra por palavra | No celular, Controle > **Letra** > desligue **Pintar palavra por palavra**; na TV, mexa o mouse e abra **Letra** |
-| O vídeo já tem letra na imagem | No celular, Controle > **Letra** > desligue **Mostrar a letra na TV** |
+| O vídeo já tem letra na imagem | Em vídeos de karaokê, a letra do Kajiokê já começa escondida. Em outros vídeos: no celular, Controle > **Letra** > desligue **Mostrar a letra na TV** |
+| "Letra não encontrada" | Só vale letra com a mesma duração do vídeo (até 1 s de diferença). Se o vídeo tiver legenda, ela entra no lugar; senão, use **Trocar** ou escolha outra versão |
+| Quero a legenda do YouTube, ou em outro idioma | Controle > **Letra** > **Legenda do YouTube**; para o idioma, **Trocar**. Na TV, mexa o mouse e abra **Letra** |
 | A letra é de outra música | Controle > **Letra** > **Trocar**, ou toque na música na fila > **Trocar a letra** |
 | "Pulamos...: o dono do vídeo não deixa tocar fora do YouTube" | Alguns vídeos bloqueiam incorporação. Escolha outra versão |
 | A busca falhou | Cole o link do vídeo do YouTube no campo de busca |
@@ -188,7 +193,9 @@ src/server.js    servidor HTTP + Socket.IO
 src/state.js     fila, player e persistência
 src/youtube.js   busca no YouTube (youtubei.js) e links colados
 src/title.js     título curto para mostrar na tela
-src/lyrics.js    letras LRCLIB: limpeza de título, LRC, pontuação
+src/song-info.js artista, música e versão a partir do título do vídeo
+src/lyrics.js    letras LRCLIB: busca por níveis, duração, LRC
+src/captions.js  legenda do YouTube quando não há letra
 src/word-timing.js, src/lyrics-paint.js  tempo de cada palavra e pintura da linha
 src/network.js   IPs locais e QR code
 src/address*.js  nome na rede (kajioke.local, mDNS)
@@ -196,6 +203,7 @@ src/stems*.js    separação opcional de voz e banda (fila de tarefas, cache)
 src/tone.js      tom da música (limites, passos e nome do tom original)
 src/playback.js  ponto da música (avançar, voltar e barra)
 scripts/         liberar a rede, instalar e rodar a separação
+extensao/        extensão opcional do navegador que esconde os cards do fim do vídeo
 public/          páginas da TV e do celular (HTML/CSS/JS puros)
 test/            testes
 ```

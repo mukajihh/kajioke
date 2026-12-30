@@ -19,6 +19,7 @@ Quem está na festa vê o mesmo personagem na TV, no celular e na aba do navegad
 - Fila aberta na TV durante a espera: a tela fica estreita e o mascote some.
 - Celular com tela baixa (até 620 px): o mascote some e o texto continua visível.
 - Navegador do celular com modo escuro forçado (ex.: Samsung Internet): o logo mantém as cores.
+- Safari do iPhone, que não desenha os truques contra o modo escuro forçado: ícones e fundos coloridos usam cores simples e continuam visíveis.
 - Sistema com redução de movimento: o mascote fica parado.
 
 ## Requisitos

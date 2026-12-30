@@ -40,7 +40,7 @@ Controles disponíveis na TV (barra que aparece ao mexer o mouse e atalhos de te
 - **RF-009**: Com a letra no centro, o escurecimento do vídeo DEVE ser mais forte (≈82% no meio).
 
 - **RF-010** *(2026-12-07)*: O player DEVE desligar as legendas do YouTube (`cc_load_policy: 0` e descarregar o módulo de legendas a cada vídeo), já que a letra do karaokê aparece por cima.
-- **RF-011** *(2026-12-07)*: Nos últimos 20 s do vídeo (ou no último quarto, se o vídeo for curto) e ao terminar, a TV DEVE cobrir o vídeo com o fundo dela, para não exibir as telas finais e os cards de sugestão do YouTube (a API não permite desligá-los). O áudio e a letra continuam.
+- **RF-011** *(2026-12-07)*: Nos últimos 20 s do vídeo (ou no último quarto, se o vídeo for curto) e ao terminar, a TV DEVE cobrir o vídeo com o fundo dela, para não exibir as telas finais e os cards de sugestão do YouTube (a API não permite desligá-los). O áudio e a letra continuam. *Retirado na [019](../019-tela-tv-discreta/spec.md): o vídeo aparece até o fim.*
 - **RF-012** *(2026-12-07)*: O selo "Agora: 🎤 cantor" no canto DEVE ser discreto (fundo escuro translúcido, fonte ≈1,7vh), menor que o cartão "A seguir" e a fila.
 
 ## Fora de escopo

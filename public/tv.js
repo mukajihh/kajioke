@@ -1,7 +1,11 @@
 /* global io, K, YT */
 import { TRANSITION, etaList, minutesLabel } from '/queue-eta.js';
-import { shortTitle, songParts } from '/title.js';
+import { songLabel, songParts } from '/title.js';
 import { paintedUntil } from '/lyrics-paint.js';
+import { audioSource } from '/audio-source.js';
+import { createVideoClock, createTrackSync } from '/stems-sync.js';
+import { captionFor, captionLabel } from '/captions.js';
+import { browserOf, extensionActive } from '/browser.js';
 
 const { $, esc, icon, setHtml } = K;
 const $$ = (sel) => document.querySelectorAll(sel);
@@ -20,6 +24,13 @@ let countdownTimer = null;
 
 // Carrega já as letras da festa, para o nome e a letra nunca aparecerem com outra fonte.
 for (const f of ['800 1em "Barlow Condensed"', '700 1em "Barlow Condensed"', '700 1em "Barlow Semi Condensed"', '600 1em "Barlow"']) document.fonts.load(f).catch(() => {});
+
+// ---------- Cards do fim do vídeo (spec 020) ----------
+// O atalho da tela inicial só aparece no computador do karaokê, enquanto a extensão opcional não está ativa.
+if (['localhost', '127.0.0.1'].includes(location.hostname)) {
+  const browser = browserOf(navigator.userAgent, { brave: Boolean(navigator.brave) });
+  if (browser) extensionActive(browser).then((on) => $('#no-cards').classList.toggle('hidden', on));
+}
 
 // ---------- Endereço e QR ----------
 let addressName = '';
@@ -79,25 +90,69 @@ const tag = document.createElement('script');
 tag.src = 'https://www.youtube.com/iframe_api';
 document.head.appendChild(tag);
 
-// Desliga legendas automáticas do YouTube: a letra do karaokê já aparece por cima.
-function hideCaptions() {
-  if (!player) return;
+// ---------- Legenda do YouTube (spec 018) ----------
+// Desligada por padrão, porque a letra do karaokê já aparece por cima. Entra quando não há letra ou quando alguém escolhe.
+const PROBE_MS = 6000;
+let probeUntil = 0; // até quando esperar o player dizer quais legendas o vídeo tem (o servidor não conseguiu consultar)
+
+function currentCaption() {
+  const cur = state?.player.current;
+  return started && playerReady && cur && loadedId === cur.id && K.lyricsOn(state.player) ? captionFor(cur) : null;
+}
+let captionsOn = null; // `${item}:${idioma}:${tamanho}` já pedido ao player
+function applyCaptions() {
+  if (!player || !playerReady) return;
+  const track = currentCaption();
+  document.body.classList.toggle('yt-captions', Boolean(track));
   try {
+    if (track) {
+      const st = state.player.lyricsStyle?.size ?? 1;
+      const size = st < 0.9 ? 1 : st > 1.2 ? 3 : 2; // de 1 a 3 no player: a TV é vista de longe
+      const key = `${loadedId}:${track.lang}:${size}`;
+      // Cada pedido faz o YouTube mostrar um exemplo da legenda por alguns segundos: não repete à toa.
+      if (captionsOn === key && player.getOption?.('captions', 'track')?.languageCode === track.lang) return;
+      if (captionsOn !== key) player.loadModule?.('captions');
+      captionsOn = key;
+      player.setOption?.('captions', 'track', { languageCode: track.lang });
+      player.setOption?.('captions', 'fontSize', size);
+      return;
+    }
+    captionsOn = null;
     player.setOption?.('captions', 'track', {});
     player.setOption?.('cc', 'track', {});
+    if (Date.now() < probeUntil) return player.loadModule?.('captions');
     player.unloadModule?.('captions');
     player.unloadModule?.('cc');
   } catch { /* nem todo vídeo tem o módulo de legendas */ }
+}
+function reportCaptions(last) {
+  const cur = state?.player.current;
+  if (!probeUntil || !cur || cur.id !== loadedId) return;
+  const tracks = (player.getOption?.('captions', 'tracklist') || []).map((t) => ({ lang: t.languageCode, name: t.displayName || t.languageName, auto: t.kind === 'asr' }));
+  if (!tracks.length && !last) return;
+  probeUntil = 0;
+  if (primary) socket.emit('tv:captions', { itemId: loadedId, tracks });
+  applyCaptions();
+}
+function probeCaptions() {
+  probeUntil = 0;
+  const cur = state?.player.current;
+  if (!cur || cur.captions) return;
+  probeUntil = Date.now() + PROBE_MS;
+  const id = loadedId;
+  setTimeout(() => { if (id === loadedId) reportCaptions(true); }, PROBE_MS);
 }
 
 window.onYouTubeIframeAPIReady = () => {
   player = new YT.Player('player', {
     width: '100%', height: '100%',
-    playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1, cc_load_policy: 0, cc_lang_pref: 'none', hl: 'pt-BR' },
+    playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1, cc_load_policy: 0, cc_lang_pref: 'none', hl: 'pt-BR',
+      kajioke: 1 /* marca o player para a extensão opcional (spec 020) */ },
     events: {
       onReady: () => { playerReady = true; sync(); },
+      onApiChange: () => { reportCaptions(false); applyCaptions(); },
       onStateChange: (e) => {
-        if (e.data === YT.PlayerState.PLAYING || e.data === YT.PlayerState.BUFFERING) hideCaptions();
+        if (e.data === YT.PlayerState.PLAYING || e.data === YT.PlayerState.BUFFERING) applyCaptions();
         if (e.data === YT.PlayerState.ENDED && primary && loadedId) socket.emit('tv:ended', { itemId: loadedId });
       },
       onError: (e) => {
@@ -158,6 +213,7 @@ const SEEK_SETTLE_MS = 4000;
 let pendingSeek = null; // { to, until }
 function seekPlayer(to) {
   pendingSeek = { to, until: Date.now() + SEEK_SETTLE_MS };
+  stemsHeld = false;
   player.seekTo(to, true);
   stemsTick();
   renderPlaybar();
@@ -184,7 +240,13 @@ function sync() {
     return;
   }
   if (cur.id !== loadedId && !transitionTimer) startTransition(cur);
+  // O artista pode ser confirmado durante a contagem.
+  else if (transitionTimer && cur.id !== loadedId && !$('#next-screen').classList.contains('waiting')) setNextScreen(cur);
+  const caption = currentCaption();
+  const key = caption && `${loadedId}:${caption.lang}:${state.player.lyricsStyle?.size}`;
+  if (key !== captionKey) { captionKey = key; applyCaptions(); }
 }
+let captionKey = null; // só mexe no player quando a legenda muda
 
 let songPaint = null;
 function startTransition(item) {
@@ -222,8 +284,10 @@ function startTransition(item) {
     pendingSeek = null;
     lastLine = null;
     player.loadVideoById({ videoId: now.video.videoId, startSeconds: 0 });
-    hideCaptions();
-    setTimeout(hideCaptions, 1500);
+    captionsOn = null;
+    probeCaptions();
+    applyCaptions();
+    setTimeout(applyCaptions, 1500);
     show('video');
     bumpSheet(AUTO_ON_START_MS);
   }, NEXT_SCREEN_MS);
@@ -288,6 +352,11 @@ function applyLyricsStyle() {
   setSwitch('#tc-shadow', st.shadow);
   setSwitch('#tc-position', st.position === 'center');
   setSwitch('#tc-by-word', st.byWord);
+  const cur = state?.player.current;
+  const caption = captionFor(cur);
+  setSwitch('#tc-captions', caption);
+  $('#tc-captions').disabled = !cur || cur.captions?.length === 0;
+  $('#tc-captions-info').textContent = caption ? captionLabel(caption) : cur?.captions?.length === 0 ? 'este vídeo não tem' : '';
   $$('[data-panel]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.panel === state?.player.queuePanel)));
 }
 const setSwitch = (sel, on) => $(sel).setAttribute('aria-checked', String(Boolean(on)));
@@ -297,6 +366,7 @@ const STYLE_ACTIONS = {
   shadow: () => socket.emit('lyrics:style', { shadow: 'toggle' }),
   position: () => socket.emit('lyrics:style', { position: 'toggle' }),
   'by-word': () => socket.emit('lyrics:style', { byWord: 'toggle' }),
+  captions: () => { const cur = state?.player.current; if (cur) socket.emit('lyrics:captions', { itemId: cur.id, on: !captionFor(cur) }); },
   panel: () => socket.emit('queuePanel:cycle'),
 };
 $$('#menu [data-style]').forEach((b) => b.addEventListener('click', (e) => {
@@ -321,14 +391,17 @@ $('#menu').addEventListener('pointerup', () => setTimeout(() => document.activeE
 // Com as faixas prontas, o vídeo toca mudo e o som vem de dois <audio> presos ao tempo do player.
 const stemEls = { vocals: $('#stem-vocals'), band: $('#stem-band') };
 const STEM_FILES = { vocals: 'vocals', band: 'instrumental' };
-const SEEK_IF_OFF = 0.25;  // s: acima disso, pula direto para o tempo do vídeo
-const NUDGE_IF_OFF = 0.04; // s: acima disso, acelera/freia um pouco até alinhar
+const PAUSED_IF_OFF = 0.04; // s: com o vídeo parado, a faixa parada acompanha o ponto dele
+const videoClock = createVideoClock();
+const stemSync = { vocals: createTrackSync(), band: createTrackSync() };
+const seconds = () => performance.now() / 1000;
 let stemsFor = null;       // videoId carregado nos <audio>
 let stemsMuted = false;
 let stemsLoaded = false;   // as faixas atuais já tocaram ou podem tocar
 let stemsBlocked = false;  // o navegador recusou o play das faixas (Safari): o som fica no vídeo até um clique
 let stemsFailedFor = null;  // id do item cuja falha já foi avisada
-let stemsAhead = 0;         // s: quanto as faixas tocam adiantadas para compensar o atraso da mudança de tom
+let stemsGraph = null;      // caminho do som em uso; quando muda, as faixas são alinhadas de uma vez
+let stemsHeld = false;      // o vídeo ainda não chegou ao ponto pedido: as faixas já foram alinhadas com ele
 
 function stemsVideoId() {
   const cur = state?.player.current;
@@ -401,10 +474,16 @@ function stemsTick() {
   const sameVideo = (player.getVideoData?.().video_id || vid) === vid;
   const playing = sameVideo && player.getPlayerState() === YT.PlayerState.PLAYING;
   const ahead = applyTone(state.player.current.tone || 0);
-  const realign = ahead !== stemsAhead; // entrou ou saiu da mudança de tom: alinha de uma vez
-  stemsAhead = ahead;
-  const t = playerTime() + ahead;
-  for (const el of Object.values(stemEls)) {
+  const realign = toneGraph !== stemsGraph; // o som passou a sair pelo Web Audio, que atrasa: alinha de uma vez
+  stemsGraph = toneGraph;
+  const now = seconds();
+  const reported = playerTime();
+  const waiting = Boolean(pendingSeek);
+  if (!playing || waiting) videoClock.reset();
+  const t = (playing && !waiting ? videoClock.time(now) ?? reported : reported) + ahead;
+  const held = waiting && stemsHeld;
+  stemsHeld = waiting && playing;
+  for (const [k, el] of Object.entries(stemEls)) {
     if (t >= el.duration) { // fim da faixa: play() aqui voltaria ao começo
       if (!el.paused) el.pause();
       continue;
@@ -413,20 +492,40 @@ function stemsTick() {
     const off = el.currentTime - t;
     if (!playing) {
       if (!el.paused) el.pause();
-      if (Math.abs(off) > NUDGE_IF_OFF) el.currentTime = t;
+      if (Math.abs(off) > PAUSED_IF_OFF) el.currentTime = t;
       continue;
     }
-    // Ao voltar a tocar, alinha antes do play; depois, corrige desvios grandes com seek e pequenos com a velocidade.
-    if (el.paused || realign || Math.abs(off) > SEEK_IF_OFF) { el.currentTime = t; el.playbackRate = 1; }
-    else el.playbackRate = Math.abs(off) > NUDGE_IF_OFF ? (off > 0 ? 0.96 : 1.04) : 1;
+    // Ao voltar a tocar, alinha antes do play; depois, corrige sem que se perceba (src/stems-sync.js).
+    if (el.paused || realign || !held) {
+      const track = stemSync[k];
+      const fix = el.paused ? track.start(t, now) : realign || waiting ? track.seek(t, now) : track.step(el.currentTime, t, now);
+      if (fix.seekTo != null) el.currentTime = fix.seekTo;
+      if (el.playbackRate !== fix.rate) el.playbackRate = fix.rate;
+    }
     if (el.paused) el.play().catch(onStemRefused);
   }
 }
-setInterval(stemsTick, 200);
+setInterval(() => { stemsTick(); renderAudioTag(); }, 200);
+
+/** De onde vem o som agora (spec 019): segue o que se ouve, não o que foi pedido. */
+function renderAudioTag() {
+  const cur = state?.player.current;
+  if (!cur) return;
+  const failed = K.stemInfo(state, cur.video.videoId).failed || stemsFailedFor === cur.id || stemsBlocked;
+  const { kind, text } = audioSource({ separate: cur.separate, playingStems: stemsMuted, failed });
+  for (const el of $$('.audio-tag')) {
+    el.dataset.kind = kind;
+    if (el.textContent !== text) el.textContent = text;
+  }
+}
+setInterval(() => {
+  if (stemsFor && !pendingSeek && player.getPlayerState() === YT.PlayerState.PLAYING) videoClock.sample(player.getCurrentTime() || 0, seconds());
+}, 40);
 
 // ---------- Tom (spec 009) ----------
 // No tom original o som sai direto dos <audio>. Na primeira mudança, eles passam pelo Web Audio,
 // com dois caminhos por faixa: direto (tom 0) e pelo processador de tom (≠ 0).
+// O direto tem o mesmo atraso do processador: mudar o tom troca o caminho sem mexer no ponto da música.
 let toneGraph = null;      // { ctx, latency, tracks: [{ shifter, direct, shifted }], tone }
 let toneStatus = 'off';    // off | loading | ready | failed
 let toneFailedFor = null;  // id do item cuja falha já foi avisada
@@ -443,10 +542,12 @@ async function loadToneGraph() {
     if (ctx.state !== 'running') throw new Error('o navegador não liberou o som');
     const tracks = Object.values(stemEls).map((el, i) => {
       const source = ctx.createMediaElementSource(el);
+      const wait = ctx.createDelay(1);
+      wait.delayTime.value = latency;
       const direct = ctx.createGain();
       const shifted = ctx.createGain();
       shifted.gain.value = 0;
-      source.connect(direct).connect(ctx.destination);
+      source.connect(wait).connect(direct).connect(ctx.destination);
       source.connect(shifters[i]).connect(shifted).connect(ctx.destination);
       return { shifter: shifters[i], direct, shifted, isVoice: el === stemEls.vocals };
     });
@@ -479,7 +580,8 @@ function applyTone(tone) {
       shifted.gain.setTargetAtTime(tone ? 1 : 0, ctx.currentTime, 0.015);
     }
   }
-  return tone ? latency : 0;
+  // outputLatency: do Web Audio até a caixa de som (com o <audio> sozinho, o navegador já desconta).
+  return latency + (ctx.outputLatency || 0);
 }
 
 $$('#menu [data-tone]').forEach((b) => b.addEventListener('click', (e) => {
@@ -551,7 +653,7 @@ function renderNow() {
   if (cur) {
     showPlaying('now', cur);
   }
-  const title = next ? shortTitle(next.video.title) : 'Escolha uma música pelo celular';
+  const title = next ? songLabel(next) : 'Escolha uma música pelo celular';
   $('#corner-singer').textContent = next ? `Depois, ${next.singer}` : 'Fila vazia';
   $('#corner-title').textContent = title;
   $('#after').classList.toggle('hidden', !next);
@@ -653,8 +755,8 @@ function renderSheet() {
   $('#sheet-empty').classList.toggle('hidden', queue.length > 0);
   setHtml($('#sheet-list'), queue.slice(0, SHEET_MAX_ITEMS).map((i, n) => `
     <li class="${n === 0 ? 'first' : ''} ${freshIds.has(i.id) ? 'fresh' : ''}">
-      <img src="${esc(i.video.thumbnail)}" alt="">
-      <p><b>${esc(i.singer)}</b><span>${esc(shortTitle(i.video.title))}</span></p>
+      ${K.thumb(i.video)}
+      <p><b>${esc(i.singer)}</b><span>${esc(songLabel(i))}</span></p>
       <strong data-eta="${n}"></strong>
     </li>`).join(''));
   const more = queue.length - SHEET_MAX_ITEMS;
@@ -675,7 +777,7 @@ function updateEtas() {
 }
 
 function updateSheetVisibility() {
-  const mode = state?.player.queuePanel || 'auto';
+  const mode = state?.player.queuePanel || 'hidden';
   // Tela de espera (QR grande): o painel mostra o histórico, se houver e o modo não for "nunca".
   const idleHistory = started && !state?.player.current && !transitionTimer && mode !== 'hidden' && (state?.history.length || 0) > 0;
   // Na contagem, a tela já diz quem vem depois: a fila só fica se for "sempre".
@@ -689,8 +791,8 @@ const HIST_MAX_ITEMS = 7;
 function renderHistory() {
   setHtml($('#hist-list'), (state.history || []).slice(0, HIST_MAX_ITEMS).map((i) => `
     <li>
-      <img src="${esc(i.video.thumbnail)}" alt="">
-      <p><b>${esc(i.singer)}</b><span>${esc([shortTitle(i.video.title), K.timeAgo(i.playedAt)].filter(Boolean).join(' · '))}</span></p>
+      ${K.thumb(i.video)}
+      <p><b>${esc(i.singer)}</b><span>${esc([songLabel(i), K.timeAgo(i.playedAt)].filter(Boolean).join(' · '))}</span></p>
       <button class="again" data-id="${esc(i.id)}">De novo</button>
     </li>`).join(''));
 }
@@ -706,7 +808,7 @@ setInterval(() => {
   updateSheetVisibility();
 }, 1000);
 
-// Tecla F alterna o modo do painel (automático → sempre → oculto).
+// Tecla F alterna o modo do painel (oculto → sempre → automático).
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
@@ -717,22 +819,6 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'p') STYLE_ACTIONS.position();
   else if (k === 'v' && state?.stems?.enabled) changeMix('guide');
 });
-
-// ---------- Fim do vídeo ----------
-// O YouTube não deixa desligar os cards de sugestão do fim do vídeo (nem as "telas finais" do
-// canal, que aparecem nos últimos ~20 s). Então cobrimos o vídeo com o fundo da TV nesse trecho;
-// o áudio continua e a letra fica por cima.
-const END_COVER_S = 20;
-setInterval(() => {
-  let ending = false;
-  if (playerReady && loadedId && player.getPlayerState) {
-    const st = player.getPlayerState();
-    const dur = player.getDuration?.() || 0;
-    const left = dur - (player.getCurrentTime?.() || 0);
-    ending = st === YT.PlayerState.ENDED || (dur > 0 && left <= Math.min(END_COVER_S, dur / 4));
-  }
-  document.body.classList.toggle('video-ending', ending);
-}, 250);
 
 // ---------- Progresso (só a TV principal informa) ----------
 setInterval(() => {
@@ -841,7 +927,7 @@ function lyricsFrame() {
   const box = $('#lyrics');
   const plain = $('#lyrics-plain');
   const cur = state?.player.current;
-  const visible = started && playerReady && cur && loadedId === cur.id && state.player.showLyrics && cur.lyrics;
+  const visible = started && playerReady && cur && loadedId === cur.id && K.lyricsOn(state.player) && cur.lyrics && !captionFor(cur);
   if (!visible) { box.classList.add('hidden'); plain.classList.add('hidden'); document.body.classList.remove('ly-visible', 'ly-plain'); return; }
 
   const t = playerTime() - state.player.lyricsOffset + LYRICS_LEAD;

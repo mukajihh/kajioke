@@ -1,6 +1,7 @@
 /* global io, K */
 import { etaList, minutesLabel, nextTurn, queueEnd, sameSinger } from '/queue-eta.js';
 import { shortTitle, songParts } from '/title.js';
+import { captionFor, captionLabel, pickTrack } from '/captions.js';
 
 const { $, esc, icon, setHtml } = K;
 const $$ = (sel) => document.querySelectorAll(sel);
@@ -88,6 +89,11 @@ function lockPage() {
   document.body.classList.toggle('locked', Boolean($('dialog[open]')));
   $('meta[name="theme-color"]').content = $('#control').open ? '#5B1FD1' : '#130A26';
 }
+
+/** O Safari contorna de amarelo o botão que recebe o foco do painel mesmo quando ele abre com um toque. O contorno só aparece depois que alguém navega pelo teclado. */
+const byKeys = (on) => document.documentElement.classList.toggle('by-keys', on);
+document.addEventListener('pointerdown', () => byKeys(false), true);
+document.addEventListener('keydown', (e) => { if (/^(Tab|Arrow)/.test(e.key)) byKeys(true); }, true);
 
 /**
  * Pergunta curta. Devolve true/false (confirmação) ou o texto/null (com input).
@@ -289,7 +295,7 @@ function joined(item) {
 // ---------- Cantar de novo ----------
 const historyRow = (h, sub) => `
   <li>
-    <img src="${esc(h.video.thumbnail)}" alt="" loading="lazy">
+    ${K.thumb(h.video)}
     <div class="meta"><span class="title">${esc(shortTitle(h.video.title))}</span><span class="sub">${esc(sub)}</span></div>
     <button class="again" data-id="${esc(h.id)}" aria-label="Cantar ${esc(shortTitle(h.video.title))} de novo">De novo</button>
   </li>`;
@@ -368,7 +374,8 @@ function songStatus(item) {
     else if (info.failed) out.push('original, não deu para separar');
     else out.push(info.ready ? info.label : info.progress ? `preparando, ${info.progress}%` : 'banda na espera');
   }
-  if (item.lyricsStatus === 'none') out.push('sem letra');
+  if (captionFor(item)) out.push('legenda do YouTube');
+  else if (item.lyricsStatus === 'none') out.push('sem letra');
   return out;
 }
 function renderQueue() {
@@ -389,7 +396,7 @@ function renderQueue() {
     <li data-id="${esc(item.id)}" class="${mine ? 'mine' : ''}">
       <button class="grip" aria-label="Mudar ${title} de lugar. Use as setas para cima e para baixo.">${icon('grip-vertical')}</button>
       <button class="open" aria-haspopup="dialog">
-        <img src="${esc(item.video.thumbnail)}" alt="" loading="lazy">
+        ${K.thumb(item.video)}
         <span class="meta">
           <span class="title">${esc(track)}</span>
           ${artist ? `<span class="artist">${esc(artist)}</span>` : ''}
@@ -506,7 +513,7 @@ $('#opt-remove').addEventListener('click', () => {
   $('#options').close();
   if (item) send('queue:remove', { id: item.id }, () => toast(`${shortTitle(item.video.title)} saiu da fila`));
 });
-const lyricsText = (item) => [item.lyrics?.artist, K.lyricsLabel(item)].filter(Boolean).join(', ');
+const lyricsText = (item) => captionFor(item) ? `Legenda do YouTube, ${captionLabel(captionFor(item))}` : [item.lyrics?.artist, K.lyricsLabel(item)].filter(Boolean).join(', ');
 const setAudio = (item, separate) => send('queue:audio', { id: item.id, separate });
 
 // ---------- Barra roxa e Controle ----------
@@ -592,14 +599,19 @@ $('#btn-skip').addEventListener('click', async () => {
 
 /** Abas Som, Letra e Tela. */
 function renderControl() {
-  const { current: cur, lyricsOffset, showLyrics, lyricsStyle: st, queuePanel } = state.player;
+  const { current: cur, lyricsOffset, lyricsStyle: st, queuePanel } = state.player;
   if (!cur) return;
   renderSound(cur);
-  setSwitch('#btn-lyrics-toggle', showLyrics);
+  setSwitch('#btn-lyrics-toggle', K.lyricsOn(state.player));
+  $('#d-lyrics').classList.toggle('hidden', typeof cur.showLyrics !== 'boolean');
   setSwitch('#style-by-word', st.byWord);
   setText('#offset', K.fmtOffset(lyricsOffset));
-  setText('#lyrics-name', cur.lyrics?.track || 'Sem letra');
-  setText('#lyrics-info', lyricsText(cur));
+  const caption = captionFor(cur);
+  setText('#lyrics-name', caption ? 'Legenda do YouTube' : cur.lyrics?.track || 'Sem letra');
+  setText('#lyrics-info', caption ? captionLabel(caption) : lyricsText(cur));
+  setSwitch('#btn-captions', caption);
+  $('#btn-captions').disabled = cur.captions?.length === 0;
+  setText('#d-captions', cur.captions?.length === 0 ? 'Este vídeo não tem legenda no YouTube.' : 'Aparece no lugar da letra. Entra sozinha quando a letra não é encontrada.');
   setText('#style-size', K.pct(st.size));
   setSwitch('#style-shadow', st.shadow);
   setRadio('position', st.position);
@@ -662,6 +674,7 @@ $$('[data-tone]').forEach((b) => b.addEventListener('click', () => {
 }));
 
 $('#btn-lyrics-toggle').addEventListener('click', () => send('lyrics:toggle'));
+$('#btn-captions').addEventListener('click', () => { const cur = state.player.current; if (cur) send('lyrics:captions', { itemId: cur.id, on: !captionFor(cur) }); });
 $$('[data-offset]').forEach((b) => b.addEventListener('click', () => send('lyrics:offset', { delta: Number(b.dataset.offset) })));
 $('#btn-lyrics-change').addEventListener('click', () => openLyricsPicker(state.player.current));
 $$('[data-size]').forEach((b) => b.addEventListener('click', () => send('lyrics:style', { size: Number(b.dataset.size) })));
@@ -677,40 +690,77 @@ function openLyricsPicker(item) {
   if (!item) return;
   pickerItem = item;
   $('#lq').value = item.lyrics ? `${item.lyrics.artist} ${item.lyrics.track}` : shortTitle(item.video.title).replace(/karaok[eê]/gi, '').trim();
+  const { track, artist } = songParts(item);
+  $('#ly-thumb').src = item.video.thumbnail;
+  setText('#ly-track', track);
+  setText('#ly-artist', artist || item.video.channel);
+  const time = videoTime(item);
+  setText('#ly-time', time ? `Vídeo de ${K.fmtTime(time)}` : '');
   openDialog($('#lyrics-dialog'));
   searchLyrics();
 }
 $('#lyrics-form').addEventListener('submit', (e) => { e.preventDefault(); $('#lq').blur(); searchLyrics(); });
+/** Duração do vídeo; quando ele entrou por link, pode ser só a que a TV informa. */
+const videoTime = (item) => item.video.duration || (item.id === state.player.current?.id ? state.player.duration : 0) || 0;
+/** Duração da letra, com destaque quando é a do vídeo (até 1 s de diferença, como na busca). */
+function lyricsTime(duration) {
+  if (!duration) return '';
+  const same = Math.abs(Math.round(duration) - Math.round(videoTime(pickerItem))) <= 1;
+  return `<b class="${same ? 'same' : ''}">${K.fmtTime(Math.round(duration))}${same ? ', igual ao vídeo' : ''}</b>`;
+}
 /** Uma linha da lista de letras; a que está em uso não tem botão. */
-function lyricsRow(title, sub, id) {
+function lyricsRow(title, artist, { duration, kind, id } = {}) {
+  const info = [lyricsTime(duration), esc(kind || '')].filter(Boolean).join(' · ');
   return `
       <li>
-        <div class="meta"><span class="title">${esc(title)}</span><span class="sub">${esc(sub.filter(Boolean).join(' · '))}</span></div>
-        ${id == null ? `<span class="using">${icon('check')}Em uso</span>` : `<button class="use" data-id="${Number(id)}" aria-label="Usar a letra de ${esc(sub[0])}">Usar</button>`}
+        <div class="meta"><span class="title">${esc(title)}</span><span class="sub">${esc(artist)}</span>${info ? `<span class="sub">${info}</span>` : ''}</div>
+        ${id == null ? `<span class="using">${icon('check')}Em uso</span>` : `<button class="use" data-id="${Number(id)}" aria-label="Usar a letra de ${esc(artist)}">Usar</button>`}
       </li>`;
 }
 const lyricsKind = (synced, words) => (words ? 'palavra por palavra' : synced ? 'sincronizada' : 'sem tempo');
 /** A letra em uso abre a lista, mesmo que a busca não a encontre. */
-function usingRow({ lyrics, lyricsStatus }) {
-  if (lyrics) return lyricsRow(lyrics.track, [lyrics.artist, lyrics.duration && K.fmtTime(lyrics.duration), lyricsKind(lyrics.synced?.length, lyrics.timing === 'words' || lyrics.timing === 'voice')]);
-  return lyricsStatus === 'none' ? lyricsRow('Sem letra', ['Escolha uma abaixo para mostrar na TV']) : '';
+function usingRow(item) {
+  const { lyrics, lyricsStatus } = item;
+  const caption = captionFor(item);
+  if (caption) return lyricsRow('Legenda do YouTube', captionLabel(caption));
+  if (lyrics) return lyricsRow(lyrics.track, lyrics.artist, { duration: lyrics.duration, kind: lyricsKind(lyrics.synced?.length, lyrics.timing === 'words' || lyrics.timing === 'voice') });
+  return lyricsStatus === 'none' ? lyricsRow('Sem letra', 'Escolha uma abaixo para mostrar na TV') : '';
+}
+/** Legendas do vídeo que ainda dá para escolher (spec 018): a principal antes das letras, os outros idiomas no fim. */
+function captionRows(item) {
+  const using = captionFor(item)?.lang;
+  const main = pickTrack(item.captions);
+  const rows = (list) => list.filter((t) => t.lang !== using).map((t) => `
+      <li>
+        <div class="meta"><span class="title">Legenda do YouTube</span><span class="sub">${esc(captionLabel(t))}</span></div>
+        <button class="use" data-caption="${esc(t.lang)}" aria-label="Usar a legenda do YouTube em ${esc(captionLabel(t))}">Usar</button>
+      </li>`).join('');
+  return [rows(main ? [main] : []), rows((item.captions || []).filter((t) => t !== main))];
 }
 async function searchLyrics() {
   const list = $('#lyrics-results');
   const seq = ++lyricsSeq;
-  const using = usingRow(pickerItem);
+  const [caption, otherCaptions] = captionRows(pickerItem);
+  const using = usingRow(pickerItem) + caption;
+  const inUse = captionFor(pickerItem) ? null : pickerItem.lyrics?.id;
   setHtml(list, `${using}<li class="msg">Buscando…</li>`);
   try {
     const { results: found } = await getJson(`/api/lyrics/search?q=${encodeURIComponent($('#lq').value)}`);
     if (seq !== lyricsSeq) return;
-    const others = found.filter((r) => r.id !== pickerItem.lyrics?.id);
+    const others = found.filter((r) => r.id !== inUse);
     const none = found.length ? 'Nenhuma outra letra encontrada.' : 'Nenhuma letra encontrada. Tente só o nome da música.';
-    setHtml(list, using + (others.map((r) => lyricsRow(r.track, [r.artist, K.fmtTime(r.duration), lyricsKind(r.synced, r.words)], r.id)).join('') || `<li class="msg">${none}</li>`));
+    setHtml(list, using + (others.map((r) => lyricsRow(r.track, r.artist, { duration: r.duration, kind: lyricsKind(r.synced, r.words), id: r.id })).join('') || `<li class="msg">${none}</li>`) + otherCaptions);
   } catch (err) {
-    if (seq === lyricsSeq) setHtml(list, `${using}<li class="msg">${esc(err.message)}</li>`);
+    if (seq === lyricsSeq) setHtml(list, `${using}<li class="msg">${esc(err.message)}</li>${otherCaptions}`);
   }
 }
-$('#lyrics-results').addEventListener('click', (e) => { const b = e.target.closest('.use'); if (b) setLyrics(Number(b.dataset.id)); });
+$('#lyrics-results').addEventListener('click', (e) => { const b = e.target.closest('.use'); if (!b) return;
+  if (!b.dataset.caption) return setLyrics(Number(b.dataset.id));
+  send('lyrics:captions', { itemId: pickerItem.id, on: true, lang: b.dataset.caption }, () => {
+    toast('Legenda do YouTube ligada');
+    $('#lyrics-dialog').close();
+  });
+});
 $('#btn-lyrics-none').addEventListener('click', () => setLyrics(null));
 function setLyrics(lyricsId) {
   send('lyrics:set', { itemId: pickerItem.id, lyricsId }, () => {
