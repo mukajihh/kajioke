@@ -30,7 +30,7 @@ Muitos canais põem vídeos sugeridos e o círculo do canal sobre os últimos se
 - **RF-001**: A extensão DEVE esconder só os elementos da tela final, e só no player que a TV do Kajiokê marcou.
 - **RF-002**: A extensão NÃO DEVE pedir permissões, ter código executável, usar a rede ou mexer em anúncios.
 - **RF-003**: A instalação DEVE ser opcional e desmarcada por padrão.
-- **RF-004**: A extensão DEVE ficar numa pasta do usuário, fora do app.
+- **RF-004**: A extensão DEVE ficar numa pasta do usuário, fora do app. Ao abrir, o Kajiokê DEVE atualizar essa pasta, se ela existir.
 
 ## Critérios de sucesso
 - **CS-001**: Nenhum card visível nos últimos 20 segundos de vídeos que têm tela final.

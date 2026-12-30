@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { extensionDir, installSteps, openCommands } from '../src/extension.js';
+import { fileURLToPath } from 'node:url';
+import { extensionDir, installSteps, openCommands, refreshExtension } from '../src/extension.js';
 
 const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
@@ -34,5 +36,20 @@ test('cada sistema abre a página de extensões e a pasta', () => {
     const [page, folder] = openCommands(so, '/dados/extensao');
     assert.ok(page[1].includes('chrome://extensions'));
     assert.ok(folder[1].some((a) => a.includes('/dados')));
+  }
+});
+
+test('atualiza a cópia só de quem já instalou', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'kajioke-ext-'));
+  const src = fileURLToPath(new URL('../extensao', import.meta.url));
+  try {
+    assert.equal(refreshExtension(src, home), false);
+    assert.equal(fs.existsSync(extensionDir(home)), false);
+    fs.cpSync(src, extensionDir(home), { recursive: true });
+    fs.writeFileSync(path.join(extensionDir(home), 'cards.css'), 'antigo');
+    assert.equal(refreshExtension(src, home), true);
+    assert.equal(fs.readFileSync(path.join(extensionDir(home), 'cards.css'), 'utf8'), read('extensao/cards.css'));
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
   }
 });

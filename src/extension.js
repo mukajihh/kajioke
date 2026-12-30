@@ -1,4 +1,5 @@
-// Extensão opcional que esconde os cards do fim do vídeo (spec 020). Lógica pura.
+// Extensão opcional que esconde os cards do fim do vídeo (spec 020).
+import fs from 'node:fs';
 import path from 'node:path';
 
 export const EXTENSIONS_PAGE = 'chrome://extensions';
@@ -6,6 +7,14 @@ export const EXTENSIONS_PAGE = 'chrome://extensions';
 /** Onde fica a cópia que o Chrome carrega: fora do app, para continuar no lugar quando ele é atualizado. */
 export function extensionDir(home) {
   return path.join(home, 'extensao');
+}
+
+/** Atualiza a cópia de quem já instalou; não cria nada para os outros. O Chrome a relê ao reabrir. */
+export function refreshExtension(src, home) {
+  const dir = extensionDir(home);
+  if (dir === src || !fs.existsSync(path.join(dir, 'manifest.json'))) return false;
+  fs.cpSync(src, dir, { recursive: true });
+  return true;
 }
 
 /** Comandos que abrem a página de extensões e a pasta copiada em cada sistema: [comando, argumentos]. */

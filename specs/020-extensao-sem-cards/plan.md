@@ -8,7 +8,7 @@ Uma extensão só com uma folha de estilo esconde `.ytp-ce-element` e `.ytmCreat
 ## Contexto técnico
 - O player é de outro site: o CSS e o JavaScript da TV não chegam a ele, e a API não tem opção para desligar a tela final. Uma extensão chega.
 - A TV abre o player com o parâmetro `kajioke=1`, que o YouTube mantém no endereço e ignora. O `include_globs` da extensão só vale com ele, sem depender do endereço da rede local.
-- Os ajustes de abertura do player foram avaliados à parte; nenhum é documentado.
+- Nove formas de abrir o player foram testadas no Mac. Só `youtube-nocookie.com` veio sem cards, mas esse endereço não deve reconhecer a conta com YouTube Premium e poderia trazer anúncios; por isso ficou de fora.
 - A cópia vai para a pasta de dados do usuário: no macOS, o conteúdo do `.app` não aparece no seletor do Chrome, e a atualização apaga a pasta do app.
 
 ## Verificação da Constituição
@@ -29,5 +29,5 @@ Uma extensão só com uma folha de estilo esconde `.ytp-ce-element` e `.ytmCreat
 | `instaladores/*`, `scripts/empacotar.js` | Opção no Windows e atalhos nos três sistemas |
 
 ## Riscos
-- O nome interno dos cards não é documentado e pode mudar: basta corrigir uma linha e rodar o atalho de novo.
+- O nome interno dos cards não é documentado e pode mudar: basta corrigir uma linha; a cópia se atualiza quando o Kajiokê novo abre, e o Chrome a lê ao ser reaberto.
 - Extensão carregada de pasta exige o "Modo do desenvolvedor" ligado, e o Chrome pode avisar sobre isso ao abrir. Publicar na loja evitaria.
