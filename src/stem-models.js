@@ -5,6 +5,8 @@ const DETAILED_APPLE = { id: 'detailed', name: 'Detalhado', file: 'vocals_mel_ba
 const DETAILED = { id: 'detailed', name: 'Detalhado', file: 'model_bs_roformer_ep_317_sdr_12.9755.ckpt', mb: 639 };
 export const CHOIR_MODEL = { id: 'choir', name: 'Com coro', file: 'mel_band_roformer_karaoke_gabox.ckpt', mb: 913 };
 
+export const MODEL_IDS = ['fast', 'detailed', 'choir'];
+
 /** Modelos de "só a banda" neste computador, o padrão primeiro. Fora do Mac, o padrão espera o teste no Windows (T008). */
 export function bandModels(device) {
   return device === 'mps' ? [FAST, DETAILED_APPLE] : [DETAILED, FAST];

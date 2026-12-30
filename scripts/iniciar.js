@@ -10,6 +10,7 @@ import { urlFor } from '../src/network.js';
 import { refreshExtension } from '../src/extension.js';
 import { appHome } from '../src/paths.js';
 import { findRunning, portsToTry } from '../src/port.js';
+import { Settings } from '../src/settings.js';
 
 const PORTS = portsToTry();
 // --extensao: abre o passo a passo da extensão opcional (spec 020), que leva à TV no fim.
@@ -38,6 +39,7 @@ async function main() {
   process.env.KARAOKE_PACKAGED ??= '1';
   if (process.platform === 'win32') process.title = 'Kajiokê';
   const open = process.env.KARAOKE_ABRIR_TV !== '0';
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
   const running = await findRunning(PORTS);
   if (running) {
@@ -48,12 +50,13 @@ async function main() {
   }
 
   try {
-    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
     refreshExtension(path.join(root, 'extensao'), appHome(root));
   } catch { /* a extensão é opcional: o karaokê abre do mesmo jeito */ }
 
   await import('../src/server.js');
-  if (!open) return;
+  // O admin pode desligar a abertura da TV (spec 024); a página da extensão foi pedida, então abre sempre.
+  const data = process.env.KARAOKE_DATA ? path.dirname(process.env.KARAOKE_DATA) : path.join(appHome(root), 'data');
+  if (!open || (PAGE === 'tv' && !new Settings({ file: path.join(data, 'config.json') }).all.openTv)) return;
   for (let i = 0; i < 40; i++) {
     const port = await findRunning(PORTS);
     if (port) { openBrowser(tvUrl(port)); break; }

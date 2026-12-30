@@ -6,7 +6,7 @@ import path from 'node:path';
 import { pickNext, pickNextKey, pruneList, parseProgress, separationProgress, publicStatuses, isVideoId, STEM_NAMES, pickNextWords, wordsKey } from './stems-plan.js';
 import { alignId, alignInput } from './word-timing.js';
 import { keyNames, parseKey } from './tone.js';
-import { CHOIR_MODEL, averageSeconds, fitsModel, parseDevice, parseDone, planModels } from './stem-models.js';
+import { CHOIR_MODEL, averageSeconds, bandModels, fitsModel, parseDevice, parseDone, planModels } from './stem-models.js';
 
 const IS_WIN = process.platform === 'win32';
 const GB = 1024 ** 3;
@@ -56,14 +56,14 @@ function dirSize(dir) {
 }
 
 export class StemsService {
-  /** @param {{root: string, home?: string, dir: string, onChange?: () => void, onWords?: (videoId: string, lyricsId: number, found: object) => void, maxBytes?: number, log?: Console}} opts */
-  constructor({ root, home = root, dir, onChange, onWords, maxBytes, log = console }) {
+  /** @param {{root: string, home?: string, dir: string, onChange?: () => void, onWords?: (videoId: string, lyricsId: number, found: object) => void, model?: string|null, maxGb?: number, log?: Console}} opts */
+  constructor({ root, home = root, dir, onChange, onWords, model = null, maxGb = 5, log = console }) {
     this.root = root; // pasta do app (scripts/separar.py)
     this.dir = dir;
     this.modelsDir = path.join(home, '.separador', 'models');
     this.onChange = onChange || (() => {});
     this.onWords = onWords || (() => {});
-    this.maxBytes = maxBytes ?? (Number(process.env.KARAOKE_STEMS_MAX_GB) || 5) * GB;
+    this.maxBytes = maxGb * GB;
     this.log = log;
     this.statuses = {};  // videoId -> { status, progress?, error? }
     this.wanted = [];
@@ -74,8 +74,10 @@ export class StemsService {
     this.keys = {};      // videoId -> tom original (spec 013); null = não deu para identificar
     this.runs = [];      // preparos já medidos aqui: { model, seconds, at } (spec 023)
     this.device = null;  // 'cuda', 'mps' ou 'cpu'; null = perguntando ao PyTorch
-    this.options = this._readOptions(); // { model?: 'fast'|'detailed'|'choir' }
-    this.downloads = {}; // modelo que baixa enquanto outro atende: arquivo -> 'loading' | 'error'
+    this.model = model;  // escolhido no admin: 'fast', 'detailed', 'choir' ou null, o padrão do computador
+    this.choirOk = false; // a biblioteca instalada serve para o modelo com coro
+    this.madeWith = {};  // videoId -> modelo com que foi preparado
+    this.downloads = {}; // modelo que baixa enquanto outro atende: arquivo -> { status: 'loading'|'error', progress }
     Object.assign(this, detectTools(home));
     if (this.enabled) { this._scanCache(); this._findDevice(); }
   }
@@ -88,18 +90,16 @@ export class StemsService {
       if (!isVideoId(id) || !this._hasTracks(id)) continue;
       const meta = this._readMeta(id);
       if (meta.model && meta.prepSeconds > 0) this.runs.push({ model: meta.model, seconds: meta.prepSeconds, at: meta.createdAt || 0 });
-      if (fitsModel(meta.model, this.options.model)) this._ready(id, meta.key); // senão, prepara de novo quando for pedida
+      if (this.statuses[id]) continue;
+      this.madeWith[id] = meta.model;
+      this._ready(id, meta.key);
     }
   }
 
   _hasTracks(id) { return STEM_NAMES.every((s) => fs.existsSync(this.filePath(id, s))); }
 
-  /** Modelo escolhido para a festa, em data/separacao.json. A tela dele é a spec 024. */
-  _optionsPath() { return path.join(path.dirname(this.dir), 'separacao.json'); }
-
-  _readOptions() {
-    try { return JSON.parse(fs.readFileSync(this._optionsPath(), 'utf8')) || {}; } catch { return {}; }
-  }
+  /** Modelo escolhido, se este computador puder usá-lo. */
+  get chosen() { return this.model === CHOIR_MODEL.id && this.device && !this.choirOk ? null : this.model; }
 
   /** Pergunta uma vez, ao abrir, qual placa o PyTorch usa e se a biblioteca serve para o modelo com coro. */
   async _findDevice() {
@@ -110,9 +110,9 @@ export class StemsService {
     this.deviceChild = null;
     if (this.stopped) return;
     this.device = found?.device || 'cpu';
-    if (this.options.model === CHOIR_MODEL.id && !found?.choir) {
+    this.choirOk = Boolean(found?.choir);
+    if (this.model !== this.chosen) {
       this.log.warn('A separação instalada não serve para o modelo com coro. Usando o padrão deste computador.');
-      this.options = {};
       this._scanCache();
     }
     this.onChange();
@@ -122,18 +122,57 @@ export class StemsService {
   _separator() { return path.join(this.root, 'scripts', 'separar.py'); }
 
   _models() {
-    return planModels({ device: this.device, chosen: this.options.model, has: (f) => fs.existsSync(path.join(this.modelsDir, f)) });
+    return planModels({ device: this.device, chosen: this.chosen, has: (f) => this._hasModel(f) });
+  }
+
+  _hasModel(file) { return this.downloads[file]?.status !== 'loading' && fs.existsSync(path.join(this.modelsDir, file)); }
+
+  /** Troca o modelo da festa (spec 024). A música que está sendo preparada termina com o antigo, e as prontas da fila ficam. */
+  setModel(model) {
+    this.model = model;
+    if (!this.enabled || !this.device) return;
+    this.downloads = Object.fromEntries(Object.entries(this.downloads).filter(([, d]) => d.status === 'loading')); // o que falhou tenta de novo
+    const first = planModels({ device: this.device, chosen: this.chosen, has: () => true }).use[0];
+    if (!this._hasModel(first.file)) this._download(first);
+    this.onChange();
+    this._pump();
+  }
+
+  setMaxGb(gb) { this.maxBytes = gb * GB; this._prune(); }
+
+  /** Apaga as músicas preparadas, menos as da fila e a que está tocando (spec 024). */
+  clear() {
+    this._prune(0);
+    this._scanCache();
+    this.onChange();
+  }
+
+  usedBytes() { try { return dirSize(this.dir); } catch { return 0; } }
+
+  /** O que a tela de admin mostra sobre a separação (spec 024). */
+  adminState() {
+    if (!this.enabled || !this.device) return { enabled: this.enabled, reason: this.reason, device: null, models: [] };
+    const list = bandModels(this.device);
+    const chosen = planModels({ device: this.device, chosen: this.chosen, has: () => true }).use[0];
+    const models = [list.find((m) => m.id === 'fast'), list.find((m) => m.id === 'detailed'), ...(this.choirOk ? [CHOIR_MODEL] : [])];
+    return {
+      enabled: true, device: this.device, default: list[0].id, chosen: chosen.id,
+      // Enquanto o escolhido baixa, outro atende.
+      using: this._models().use[0].id,
+      models: models.map((m) => ({ id: m.id, mb: m.mb, seconds: averageSeconds(this.runs, m.id), here: this._hasModel(m.file), ...(this.downloads[m.file] && { download: { status: this.downloads[m.file].status, progress: this.downloads[m.file].progress } }) })),
+    };
   }
 
   /** Baixa um modelo sem segurar a separação, que continua com o anterior. */
   _download(model) {
     if (this.downloads[model.file]) return;
-    this.downloads[model.file] = 'loading';
+    const d = this.downloads[model.file] = { status: 'loading', progress: 0 };
     this.log.log(`Baixando o modelo ${model.name} (${model.mb} MB, só na primeira vez)`);
-    this._run(this.tools.python, ['-I', this._separator(), '--baixar', this.modelsDir, model.file], undefined, (c) => { this.downloadChild = c; })
+    this._run(this.tools.python, ['-I', this._separator(), '--baixar', this.modelsDir, model.file],
+      (p) => { d.progress = p; this.onChange(); }, (c) => { d.child = c; })
       .then(() => { delete this.downloads[model.file]; this.log.log(`Modelo ${model.name} pronto`); })
-      .catch((err) => { this.downloads[model.file] = 'error'; if (!this.stopped) this.log.warn(`Não deu para baixar o modelo ${model.name}: ${err.message}`); })
-      .finally(() => { this.downloadChild = null; });
+      .catch((err) => { d.status = 'error'; if (!this.stopped) this.log.warn(`Não deu para baixar o modelo ${model.name}: ${err.message}`); })
+      .finally(() => { delete d.child; this.onChange(); this._pump(); });
   }
 
   filePath(id, stem) { return path.join(this.dir, id, `${stem}.ogg`); }
@@ -164,6 +203,10 @@ export class StemsService {
    * @param {{videoId: string, lyrics: object}[]} [songs] músicas que precisam do tempo das palavras (spec 015)
    */
   sync(wanted, songs = []) {
+    for (const id of wanted) {
+      // Pedida agora, mas preparada antes de o coro ser escolhido (ou deixar de ser): prepara de novo.
+      if (this.enabled && !this.wanted.includes(id) && this.isReady(id) && !fitsModel(this.madeWith[id], this.chosen)) delete this.statuses[id];
+    }
     const changed = wanted.join() !== this.wanted.join() || songs.map(wordsKey).join() !== this.songs.map(wordsKey).join();
     this.wanted = wanted;
     this.songs = songs;
@@ -181,7 +224,7 @@ export class StemsService {
     if (this.statuses[id]?.status === 'error') { delete this.statuses[id]; this._pump(); }
   }
 
-  stop() { this.stopped = true; for (const c of [this.running?.child, this.modelChild, this.deviceChild, this.downloadChild]) c?.kill(); }
+  stop() { this.stopped = true; for (const c of [this.running?.child, this.modelChild, this.deviceChild, ...Object.values(this.downloads).map((d) => d.child)]) c?.kill(); }
 
   _set(id, status) { this.statuses[id] = status; this.onChange(); }
 
@@ -189,7 +232,9 @@ export class StemsService {
     if (!this.enabled || this.stopped || this.running) return;
     // Separar vem primeiro: o tom original é só uma informação a mais.
     // Sem saber a placa, não dá para escolher o modelo: espera a resposta.
-    const id = this.device && pickNext(this.wanted, this.statuses);
+    // Se o único modelo que serve ainda está downloading, espera também: baixar duas vezes estragaria o arquivo.
+    const downloading = this.device && this.downloads[this._models().use[0].file]?.status === 'loading';
+    const id = this.device && !downloading && pickNext(this.wanted, this.statuses);
     const song = id ? null : pickNextWords(this.songs, this.statuses, this.wordsTried);
     // Enquanto o modelo das palavras baixa, o resto continua.
     const words = song && this._wordsModelReady() ? song : null;
@@ -206,6 +251,7 @@ export class StemsService {
   async _process(id) {
     const out = path.join(this.dir, id);
     const started = Date.now();
+    const chosen = this.chosen; // se o modelo falhar e outro atender, não tenta de novo nesta festa
     const before = this._hasTracks(id) ? this._readMeta(id) : null; // preparada antes, com outro modelo
     try {
       fs.mkdirSync(out, { recursive: true });
@@ -227,11 +273,13 @@ export class StemsService {
       fs.writeFileSync(this._metaPath(id), JSON.stringify({ videoId: id, model: model.id, createdAt: Date.now(), seconds: (Date.now() - started) / 1000, prepSeconds: seconds }));
       if (seconds > 0) this.runs.push({ model: model.id, seconds, at: Date.now() });
       this.log.log(`Voz e banda separadas: ${id}, modelo ${model.name} (${Math.round((Date.now() - started) / 1000)} s)`);
+      this.madeWith[id] = chosen;
       this._set(id, { status: 'ready' });
     } catch (err) {
       this.log.warn(`Separação falhou para ${id}: ${err.message}`);
       if (before && this._hasTracks(id)) { // sem internet, por exemplo: melhor a banda de antes do que a original
         fs.rmSync(path.join(out, 'source.wav'), { force: true });
+        this.madeWith[id] = chosen;
         this._ready(id, before.key);
         return this.onChange();
       }
@@ -352,7 +400,7 @@ export class StemsService {
     });
   }
 
-  _prune() {
+  _prune(maxBytes = this.maxBytes) {
     let names = [];
     try { names = fs.readdirSync(this.dir); } catch { return; }
     const entries = [];
@@ -361,7 +409,7 @@ export class StemsService {
       try { entries.push({ id, bytes: dirSize(p), usedAt: fs.statSync(p).mtimeMs }); } catch { /* sumiu */ }
     }
     const keep = [...this.wanted, this.running?.id].filter(Boolean);
-    for (const id of pruneList(entries, this.maxBytes, keep)) {
+    for (const id of pruneList(entries, maxBytes, keep)) {
       fs.rmSync(path.join(this.dir, id), { recursive: true, force: true });
       delete this.statuses[id];
       delete this.keys[id];

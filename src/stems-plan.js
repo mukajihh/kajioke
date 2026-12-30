@@ -24,6 +24,22 @@ export function normalizeMix(mix) {
   };
 }
 
+/** Só os volumes que alguém mudou numa música. */
+export function normalizeOwnMix(own) {
+  const out = {};
+  for (const k of Object.keys(DEFAULT_MIX)) if (own?.[k] != null && Number.isFinite(Number(own[k]))) out[k] = level(own[k], DEFAULT_MIX[k]);
+  return out;
+}
+
+/** Volumes de uma música: o que alguém mudou nela e, no resto, o inicial do admin (spec 024). */
+export const songMix = (initial, own) => ({ ...normalizeMix(initial), ...normalizeOwnMix(own) });
+
+/** As músicas ajustadas mais recentes, no máximo `max`. */
+export function keepRecent(songs, max = 500) {
+  const list = Object.entries(songs);
+  return list.length <= max ? songs : Object.fromEntries(list.sort((a, b) => b[1].at - a[1].at).slice(0, max));
+}
+
 /** Aplica { vocals?, band?, original? } (valores absolutos de 0 a 1) ou { guide: true } (alterna a voz guia). */
 export function applyMixChange(mix, change = {}) {
   const cur = normalizeMix(mix);

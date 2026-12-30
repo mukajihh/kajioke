@@ -4,16 +4,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { nextPanelMode, PANEL_MODES } from './queue-eta.js';
 import { DEFAULT_STYLE, normalizeStyle, applyStyleChange } from './lyrics-style.js';
-import { DEFAULT_MIX, normalizeMix, applyMixChange } from './stems-plan.js';
+import { DEFAULT_MIX, applyMixChange, normalizeOwnMix, songMix } from './stems-plan.js';
 import { normalizeTone, applyToneChange } from './tone.js';
 import { applyVoice } from './word-timing.js';
 import { hasBurnedLyrics } from './burned-lyrics.js';
 import { cleanTracks } from './captions.js';
 import { livePosition, seekTarget } from './playback.js';
 import { isAway, nextIndex, pruneAway, setAway } from './away.js';
-
-/** Vídeo de karaokê já traz a letra: a nossa começa escondida, só nessa música (spec 019). */
-const karaokeLyrics = (video) => (hasBurnedLyrics(video) ? { showLyrics: false } : {});
+import { limitReason, placeFor } from './turns.js';
+import { Settings } from './settings.js';
+import { Volumes } from './volumes.js';
 
 const HISTORY_MAX = 50;
 const OFFSET_LIMIT = 10;
@@ -33,15 +33,30 @@ export function cleanSinger(name) {
 }
 
 export class Store {
-  /** @param {{file?: string, onChange?: (state) => void, saveDelay?: number}} opts */
-  constructor({ file, onChange, saveDelay = 500 } = {}) {
+  /** @param {{file?: string, settings?: Settings, volumes?: Volumes, onChange?: (state) => void, saveDelay?: number}} opts */
+  constructor({ file, settings = new Settings(), volumes = new Volumes(), onChange, saveDelay = 500 } = {}) {
     this.file = file;
+    this.settings = settings;
+    this.volumes = volumes;
     this.onChange = onChange || (() => {});
     this.saveDelay = saveDelay;
     this.state = emptyState();
     this._timer = null;
     this._clock = { at: 0, moving: false }; // último aviso de tempo da TV (spec 011)
     if (file) this.load();
+    this.state.player.queuePanel = settings.all.panel; // a escolha da fila na TV é lembrada (spec 024, RF-011)
+    this._mix();
+  }
+
+  /** Vídeo de karaokê já traz a letra: a nossa começa escondida, só nessa música (spec 019). O admin pode desligar isso. */
+  _karaokeLyrics(video) {
+    return this.settings.all.hideKaraoke && hasBurnedLyrics(video) ? { showLyrics: false } : {};
+  }
+
+  /** Volumes da música atual: o inicial do admin com o que alguém mudou nela (spec 024). */
+  _mix() {
+    const p = this.state.player;
+    p.mix = songMix(this.settings.all.mix, p.current && this.volumes.get(p.current.video.videoId));
   }
 
   load() {
@@ -59,12 +74,13 @@ export class Store {
       if (cur) this.state.queue.unshift(cur);
       const { showLyrics, lyricsStyle, mix } = this.state.player;
       this.state.player = {
-        ...base.player, showLyrics, // a fila na TV não é lembrada: abre sempre oculta (spec 019)
+        ...base.player, showLyrics,
         lyricsStyle: normalizeStyle(lyricsStyle),
-        mix: normalizeMix(mix),
       };
+      // Até a spec 024, um volume só valia para todas as músicas: ele vira o inicial.
+      if (this.settings.isNew && mix) this.settings.set({ mix });
       // Fila gravada antes da spec 019.
-      this.state.queue = this.state.queue.map((i) => ({ ...karaokeLyrics(i.video), ...i }));
+      this.state.queue = this.state.queue.map((i) => ({ ...this._karaokeLyrics(i.video), ...i }));
       // Quem já não tinha música provavelmente era de outra festa.
       this.state.away = pruneAway(raw.away, this.state.queue);
       // Letras que estavam sendo buscadas precisam ser buscadas de novo.
@@ -98,6 +114,7 @@ export class Store {
   /** @param {{separate?: boolean}} [opts] separate: tocar com voz e banda separadas (spec 007) */
   add(video, singer, { separate = false } = {}) {
     if (!video || !/^[\w-]{11}$/.test(video.videoId || '')) throw new Error('Vídeo inválido');
+    this._checkLimit(singer);
     const item = {
       id: randomUUID(),
       video: {
@@ -114,18 +131,29 @@ export class Store {
       lyrics: null,
       separate: Boolean(separate),
       tone: 0,
-      ...karaokeLyrics(video),
+      ...this._karaokeLyrics(video),
     };
-    this.state.queue.push(item);
+    return this._enqueue(item);
+  }
+
+  /** Coloca na fila, no lugar que o revezamento manda (spec 024). */
+  _enqueue(item) {
+    this.state.queue.splice(placeFor(this.state, item.singer, this.settings.all.rotate), 0, item);
     this.advanceIfIdle(false);
     this._changed();
     return item;
+  }
+
+  _checkLimit(singer) {
+    const reason = limitReason(this.state, cleanSinger(singer), this.settings.all.limit);
+    if (reason) throw new Error(reason);
   }
 
   /** Volta uma música do histórico para o fim da fila (spec 006). */
   readd(historyId, singer, { separate } = {}) {
     const old = this.state.history.find((h) => h.id === historyId);
     if (!old) throw new Error('Essa música não está mais no histórico');
+    this._checkLimit(singer || old.singer);
     const item = {
       id: randomUUID(),
       video: { ...old.video },
@@ -138,13 +166,10 @@ export class Store {
       ...(old.captions && { captions: old.captions }),
       separate: Boolean(separate ?? old.separate),
       tone: normalizeTone(old.tone),
-      ...karaokeLyrics(old.video),
+      ...this._karaokeLyrics(old.video),
       ...(old.artist && { artist: old.artist }),
     };
-    this.state.queue.push(item);
-    this.advanceIfIdle(false);
-    this._changed();
-    return item;
+    return this._enqueue(item);
   }
 
   remove(id) {
@@ -191,6 +216,7 @@ export class Store {
     p.position = 0;
     p.duration = 0;
     p.lyricsOffset = 0;
+    this._mix();
     this._changed();
     return p.current;
   }
@@ -204,6 +230,7 @@ export class Store {
     p.position = 0;
     p.duration = 0;
     p.lyricsOffset = 0;
+    this._mix();
     if (notify) this._changed();
     return true;
   }
@@ -313,24 +340,59 @@ export class Store {
     return tone;
   }
 
-  /** Volumes de voz e banda (spec 007) e da música original (spec 014). */
-  setMix(change) {
-    this.state.player.mix = applyMixChange(this.state.player.mix, change);
+  /** Volumes de voz e banda (spec 007) e da música original (spec 014). Ficam guardados na música atual (spec 024). */
+  setMix(change = {}) {
+    const p = this.state.player;
+    if (!p.current) throw new Error('Nenhuma música está tocando');
+    const mix = applyMixChange(p.mix, change);
+    const own = change.guide ? { vocals: mix.vocals } : normalizeOwnMix(change);
+    if (Object.keys(own).length) this.volumes.set(p.current.video.videoId, own);
+    this._mix();
     this._changed();
-    return this.state.player.mix;
+    return p.mix;
+  }
+
+  /** Mudança no admin (spec 024): vale na hora para a TV e para a fila. */
+  setSettings(change) {
+    const before = this.settings.all;
+    const now = this.settings.set(change);
+    this.state.player.queuePanel = now.panel;
+    this._mix();
+    if (now.hideKaraoke !== before.hideKaraoke) {
+      for (const item of [this.state.player.current, ...this.state.queue]) {
+        if (!item || !hasBurnedLyrics(item.video)) continue;
+        delete item.showLyrics;
+        Object.assign(item, this._karaokeLyrics(item.video));
+      }
+    }
+    this._changed();
+    return now;
+  }
+
+  /** Mostrar a letra na TV, para todas as músicas (spec 024). */
+  showLyrics(on) {
+    this.state.player.showLyrics = Boolean(on);
+    this._changed();
+  }
+
+  /** Festa nova (spec 024): sem fila, sem histórico e sem nada tocando. As configurações e os volumes ficam. */
+  newParty() {
+    const { player } = this.state;
+    Object.assign(this.state, { queue: [], history: [], away: [] });
+    Object.assign(player, { current: null, status: 'idle', position: 0, duration: 0, lyricsOffset: 0 });
+    this._mix();
+    this._changed();
   }
 
   /** Escolhe direto quando a fila aparece na TV (spec 012). */
   setPanel(mode) {
     if (!PANEL_MODES.includes(mode)) throw new Error('Opção inválida para a fila na TV');
-    if (this.state.player.queuePanel !== mode) { this.state.player.queuePanel = mode; this._changed(); }
+    if (this.state.player.queuePanel !== mode) this.setSettings({ panel: mode });
     return mode;
   }
 
   cyclePanel() {
-    this.state.player.queuePanel = nextPanelMode(this.state.player.queuePanel);
-    this._changed();
-    return this.state.player.queuePanel;
+    return this.setPanel(nextPanelMode(this.state.player.queuePanel));
   }
 
   /** Tempo das palavras achado na voz (spec 015): vale para todos os itens com o mesmo vídeo e a mesma letra. */

@@ -11,7 +11,7 @@ import { Store } from './state.js';
 import { shortTitle } from './title.js';
 import { searchVideos, resolveVideo, videoDetails } from './youtube.js';
 import { findLyrics, searchLyrics, getLyricsById } from './lyrics.js';
-import { urlFor, urlsFor, isLoopback, qrDataUrl, qrTerminal, localAddresses } from './network.js';
+import { urlFor, urlsFor, isLoopback, qrDataUrl, qrTerminal, localAddresses, localIps } from './network.js';
 import { checkNetwork } from './netcheck.js';
 import { AddressService } from './address.js';
 import { findRunning, listenOnFirst, portsToTry } from './port.js';
@@ -23,6 +23,9 @@ import { romanize } from './romaji-service.js';
 import { needsRomaji } from './romaji.js';
 import { voiceJobs, withoutWords, sameLyrics } from './word-timing.js';
 import { wantedVideoIds, isVideoId, STEM_NAMES } from './stems-plan.js';
+import { LOCAL_ONLY, Settings } from './settings.js';
+import { Volumes } from './volumes.js';
+import { AdminAccess, denied, isLocalRequest } from './admin-access.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORTS = portsToTry(); // 80 e, se não der, 3000 (spec 010)
@@ -36,12 +39,17 @@ const http = createServer(app);
 const io = new Server(http, { serveClient: true });
 
 let networkWarnings = [];
-const store = new Store({ file: DATA_FILE, onChange: () => broadcast() });
+const dataFile = (name) => path.join(path.dirname(DATA_FILE), name);
+// Configurações, volumes de cada música e PIN do admin (spec 024).
+const settings = new Settings({ file: dataFile('config.json'), env: process.env });
+const volumes = new Volumes({ file: dataFile('volumes.json') });
+const pins = new AdminAccess({ file: dataFile('admin.json') });
+const store = new Store({ file: DATA_FILE, settings, volumes, onChange: () => broadcast() });
 // Separação de voz e banda (spec 007): opcional, desligada se faltar alguma ferramenta.
-const stems = new StemsService({ root: ROOT, home: HOME, dir: path.join(path.dirname(DATA_FILE), 'stems'), onChange: () => broadcast(),
+const stems = new StemsService({ root: ROOT, home: HOME, dir: dataFile('stems'), model: settings.all.model, maxGb: settings.all.maxGb, onChange: () => broadcast(),
   onWords: (videoId, lyricsId, found) => store.setVoiceTiming(videoId, lyricsId, found) });
 // Endereço amigável, ex.: kajioke.local (spec 010). As TVs recarregam o endereço quando ele muda.
-const address = new AddressService({ file: path.join(path.dirname(DATA_FILE), 'endereco.json'), onChange: () => io.emit('address:changed') });
+const address = new AddressService({ file: dataFile('endereco.json'), onChange: () => io.emit('address:changed') });
 const friendlyUrl = () => (address.host ? urlFor(address.host, PORT) : null);
 
 /** Estado para as telas. O tempo por palavra (spec 015) é grande e só a TV usa, na música atual. */
@@ -51,7 +59,35 @@ function fullState({ words = false } = {}) {
     queue: queue.map(withoutWords), away, history: history.map(withoutWords),
     player: words ? player : { ...player, current: withoutWords(player.current) },
     stems: stems.publicState(),
+    settings: settings.all,
   };
+}
+
+// ---------- Admin (spec 024) ----------
+const isLocal = (remote, headers) => isLocalRequest({ address: remote, headers }, { ips: localIps(), names: [address.host].filter(Boolean) });
+/** Conferido a cada pedido: trocar o PIN ou fechar o admin para celulares vale na hora. */
+function accessOf({ data: { local, token } }) {
+  return { local, admin: local || (settings.all.phoneAdmin && pins.has(token)) };
+}
+let tvExtension = null; // a TV principal esconde as sugestões do YouTube? null = não se sabe
+
+function adminState({ data: { local } }) {
+  const roles = [...io.sockets.sockets.values()].map((s) => s.data.role);
+  return {
+    version: VERSION, tvs: tvs.length, phones: roles.filter((r) => r === 'phone').length, tvExtension,
+    settings: settings.all, locked: Object.fromEntries(Object.entries(settings.locked).map(([k, l]) => [k, l.by])),
+    stems: { ...stems.adminState(), usedBytes: stems.usedBytes() },
+    platform: process.platform, local,
+    ...(local && { drawnPin: pins.drawn }), // o definido por alguém não dá para ler
+  };
+}
+let adminTimer = null;
+/** Junta mudanças próximas: o andamento da separação muda várias vezes por segundo. */
+function pushAdmin() {
+  adminTimer ||= setTimeout(() => {
+    adminTimer = null;
+    for (const s of io.sockets.sockets.values()) if (s.data.role === 'admin' && accessOf(s).admin) s.emit('admin:state', adminState(s));
+  }, 200);
 }
 
 // ---------- TVs: a primeira conectada é a principal (controla o avanço) ----------
@@ -63,6 +99,7 @@ function broadcast() {
   io.to('phones').emit('state', fullState());
   const s = fullState({ words: true });
   for (const id of tvs) io.to(id).emit('state', { ...s, tvPrimary: tvs[0] === id });
+  pushAdmin();
 }
 
 function tvCommand(action, extra = {}) {
@@ -151,6 +188,7 @@ app.get('/stems-sync.js', (_req, res) => res.type('text/javascript').sendFile(pa
 app.get('/burned-lyrics.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'burned-lyrics.js')));
 app.get('/karaoke.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'karaoke.js')));
 app.get('/captions.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'captions.js')));
+app.get('/turns.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'turns.js')));
 app.get('/away.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'away.js')));
 app.get('/queue-eta.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'queue-eta.js')));
 app.get('/audio-source.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'audio-source.js')));
@@ -165,7 +203,7 @@ app.get('/api/info', async (req, res) => {
   // O QR leva o IP: funciona também nos celulares que não entendem nomes .local (spec 010, RF-005).
   res.json({
     urls, qr: await qrDataUrl(urls[0]), warnings: networkWarnings,
-    friendlyUrl: friendlyUrl(), name: address.name, nameError: address.error, canRename: isLoopback(req.socket.remoteAddress),
+    friendlyUrl: friendlyUrl(), name: address.name, nameError: address.error, canRename: isLocal(req.socket.remoteAddress, req.headers),
   });
 });
 
@@ -229,102 +267,134 @@ app.get('/api/lyrics/search', async (req, res) => {
 
 // ---------- Socket.IO ----------
 io.on('connection', (socket) => {
-  socket.on('hello', ({ role } = {}) => {
+  socket.data.local = isLocal(socket.handshake.address, socket.handshake.headers);
+  socket.data.token = socket.handshake.auth?.token;
+
+  /** Todo pedido passa pela permissão (spec 024). `fn` pode devolver dados para a resposta ou uma promessa. */
+  const on = (event, fn) => socket.on(event, async (...args) => {
+    const ack = typeof args.at(-1) === 'function' ? args.pop() : () => {};
+    const payload = args[0] ?? {};
+    try {
+      const id = payload.id ?? payload.itemId;
+      const why = denied(event, accessOf(socket), settings.all, { singer: payload.singer, item: store.state.queue.find((i) => i.id === id) });
+      if (why) throw new Error(why);
+      ack({ ok: true, ...((await fn(payload)) || {}) });
+    } catch (err) {
+      ack({ ok: false, error: err.message });
+    }
+  });
+
+  on('hello', ({ role }) => {
+    socket.data.role = role === 'tv' ? 'tv' : 'phone';
     if (role === 'tv') {
       if (!tvs.includes(socket.id)) tvs.push(socket.id);
       broadcast();
     } else {
       socket.join('phones');
       socket.emit('state', fullState());
+      pushAdmin();
     }
+    return { admin: accessOf(socket).admin };
   });
 
   socket.on('disconnect', () => {
+    pushAdmin();
     const i = tvs.indexOf(socket.id);
     if (i < 0) return;
     tvs.splice(i, 1);
+    if (!tvs.length) tvExtension = null;
     if (i === 0) store.tvGone();
     broadcast();
   });
 
-  const safe = (fn) => (...args) => {
-    const ack = typeof args.at(-1) === 'function' ? args.pop() : null;
-    try {
-      const out = fn(...args);
-      ack?.({ ok: true, ...(out || {}) });
-    } catch (err) {
-      ack?.({ ok: false, error: err.message });
-    }
-  };
-
-  socket.on('queue:add', safe(({ video, singer, separate } = {}) => {
+  on('queue:add', ({ video, singer, separate }) => {
     const item = store.add(video, singer, { separate: Boolean(separate) && stems.enabled });
     stems.retry(item.video.videoId);
     fetchArtistFor(item);
     fetchLyricsFor(item);
     return { item };
-  }));
-  socket.on('queue:readd', safe(({ historyId, singer, separate } = {}) => {
+  });
+  on('queue:readd', ({ historyId, singer, separate }) => {
     const item = store.readd(historyId, singer, { separate: separate == null ? undefined : Boolean(separate) && stems.enabled });
     stems.retry(item.video.videoId);
     fetchArtistFor(item);
     if (item.lyricsStatus === 'pending') fetchLyricsFor(item);
     else { upgradeLyrics(item); fetchCaptionsFor(item); }
     return { item };
-  }));
-  socket.on('queue:remove', safe(({ id } = {}) => store.remove(id)));
-  socket.on('queue:move', safe(({ id, to } = {}) => store.move(id, to)));
-  socket.on('singer:away', safe(({ singer, away } = {}) => store.setAway(singer, Boolean(away))));
+  });
+  on('queue:remove', ({ id }) => store.remove(id));
+  on('queue:move', ({ id, to }) => store.move(id, to));
+  on('singer:away', ({ singer, away }) => store.setAway(singer, Boolean(away)));
 
-  socket.on('player:play', safe(() => { store.setStatus('playing'); tvCommand('play'); }));
-  socket.on('player:pause', safe(() => { store.setStatus('paused'); tvCommand('pause'); }));
-  socket.on('player:restart', safe(() => { store.restart(); tvCommand('restart'); sendPosition(); }));
-  socket.on('player:seek', safe(({ id, to, delta } = {}) => {
+  on('player:play', () => { store.setStatus('playing'); tvCommand('play'); });
+  on('player:pause', () => { store.setStatus('paused'); tvCommand('pause'); });
+  on('player:restart', () => { store.restart(); tvCommand('restart'); sendPosition(); });
+  on('player:seek', ({ id, to, delta }) => {
     const position = store.seek(id, { to, delta });
     tvCommand('seek', { itemId: id, position });
     sendPosition();
     return { position };
-  }));
-  socket.on('player:skip', safe(() => { store.next(); }));
+  });
+  on('player:skip', () => { store.next(); });
 
-  socket.on('lyrics:offset', safe(({ delta } = {}) => store.shiftLyrics(delta)));
-  socket.on('lyrics:style', safe((change = {}) => ({ style: store.updateLyricsStyle(change) })));
-  socket.on('mix:set', safe((change = {}) => ({ mix: store.setMix(change) })));
-  socket.on('tone:set', safe(({ id, step, tone } = {}) => ({ tone: store.setTone(id, { step, tone }) })));
+  on('lyrics:offset', ({ delta }) => store.shiftLyrics(delta));
+  on('lyrics:style', (change) => ({ style: store.updateLyricsStyle(change) }));
+  on('mix:set', (change) => ({ mix: store.setMix(change) }));
+  on('tone:set', ({ id, step, tone }) => ({ tone: store.setTone(id, { step, tone }) }));
   // Áudio original × voz e banda separadas, por item ("Tocar já" = passar para original).
-  socket.on('queue:audio', safe(({ id, separate } = {}) => {
+  on('queue:audio', ({ id, separate }) => {
     if (separate && !stems.enabled) throw new Error('A separação de voz não está instalada neste computador');
     const item = store.setSeparate(id, separate);
     if (separate) stems.retry(item.video.videoId);
     return { item };
-  }));
-  socket.on('queuePanel:set', safe(({ mode } = {}) => ({ mode: store.setPanel(mode) })));
-  socket.on('queuePanel:cycle', safe(() => ({ mode: store.cyclePanel() })));
-  // Só o computador do karaokê troca o endereço: no meio da festa, isso derrubaria quem digitou o antigo.
-  socket.on('address:rename', ({ name } = {}, ack) => {
-    const done = (r) => typeof ack === 'function' && ack(r);
-    if (!isLoopback(socket.handshake.address)) return done({ ok: false, error: 'Troque o endereço no computador do karaokê' });
-    address.rename(name)
-      .then(() => done({ ok: true, url: friendlyUrl() }))
-      .catch((err) => done({ ok: false, error: err.message }));
   });
-  socket.on('lyrics:captions', safe(({ itemId, on, lang } = {}) => store.useCaptions(itemId, { on: Boolean(on), lang })));
-  socket.on('lyrics:toggle', safe(() => store.toggleLyrics()));
-  socket.on('lyrics:set', (payload = {}, ack) => {
-    const { itemId, lyricsId } = payload;
-    const done = (r) => typeof ack === 'function' && ack(r);
-    if (lyricsId == null) { store.chooseLyrics(itemId, null); return done({ ok: true }); }
-    getLyricsById(lyricsId).then(romanize)
-      .then((lyrics) => { const ok = Boolean(lyrics) && store.chooseLyrics(itemId, lyrics); store.revealLyrics(itemId); done({ ok }); })
-      .catch((err) => done({ ok: false, error: err.message }));
+  on('queuePanel:set', ({ mode }) => ({ mode: store.setPanel(mode) }));
+  on('queuePanel:cycle', () => ({ mode: store.cyclePanel() }));
+  // Só o computador do karaokê troca o endereço: no meio da festa, isso derrubaria quem digitou o antigo.
+  on('address:rename', async ({ name }) => { await address.rename(name); return { url: friendlyUrl() }; });
+  on('lyrics:captions', ({ itemId, on: use, lang }) => store.useCaptions(itemId, { on: Boolean(use), lang }));
+  on('lyrics:toggle', () => store.toggleLyrics());
+  on('lyrics:set', async ({ itemId, lyricsId }) => {
+    if (lyricsId == null) { store.chooseLyrics(itemId, null); return; }
+    const lyrics = await romanize(await getLyricsById(lyricsId));
+    if (!lyrics || !store.chooseLyrics(itemId, lyrics)) throw new Error('Não deu para trocar a letra');
+    store.revealLyrics(itemId);
   });
 
+  // ---------- Admin (spec 024) ----------
+  on('admin:hello', () => {
+    const { local, admin } = accessOf(socket);
+    if (!admin) return { admin, closed: !settings.all.phoneAdmin };
+    socket.data.role = 'admin';
+    socket.join(['phones', 'admins']);
+    socket.emit('state', fullState());
+    socket.emit('admin:state', adminState(socket));
+    return { admin, local };
+  });
+  on('admin:enter', ({ pin }) => {
+    if (!settings.all.phoneAdmin) throw new Error('O admin está fechado para celulares');
+    socket.data.token = pins.enter(pin, socket.handshake.address);
+    return { token: socket.data.token };
+  });
+  on('admin:set', (change) => {
+    if (!socket.data.local && Object.keys(change).some((k) => LOCAL_ONLY.includes(k))) throw new Error('Isto só muda no computador do Kajiokê');
+    const before = settings.all;
+    const now = store.setSettings(change);
+    if ('model' in change) stems.setModel(now.model); // o mesmo de novo: tenta baixar outra vez, se falhou
+    if (now.maxGb !== before.maxGb) stems.setMaxGb(now.maxGb);
+    if (now.phoneAdmin !== before.phoneAdmin) { pins.revoke(); io.emit('admin:out'); }
+  });
+  on('admin:lyrics', ({ show }) => store.showLyrics(show));
+  on('admin:newParty', () => { store.newParty(); });
+  on('admin:clearStems', () => { stems.clear(); });
+  on('admin:pin', ({ pin }) => { pins.setPin(pin); io.emit('admin:out'); pushAdmin(); });
+
   // Somente a TV principal informa o andamento do vídeo.
-  socket.on('tv:captions', ({ itemId, tracks } = {}) => {
+  on('tv:captions', ({ itemId, tracks }) => {
     if (isPrimaryTv(socket) && !store.findItem(itemId)?.captions) store.setCaptions(itemId, tracks);
   });
-  socket.on('tv:ended', ({ itemId } = {}) => { if (isPrimaryTv(socket)) store.finish(itemId); });
-  socket.on('tv:error', ({ itemId, code } = {}) => {
+  on('tv:ended', ({ itemId }) => { if (isPrimaryTv(socket)) store.finish(itemId); });
+  on('tv:error', ({ itemId, code }) => {
     if (!isPrimaryTv(socket)) return;
     const cur = store.state.player.current;
     if (store.finish(itemId)) {
@@ -332,12 +402,13 @@ io.on('connection', (socket) => {
       toast(`Pulamos ${shortTitle(cur.video.title)}, de ${cur.singer}: ${why}. Escolha outra versão.`, 'error');
     }
   });
-  socket.on('tv:tone-error', safe(({ itemId } = {}) => {
+  on('tv:tone-error', ({ itemId }) => {
     if (!isPrimaryTv(socket) || store.state.player.current?.id !== itemId) return;
     store.setTone(itemId, { tone: 0 });
     toast(`Esta TV não consegue mudar o tom. Abra a TV neste computador em http://localhost:${PORT}/tv`, 'error');
-  }));
-  socket.on('tv:progress', ({ itemId, position, duration, status } = {}) => {
+  });
+  on('tv:extension', ({ active }) => { if (isPrimaryTv(socket)) { tvExtension = Boolean(active); pushAdmin(); } });
+  on('tv:progress', ({ itemId, position, duration, status }) => {
     if (!isPrimaryTv(socket)) return;
     if (!store.progress(itemId, Number(position), { duration: Number(duration), moving: status === 'playing' })) return;
     sendPosition();
@@ -372,6 +443,9 @@ async function announce() {
   for (const u of urls.slice(1)) console.log(`                          ${u}`);
   console.log(stems.enabled ? '   Voz e banda:           separação ligada' : `   Voz e banda:           desligada. ${stems.reason}`);
   if (address.error) console.log(`   Endereço:              ${address.error}`);
+  console.log(`   Admin:                 ${urlFor('localhost', PORT)}/admin`);
+  if (!settings.all.phoneAdmin) console.log('                          Fechado para celulares');
+  else console.log(`   Admin no celular:      ${urls[0]}/admin, ${pins.drawn ? `com o PIN ${pins.drawn} (sorteado, muda a cada abertura)` : 'com o PIN que você definiu'}`);
   console.log('');
   try { console.log(await qrTerminal(urlsFor(PORT)[0])); } catch { /* terminal sem suporte */ }
   networkWarnings = await checkNetwork({ iface: localAddresses()[0]?.name, port: PORT });
@@ -380,7 +454,7 @@ async function announce() {
 
 async function shutdown() {
   stems.stop();
-  try { store.saveNow(); } catch { /* ignora */ }
+  try { store.saveNow(); volumes.saveNow(); } catch { /* ignora */ }
   try { await address.stop(); } catch { /* ignora */ }
   process.exit(0);
 }

@@ -2,7 +2,7 @@
 
 Formato: `- [ ] T001 (#N) [H1] Descrição`. `(#N)` = issue no GitHub (rótulo `spec:023`).
 
-- [x] T001 (#170) [H1] Modelo com coro como escolha da festa, em `data/separacao.json`, com testes (`src/stem-models.js`, `src/stems.js`)
+- [x] T001 (#170) [H1] Modelo com coro como escolha da festa, em `data/config.json`, com testes (`src/stem-models.js`, `src/stems.js`)
 - [x] T002 (#171) [H1] Refazer a música ao entrar no coro ou sair dele, e manter a de antes se falhar (`src/stems.js`, `src/server.js`)
 - [x] T003 (#172) [H2] Tabela de modelos e padrão por computador, com volta ao padrão em caso de falha (`src/stem-models.js`, `src/stems.js`)
 - [x] T004 (#173) [H1] Modelo e emenda suave de 1 s no script de separação, com a versão da biblioteca fixa (`scripts/separar.py`, `scripts/instalar-separacao.js`)

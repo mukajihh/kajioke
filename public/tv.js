@@ -5,16 +5,17 @@ import { songLabel, songParts } from '/title.js';
 import { paintedUntil, originalAt, originalLine } from '/lyrics-paint.js';
 import { audioSource } from '/audio-source.js';
 import { createVideoClock, createTrackSync } from '/stems-sync.js';
-import { captionFor, captionLabel } from '/captions.js';
+import { captionFor as captionOf, captionLabel } from '/captions.js';
 import { browserOf, extensionActive } from '/browser.js';
 
 const { $, esc, icon, setHtml } = K;
 const $$ = (sel) => document.querySelectorAll(sel);
 const socket = io();
-const NEXT_SCREEN_MS = TRANSITION * 1000;
 const LYRICS_LEAD = 0.15; // mostra a linha um pouquinho antes para dar tempo de ler
 
 let state = null;
+const nextScreenMs = () => (state?.settings?.countdown ?? TRANSITION) * 1000; // o admin pode mudar (spec 024)
+const captionFor = (item) => captionOf(item, { allowAuto: state?.settings?.autoCaptions !== false });
 let primary = false;
 let started = false;
 let player = null;
@@ -27,10 +28,12 @@ let countdownTimer = null;
 for (const f of ['800 1em "Barlow Condensed"', '700 1em "Barlow Condensed"', '700 1em "Barlow Semi Condensed"', '600 1em "Barlow"']) document.fonts.load(f).catch(() => {});
 
 // ---------- Cards do fim do vídeo (spec 020) ----------
+let cardsHidden = null; // null = não se sabe. O admin mostra (spec 024)
+function reportCards() { if (cardsHidden != null) socket.emit('tv:extension', { active: cardsHidden }); }
 // O atalho da tela inicial só aparece no computador do karaokê, enquanto a extensão opcional não está ativa.
 if (['localhost', '127.0.0.1'].includes(location.hostname)) {
   const browser = browserOf(navigator.userAgent, { brave: Boolean(navigator.brave) });
-  if (browser) extensionActive(browser).then((on) => $('#no-cards').classList.toggle('hidden', on));
+  if (browser) extensionActive(browser).then((on) => { $('#no-cards').classList.toggle('hidden', on); cardsHidden = on; reportCards(); });
 }
 
 // ---------- Endereço e QR ----------
@@ -188,6 +191,7 @@ $('#btn-start').addEventListener('click', () => {
 socket.on('connect', () => socket.emit('hello', { role: 'tv' }));
 socket.on('state', (s) => {
   state = s;
+  if (s.tvPrimary && !primary) reportCards();
   primary = Boolean(s.tvPrimary);
   $('#secondary').classList.toggle('hidden', primary);
   sync();
@@ -251,18 +255,19 @@ let captionKey = null; // só mexe no player quando a legenda muda
 
 let songPaint = null;
 function startTransition(item) {
+  const ms = nextScreenMs();
   clearTimers();
   if (loadedId) player.stopVideo();
   loadedId = null;
   // A música se pinta de amarelo durante a contagem.
   songPaint?.cancel();
-  songPaint = $('#next-track').animate([{ '--p': '0%' }, { '--p': '100%' }], { duration: NEXT_SCREEN_MS, fill: 'forwards' });
+  songPaint = $('#next-track').animate([{ '--p': '0%' }, { '--p': '100%' }], { duration: ms, fill: 'forwards' });
   let progressAt = Date.now();
   let lastProgress = '';
   show('next');
   setNextScreen(item); // com a tela visível, para medir o título
   updateSheetVisibility();
-  let left = Math.round(NEXT_SCREEN_MS / 1000);
+  let left = Math.round(ms / 1000);
   $('#next-count').textContent = left;
   countdownTimer = setInterval(() => { left -= 1; $('#next-count').textContent = Math.max(left, 0); }, 1000);
   transitionTimer = setTimeout(function tryStart() {
@@ -291,7 +296,7 @@ function startTransition(item) {
     setTimeout(applyCaptions, 1500);
     show('video');
     bumpSheet(AUTO_ON_START_MS);
-  }, NEXT_SCREEN_MS);
+  }, ms);
 }
 
 const STEMS_STALLED_MS = 4 * 60 * 1000; // sem nenhum avanço por esse tempo, toca com o áudio original
@@ -799,7 +804,7 @@ function renderHistory() {
 }
 $('#hist-list').addEventListener('click', (e) => {
   const btn = e.target.closest('.again');
-  if (btn) socket.emit('queue:readd', { historyId: btn.dataset.id });
+  if (btn) socket.emit('queue:readd', { historyId: btn.dataset.id }, (res) => { if (!res.ok) showToast(res.error); }); // ex.: limite por pessoa
 });
 
 setInterval(() => {

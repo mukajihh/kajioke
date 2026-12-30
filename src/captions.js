@@ -36,10 +36,11 @@ export function pickTrack(tracks, lang) {
  * Legenda que deve aparecer para este item, ou null. Sem escolha da pessoa, ela entra quando a letra não foi encontrada.
  * Não entra sozinha em karaokê com a letra na imagem, que ela cobriria. Em playback ou instrumental,
  * só a automática fica de fora: sem voz para ouvir, ela sai errada.
+ * @param {{allowAuto?: boolean}} [o] false = o admin desligou a entrada sozinha (spec 024)
  */
-export function captionFor(item) {
+export function captionFor(item, { allowAuto = true } = {}) {
   if (!item?.captions?.length) return null;
-  const auto = !item.lyricsSource && ['none', 'error'].includes(item.lyricsStatus) && !hasBurnedLyrics(item.video);
+  const auto = allowAuto && !item.lyricsSource && ['none', 'error'].includes(item.lyricsStatus) && !hasBurnedLyrics(item.video);
   if (item.lyricsSource !== 'youtube' && !auto) return null;
   const track = pickTrack(item.captions, item.captionLang);
   return auto && track.auto && isKaraoke(item.video) ? null : track;

@@ -10,7 +10,7 @@ const read = (f) => fs.readFileSync(path.join(DIR, f), 'utf8');
 
 test('todo ícone usado existe em icons.svg', () => {
   const have = new Set([...read('icons.svg').matchAll(/<symbol id="([^"]+)"/g)].map((m) => m[1]));
-  for (const f of ['index.html', 'tv.html', 'phone.js', 'tv.js']) {
+  for (const f of ['index.html', 'tv.html', 'admin.html', 'phone.js', 'tv.js', 'admin.js']) {
     const used = [...read(f).matchAll(/icons\.svg#([\w-]+)|icon\('([\w-]+)'\)/g)].map((m) => m[1] || m[2]);
     for (const name of used) assert.ok(have.has(name), `${f}: ícone "${name}" não existe`);
   }
@@ -21,7 +21,7 @@ test('toda fonte de theme.css está no projeto', () => {
 });
 
 test('todo #id procurado pelo JavaScript existe no HTML', () => {
-  for (const [js, html] of [['phone.js', 'index.html'], ['tv.js', 'tv.html'], ['extensao.js', 'extensao.html']]) {
+  for (const [js, html] of [['phone.js', 'index.html'], ['tv.js', 'tv.html'], ['extensao.js', 'extensao.html'], ['admin.js', 'admin.html']]) {
     const ids = new Set([...`${read(html)}${read(js)}`.matchAll(/\bid="([\w-]+)"/g)].map((m) => m[1]));
     for (const [, id] of read(js).matchAll(/\$\(['"]#([\w-]+)/g)) assert.ok(ids.has(id), `${js}: #${id} não existe`);
   }
@@ -32,7 +32,7 @@ test('logo do celular não é SVG, que o modo escuro forçado recolore (spec 016
 });
 
 test('logo e favicon usados nas páginas existem (spec 016)', () => {
-  for (const f of ['index.html', 'tv.html']) {
+  for (const f of ['index.html', 'tv.html', 'admin.html']) {
     const html = read(f);
     for (const rel of ['icon', 'apple-touch-icon']) assert.match(html, new RegExp(`<link rel="${rel}"`), `${f}: falta ${rel}`);
     const used = [...html.matchAll(/(?:href|src)="\/([\w-]+\.(?:svg|png|ico))(?:\?v=\d+)?"/g)].map((m) => m[1]);
@@ -42,7 +42,7 @@ test('logo e favicon usados nas páginas existem (spec 016)', () => {
 });
 
 test('fundo colorido do celular não usa background, que não resiste ao modo escuro forçado (spec 016)', () => {
-  assert.doesNotMatch(read('phone.css'), /background:[^;}]*var\(--(?:yellow|purple|purple-dark|red|green)\)/);
+  assert.doesNotMatch(read('phone.css') + read('admin.css'), /background:[^;}]*var\(--(?:yellow|purple|purple-dark|red|green)\)/);
 });
 
 test('truques contra o modo escuro forçado ficam fora do Safari, que some com o ícone e com o fundo (spec 016)', () => {

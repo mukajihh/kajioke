@@ -141,8 +141,6 @@ async function fakeService({ device = 'mps coro', models = [], separate = () => 
   const modelsDir = path.join(root, '.separador', 'models');
   fs.mkdirSync(modelsDir, { recursive: true });
   for (const m of models) fs.writeFileSync(path.join(modelsDir, m), 'x');
-  const choose = (model) => fs.writeFileSync(path.join(root, 'separacao.json'), JSON.stringify({ model }));
-  if (options) choose(options.model);
   const calls = [];
   class Fake extends StemsService {
     async _run(_cmd, args) {
@@ -157,9 +155,9 @@ async function fakeService({ device = 'mps coro', models = [], separate = () => 
       return 'OK mps 30.4';
     }
   }
-  const make = () => new Fake({ root, dir: path.join(root, 'stems'), log: { log() {}, warn() {} } });
+  const make = (model = options?.model) => new Fake({ model, root, dir: path.join(root, 'stems'), log: { log() {}, warn() {} } });
   try {
-    await use({ svc: make(), make, choose, calls });
+    await use({ svc: make(), make, calls });
   } finally {
     for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
     fs.rmSync(root, { recursive: true, force: true });
@@ -171,29 +169,27 @@ const DETAILED = 'vocals_mel_band_roformer.ckpt';
 const CHOIR = 'mel_band_roformer_karaoke_gabox.ckpt';
 const A = 'aaaaaaaaaaa';
 
-test('trocar para o modelo com coro prepara de novo o que foi feito sem ele, e o tempo fica guardado (spec 023)', () => fakeService({ models: [FAST, CHOIR] }, async ({ svc, make, choose, calls }) => {
+test('trocar para o modelo com coro prepara de novo o que foi feito sem ele, e o tempo fica guardado (spec 023)', () => fakeService({ models: [FAST, CHOIR] }, async ({ svc, make, calls }) => {
   svc.sync([A]);
   await until(() => svc.isReady(A) && !svc.running);
-  choose('choir');
-  const again = make(); // reabriu o Kajiokê
-  assert.equal(again.isReady(A), false);
+  const again = make('choir'); // reabriu o Kajiokê com outro modelo
   again.sync([A]);
   await until(() => again.isReady(A) && !again.running);
   assert.deepEqual(calls, [['separar', FAST, null], ['separar', CHOIR, '1']]);
   assert.equal(again.publicState().seconds, 30);
-  const third = make();
+  const third = make('choir');
+  third.sync([A]);
   await until(() => third.device);
   assert.ok(third.isReady(A));
 }));
 
 test('se o preparo com coro falhar, a banda feita antes continua valendo (spec 023)', () => {
   let broken = false;
-  return fakeService({ models: [FAST, CHOIR], separate: () => { if (broken) throw new Error('falhou'); } }, async ({ svc, make, choose }) => {
+  return fakeService({ models: [FAST, CHOIR], separate: () => { if (broken) throw new Error('falhou'); } }, async ({ svc, make }) => {
     svc.sync([A]);
     await until(() => svc.isReady(A) && !svc.running);
     broken = true;
-    choose('choir');
-    const again = make();
+    const again = make('choir');
     again.sync([A]);
     await until(() => again.isReady(A));
     assert.equal(fs.existsSync(again.filePath(A, 'instrumental')), true);
@@ -202,7 +198,7 @@ test('se o preparo com coro falhar, a banda feita antes continua valendo (spec 0
 
 test('quem já tinha o modelo anterior continua com ele enquanto o Rápido baixa (spec 023)', () => fakeService({ models: [DETAILED] }, async ({ svc, calls }) => {
   svc.sync([A]);
-  await until(() => svc.isReady(A) && !svc.running && !svc.downloadChild && !svc.downloads[FAST]);
+  await until(() => svc.isReady(A) && !svc.running && !svc.downloads[FAST]);
   assert.deepEqual([...calls].sort(), [['baixar', FAST], ['separar', DETAILED, null]]);
   svc.sync(['bbbbbbbbbbb']);
   await until(() => svc.isReady('bbbbbbbbbbb'));
@@ -225,4 +221,28 @@ test('biblioteca que não serve para o coro: usa o padrão do computador (spec 0
   svc.sync([A]);
   await until(() => svc.isReady(A));
   assert.deepEqual(calls, [['separar', FAST, null]]);
+}));
+
+test('trocar o modelo com a festa andando: baixa, vale para as próximas e mostra no admin (spec 024)', () => fakeService({ models: [FAST] }, async ({ svc, calls }) => {
+  svc.sync([A]);
+  await until(() => svc.isReady(A) && !svc.running);
+  svc.setModel('choir');
+  assert.equal(svc.isReady(A), true); // a que já está na fila não perde a banda
+  assert.deepEqual(svc.adminState().models.map((m) => [m.id, m.here, m.download?.status]), [['fast', true, undefined], ['detailed', false, undefined], ['choir', false, 'loading']]);
+  assert.deepEqual([svc.adminState().chosen, svc.adminState().using], ['choir', 'fast']);
+  await until(() => !svc.downloads[CHOIR]);
+  svc.sync([]);
+  svc.sync([A]); // pedida de novo
+  await until(() => svc.isReady(A) && !svc.running);
+  assert.deepEqual(calls, [['separar', FAST, null], ['baixar', CHOIR], ['separar', CHOIR, '1']]);
+}));
+
+test('apagar as preparadas deixa as da fila (spec 024)', () => fakeService({ models: [FAST] }, async ({ svc }) => {
+  const B = 'bbbbbbbbbbb';
+  svc.sync([A, B]);
+  await until(() => svc.isReady(A) && svc.isReady(B) && !svc.running);
+  svc.sync([B]);
+  assert.ok(svc.usedBytes() > 0);
+  svc.clear();
+  assert.deepEqual([svc.isReady(A), svc.isReady(B)], [false, true]);
 }));

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { Settings } from '../src/settings.js';
+import { Volumes } from '../src/volumes.js';
 import { Store, cleanSinger } from '../src/state.js';
 
 const v = (id) => ({ videoId: id.padEnd(11, '_'), title: `Música ${id}`, channel: 'c', duration: 200 });
@@ -88,14 +90,15 @@ test('cleanSinger corta e normaliza', () => {
   assert.equal(cleanSinger('x'.repeat(50)).length, 30);
 });
 
-test('modo do painel da fila alterna e volta a ficar oculto ao reiniciar (spec 019)', () => {
+test('modo do painel da fila começa oculto, alterna e é lembrado (spec 024)', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'karaoke-'));
   const file = path.join(dir, 'state.json');
-  const s1 = new Store({ file });
+  const settings = () => new Settings({ file: path.join(dir, 'config.json') });
+  const s1 = new Store({ file, settings: settings() });
   assert.equal(s1.state.player.queuePanel, 'hidden');
   assert.equal(s1.cyclePanel(), 'pinned');
   s1.saveNow();
-  assert.equal(new Store({ file }).state.player.queuePanel, 'hidden');
+  assert.equal(new Store({ file, settings: settings() }).state.player.queuePanel, 'pinned');
   fs.rmSync(dir, { recursive: true });
 });
 
@@ -142,17 +145,55 @@ test('readd com nada tocando começa a tocar', () => {
   assert.equal(s.state.player.current.id, r.id);
 });
 
-test('volumes de voz e banda (spec 007) e da música original (spec 014) têm padrão, limites e sobrevivem a reinício', () => {
+test('volumes: começam no inicial do admin, e o que alguém muda fica guardado na música (spec 024)', () => {
+  const settings = new Settings();
+  const volumes = new Volumes();
+  const s = new Store({ settings, volumes });
+  assert.deepEqual(s.state.player.mix, { vocals: 0, band: 1, original: 1 });
+  assert.throws(() => s.setMix({ vocals: 0.3 }), /tocando/);
+  s.add(v('a'), 'Ana');
+  s.add(v('b'), 'Bia');
+  s.setMix({ vocals: 0.3 });
+  s.setMix({ band: 2 });
+  s.setMix({ band: 0.8 });
+  s.setSettings({ mix: { vocals: 0.1, original: 0.5 } }); // vale na hora só no que ninguém mudou
+  assert.deepEqual(s.state.player.mix, { vocals: 0.3, band: 0.8, original: 0.5 });
+  s.next();
+  assert.deepEqual(s.state.player.mix, { vocals: 0.1, band: 1, original: 0.5 });
+  s.newParty();
+  assert.deepEqual([s.state.queue.length, s.state.history.length, s.state.player.current], [0, 0, null]);
+  s.add(v('a'), 'Ana');
+  assert.deepEqual(s.state.player.mix, { vocals: 0.3, band: 0.8, original: 0.5 });
+});
+
+test('o volume único de antes da spec 024 vira o inicial', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'karaoke-'));
   const file = path.join(dir, 'state.json');
-  const s1 = new Store({ file });
-  assert.deepEqual(s1.state.player.mix, { vocals: 0, band: 1, original: 1 });
-  s1.setMix({ vocals: 0.3 });
-  s1.setMix({ band: 2 });
-  s1.setMix({ original: 0.4 });
-  s1.saveNow();
-  assert.deepEqual(new Store({ file }).state.player.mix, { vocals: 0.3, band: 1, original: 0.4 });
+  fs.writeFileSync(file, JSON.stringify({ queue: [], player: { mix: { vocals: 0.25, band: 1, original: 0.4 } } }));
+  assert.deepEqual(new Store({ file }).state.player.mix, { vocals: 0.25, band: 1, original: 0.4 });
   fs.rmSync(dir, { recursive: true });
+});
+
+test('limite por pessoa e revezamento valem ao entrar na fila (spec 024)', () => {
+  const s = new Store();
+  s.add(v('a'), 'Ana'); // toca
+  for (const n of ['b', 'c']) s.add(v(n), 'Ana');
+  s.setSettings({ limit: 2, rotate: true });
+  assert.throws(() => s.add(v('d'), 'ana'), /limite é 2/);
+  s.add(v('e'), 'Bia');
+  assert.deepEqual(s.state.queue.map((i) => i.singer), ['Bia', 'Ana', 'Ana']);
+  s.setSettings({ limit: 0 });
+  assert.throws(() => s.add(v('f'), 'Caio'), /fechada/);
+});
+
+test('letra escondida em karaokê pode ser desligada no admin (spec 024)', () => {
+  const s = new Store();
+  const k = s.add({ ...v('k'), title: 'Evidências karaokê' }, 'Ana');
+  assert.equal(k.showLyrics, false);
+  s.setSettings({ hideKaraoke: false });
+  assert.equal(k.showLyrics, undefined);
+  s.setSettings({ hideKaraoke: true });
+  assert.equal(k.showLyrics, false);
 });
 
 test('modo de áudio por item (spec 007 RF-011): add, troca e readd mantém', () => {

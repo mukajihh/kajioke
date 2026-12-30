@@ -26,7 +26,8 @@ Sem sobreposição, a banda teve 16 saltos fortes nas emendas. Com 1 s, nenhum.
 - **Uma escolha para a festa**: a primeira versão deixava cada pessoa pedir o coro. O Murillo preferiu esconder isso de quem usa e deixar só no admin.
 - **Cache**: continua uma pasta por vídeo, e `meta.json` diz o modelo. Entre Rápido e Detalhado, as faixas valem uma pela outra. Ao entrar no coro ou sair dele, a música é refeita. Guardar as duas versões dobraria o espaço sem necessidade.
 - **Placa de vídeo**: quem sabe é o PyTorch. `separar.py --dispositivo` responde `cuda`, `mps` ou `cpu` uma vez, ao iniciar.
-- **Onde fica a escolha**: `data/separacao.json`, com `model` (`fast`, `detailed` ou `choir`), lido ao abrir. Sem o arquivo, vale o padrão. A tela é a spec 024.
+- **Onde fica a escolha**: `model` (`fast`, `detailed` ou `choir`) em `data/config.json`, trocado na tela de admin (spec 024). Sem escolha, vale o padrão.
+- **Medido num Mac M4**, músicas de cerca de 4 min, sem downloads: Rápido 48 s e 39 s; Detalhado 2 min; Com coro 1 min 10 s e 1 min 02 s. O Rápido passou 3 s da meta do CS-001 em uma das duas músicas. Nenhuma emenda com salto.
 - **Biblioteca antiga**: se a instalada não aceitar a emenda, `--dispositivo` responde sem `coro` e vale o padrão do computador.
 - **Voz com coro**: `vocals.ogg` tem só a voz principal, que é a que importa para a voz guia e para a letra pintada.
 
