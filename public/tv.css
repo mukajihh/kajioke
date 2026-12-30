@@ -212,7 +212,7 @@ body.mouse-active .pb-buttons { display:flex; }
 .toast { position:fixed; z-index:16; top:calc(var(--u) * 60); left:calc(var(--u) * 80); right:calc(var(--u) * 80); display:flex; align-items:center; gap:calc(var(--u) * 24); padding:calc(var(--u) * 28) calc(var(--u) * 32); border-radius:calc(var(--u) * 22); background:var(--bg); font-weight:600; visibility:hidden; transform:translateY(-200%); transition:transform .3s ease, visibility 0s .3s; }
 .toast.show { visibility:visible; transform:none; transition:transform .3s ease; }
 /* Sobre o vídeo, o aviso ocupa só a faixa de cima (spec 019) */
-body.on-video .toast { top:calc(var(--u) * 20); left:var(--edge); right:var(--edge); min-height:calc(var(--u) * 80); padding:0 calc(var(--u) * 24); font-size:calc(var(--u) * 28); line-height:1.2; }
+body.on-video .toast { top:calc(var(--u) * 20); left:var(--edge); right:var(--edge); min-height:calc(var(--u) * 80); border-radius:calc(var(--u) * 12); padding:0 calc(var(--u) * 24); font-size:calc(var(--u) * 28); line-height:1.2; }
 .toast .icon { color:var(--yellow); font-size:calc(var(--u) * 40); }
 /* O aviso ocupa o topo: a contagem e a música descem */
 body:has(.toast.show) .next-screen { padding-top:calc(var(--u) * 240); }
