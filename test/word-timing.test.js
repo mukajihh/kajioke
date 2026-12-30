@@ -72,9 +72,9 @@ test('applyVoice: quando a voz não bate com a letra, tudo fica como antes', () 
 });
 
 test('voiceJobs: só músicas separadas, com letra sincronizada e sem tempo por palavra', () => {
-  const it = (videoId, l, separate = true) => ({ separate, video: { videoId }, lyrics: l });
-  const jobs = voiceJobs({ player: { current: it('a', lyrics) }, queue: [it('b', lyrics, false), it('c', { ...lyrics, timing: 'words' }), it('d', null), it('e', { ...lyrics, synced: [] })] });
-  assert.deepEqual(jobs.map((j) => j.videoId), ['a']);
+  const it = (id, l, sound = 'band') => ({ sound, video: { videoId: id.repeat(11) }, lyrics: l });
+  const jobs = voiceJobs({ player: { current: it('a', lyrics) }, queue: [it('b', lyrics, 'original'), it('c', { ...lyrics, timing: 'words' }), it('d', null), it('e', { ...lyrics, synced: [] }), it('f', lyrics, 'choir')] });
+  assert.deepEqual(jobs.map((j) => j.stem), ['aaaaaaaaaaa', 'fffffffffff~coro']);
 });
 
 test('withoutWords não mexe no item original', () => {

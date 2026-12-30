@@ -254,11 +254,7 @@
         <input id="add-singer" maxlength="30" placeholder="Como te chamam?" autocomplete="nickname">
         <small id="add-name-hint">Ele aparece na TV quando chegar a sua vez.</small>
       </div>
-      <fieldset id="add-sound" class="choices hidden">
-        <legend>O que você quer ouvir?</legend>
-        <label><input type="radio" name="sound" value="1"><svg class="icon" aria-hidden="true"><use href="/icons.svg#guitar"/></svg><span class="row-text"><b>Só a banda</b><small id="add-band-hint"></small></span><i class="dot"><svg class="icon" aria-hidden="true"><use href="/icons.svg#check"/></svg></i></label>
-        <label><input type="radio" name="sound" value="0"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mic-vocal"/></svg><span class="row-text"><b>Música original</b><small>Toca como está no YouTube.</small></span><i class="dot"><svg class="icon" aria-hidden="true"><use href="/icons.svg#check"/></svg></i></label>
-      </fieldset>
+      <fieldset id="add-sound" class="choices hidden"></fieldset>
       <div id="add-who" class="row"><span>Quem canta</span><button type="button" id="add-who-edit" class="who-edit"><b id="add-who-name"></b><svg class="icon" aria-hidden="true"><use href="/icons.svg#pencil"/></svg></button></div>
       <button id="add-ok" class="btn primary"><span>Entrar na fila</span></button>
       <p id="add-when" class="note center"></p>
@@ -281,10 +277,17 @@
     <div class="menu">
       <button id="opt-first"><svg class="icon" aria-hidden="true"><use href="/icons.svg#arrow-up-to-line"/></svg><span class="row-text"><b>Cantar em seguida</b><small>Vai para o começo da fila</small></span></button>
       <button id="opt-lyrics"><svg class="icon" aria-hidden="true"><use href="/icons.svg#captions"/></svg><span class="row-text"><b>Trocar a letra</b><small id="opt-lyrics-info"></small></span><svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-right"/></svg></button>
-      <button id="opt-sound"><svg class="icon" aria-hidden="true"><use href="/icons.svg#guitar"/></svg><span class="row-text"><b id="opt-sound-title"></b><small id="opt-sound-info"></small></span></button>
+      <button id="opt-sound"><svg class="icon" aria-hidden="true"><use href="/icons.svg#guitar"/></svg><span class="row-text"><b id="opt-sound-title"></b><small id="opt-sound-info"></small></span><svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-right"/></svg></button>
       <button id="opt-away" class="hidden"><svg class="icon" aria-hidden="true"><use href="/icons.svg#coffee"/></svg><span class="row-text"><b id="opt-away-title"></b><small id="opt-away-info"></small></span></button>
       <button id="opt-remove" class="danger"><svg class="icon" aria-hidden="true"><use href="/icons.svg#trash-2"/></svg><b>Tirar da fila</b></button>
     </div>
+    <button data-close class="btn">Fechar</button>
+  </dialog>
+
+  <!-- Trocar o som de uma música da fila -->
+  <dialog id="sound" class="sheet" aria-labelledby="sound-title">
+    <header class="song"><img id="sound-thumb" alt=""><span class="row-text"><b id="sound-title"></b><small id="sound-info"></small></span></header>
+    <fieldset id="sound-choices" class="choices"></fieldset>
     <button data-close class="btn">Fechar</button>
   </dialog>
 

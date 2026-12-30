@@ -1,6 +1,7 @@
 /* global io, K */
 import { etaList, minutesLabel, nextTurn, queueEnd } from '/queue-eta.js';
 import { activeQueue, isAway, nextIndex, sameSinger } from '/away.js';
+import { prepText } from '/stem-models.js';
 import { shortTitle, songParts } from '/title.js';
 import { captionFor, captionLabel, pickTrack } from '/captions.js';
 
@@ -241,6 +242,24 @@ $('#results').addEventListener('click', (e) => {
   if (btn) openAdd(results[btn.dataset.i]);
 });
 
+// ---------- O que você quer ouvir? (spec 023) ----------
+const SOUND_NAMES = { band: 'só a banda', choir: 'banda com coro', original: 'música original' };
+/** Som da banda que a pessoa prefere: a última escolha dela neste celular. */
+const mySound = () => (localStorage.getItem('sound') === 'choir' && state?.stems?.choir ? 'choir' : 'band');
+/** Desenha as opções. Banda com coro só aparece onde está ligada, ou se a música já foi pedida assim. */
+function renderSounds(el, { value, karaoke = false }) {
+  const { choir, seconds } = state.stems;
+  const hint = (text, s) => `${text} ${prepText(s) || 'É preparada enquanto você espera.'}`;
+  const options = [
+    ['band', icon('guitar'), 'Só a banda', karaoke ? 'Esta versão já deve vir sem a voz do artista.' : hint('Sem nenhuma voz.', seconds?.band)],
+    ...(choir || value === 'choir' ? [['choir', icon('users'), 'Banda com coro', hint('Ficam só os vocais de apoio.', seconds?.choir)]] : []),
+    ['original', icon('mic-vocal'), 'Música original', 'Toca como está no YouTube.'],
+  ];
+  setHtml(el, `<legend>O que você quer ouvir?</legend>${options.map(([id, svg, name, text]) => `
+    <label><input type="radio" name="${el.id}" value="${id}">${svg}<span class="row-text"><b>${name}</b><small>${text}</small></span><i class="dot">${icon('check')}</i></label>`).join('')}`);
+  el.querySelector(`input[value="${value}"]`).checked = true;
+}
+
 // ---------- Entrar na fila ----------
 let adding = null;
 function openAdd(video) {
@@ -251,10 +270,8 @@ function openAdd(video) {
   $('#add-title').textContent = shortTitle(video.title);
   $('#add-info').textContent = videoInfo(video);
   $('#add-sound').classList.toggle('hidden', !stems);
-  $('#add-band-hint').textContent = karaoke ? 'Esta versão já deve vir sem a voz do artista.' : 'Sem a voz do artista. A banda é preparada enquanto você espera.';
   // Versão karaokê já vem sem voz: não vale a pena separar.
-  const band = !karaoke && localStorage.getItem('sound') !== 'original';
-  $(`#add-sound input[value="${band ? 1 : 0}"]`).checked = true;
+  if (stems) renderSounds($('#add-sound'), { value: karaoke || localStorage.getItem('sound') === 'original' ? 'original' : mySound(), karaoke });
   $('#add-singer').value = myName();
   showNameField(!myName());
   renderAdd();
@@ -294,12 +311,12 @@ $('#add-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const singer = $('#add-singer').value.trim();
   if (!singer) { showNameField(true); return $('#add-singer').focus(); }
-  const separate = Boolean(state?.stems?.enabled) && $('#add-sound input[value="1"]').checked;
-  if (state?.stems?.enabled && adding.kind !== 'karaoke') localStorage.setItem('sound', separate ? 'band' : 'original');
+  const sound = (state?.stems?.enabled && $('#add-sound input:checked')?.value) || 'original';
+  if (state?.stems?.enabled && adding.kind !== 'karaoke') localStorage.setItem('sound', sound);
   const video = adding;
   $('#add-ok').disabled = true;
   setTimeout(() => { $('#add-ok').disabled = false; }, 1200); // evita entrar duas vezes com um toque duplo
-  send('queue:add', { video, singer, separate }, ({ item }) => {
+  send('queue:add', { video, singer, sound }, ({ item }) => {
     if (!myName()) saveName(singer);
     $('#add').close();
     joined(item);
@@ -332,6 +349,7 @@ function render() {
   renderResults();
   renderHistory();
   renderOptions();
+  renderSoundSheet();
   renderControl();
   renderTimes();
 }
@@ -395,8 +413,8 @@ function renderHistory() {
 function songStatus(item) {
   const out = [];
   if (state.stems?.enabled) {
-    const info = K.stemInfo(state, item.video.videoId);
-    if (!item.separate) { if (item.lyricsStatus !== 'none') out.push('música original'); }
+    const info = K.stemInfo(state, item);
+    if (item.sound === 'original') { if (item.lyricsStatus !== 'none') out.push('música original'); }
     else if (info.failed) out.push('original, não deu para separar');
     else out.push(info.ready ? info.label : info.progress ? `preparando, ${info.progress}%` : 'banda na espera');
   }
@@ -529,8 +547,8 @@ function renderOptions() {
   awayLabels('#opt-away', away);
   setText('#opt-lyrics-info', lyricsText(item));
   $('#opt-sound').classList.toggle('hidden', !state.stems?.enabled);
-  setText('#opt-sound-title', item.separate ? 'Som: só a banda' : 'Som: música original');
-  setText('#opt-sound-info', item.separate ? 'Toque para ouvir a música original' : 'Toque para tirar a voz do artista');
+  setText('#opt-sound-title', `Som: ${SOUND_NAMES[item.sound]}`);
+  setText('#opt-sound-info', state.stems?.choir ? 'Banda, banda com coro ou original' : 'Só a banda ou original');
 }
 const optionsItem = () => state.queue.find((x) => x.id === optionsId);
 $('#opt-first').addEventListener('click', () => {
@@ -539,7 +557,19 @@ $('#opt-first').addEventListener('click', () => {
   if (item) send('queue:move', { id: item.id, to: 0 }, () => toast(`${item.singer} canta em seguida`));
 });
 $('#opt-lyrics').addEventListener('click', () => { const item = optionsItem(); $('#options').close(); openLyricsPicker(item); });
-$('#opt-sound').addEventListener('click', () => { const item = optionsItem(); if (item) setAudio(item, !item.separate); });
+let soundId = null;
+$('#opt-sound').addEventListener('click', () => { soundId = optionsId; $('#options').close(); renderSoundSheet(); if (soundId) openDialog($('#sound')); });
+$('#sound').addEventListener('close', () => { soundId = null; });
+$('#sound-choices').addEventListener('change', (e) => { const item = state.queue.find((x) => x.id === soundId); if (item) setAudio(item, e.target.value); });
+function renderSoundSheet() {
+  if (!soundId) return;
+  const item = state.queue.find((x) => x.id === soundId);
+  if (!item || !state.stems?.enabled) { soundId = null; return $('#sound').close(); }
+  $('#sound-thumb').src = item.video.thumbnail;
+  setText('#sound-title', shortTitle(item.video.title));
+  setText('#sound-info', item.singer);
+  renderSounds($('#sound-choices'), { value: item.sound });
+}
 function setMyAway(away) {
   send('singer:away', { singer: myName(), away }, () => toast(away ? 'Você está ausente. A fila passa direto por você.' : 'Você voltou para a fila'));
 }
@@ -551,7 +581,7 @@ $('#opt-remove').addEventListener('click', () => {
   if (item) send('queue:remove', { id: item.id }, () => toast(`${shortTitle(item.video.title)} saiu da fila`));
 });
 const lyricsText = (item) => captionFor(item) ? `Legenda do YouTube, ${captionLabel(captionFor(item))}` : [item.lyrics?.artist, K.lyricsLabel(item)].filter(Boolean).join(', ');
-const setAudio = (item, separate) => send('queue:audio', { id: item.id, separate });
+const setAudio = (item, sound) => send('queue:audio', { id: item.id, sound });
 
 // ---------- Barra roxa e Controle ----------
 function openControl() {
@@ -592,7 +622,7 @@ function renderPlaying() {
   if (!cur) { if ($('#control').open) $('#control').close(); return; }
   const waiting = isWaiting();
   const live = Boolean(duration); // a TV já está tocando
-  const stem = K.stemInfo(state, cur.video.videoId);
+  const stem = K.stemInfo(state, cur);
   const title = shortTitle(cur.video.title);
   const part = waiting ? stem.progress / 100 : duration ? position / duration : 0;
   const paused = status === 'paused';
@@ -664,9 +694,9 @@ const setRadio = (attr, value) => $$(`[data-${attr}]`).forEach((b) => b.setAttri
 
 function renderSound(cur) {
   const enabled = Boolean(state.stems?.enabled);
-  const info = K.stemInfo(state, cur.video.videoId);
-  const ready = Boolean(cur.separate && info.ready);
-  const card = !cur.separate ? ['Tocando a música original', 'Dá para tirar a voz do artista. A troca acontece sozinha quando a banda ficar pronta.', 'Tirar a voz do artista']
+  const info = K.stemInfo(state, cur);
+  const { ready } = info;
+  const card = cur.sound === 'original' ? ['Tocando a música original', 'Dá para tirar a voz do artista. A troca acontece sozinha quando a banda ficar pronta.', 'Tirar a voz do artista']
     : info.failed ? ['Não deu para separar esta música', 'Ela toca com a voz do artista. Outra versão da música pode funcionar.', '']
       : isWaiting() ? ['Não quer esperar?', 'Comece já com a música original. Quando quiser, dá para tirar a voz aqui mesmo.', 'Tocar a original agora']
         : [`Preparando a banda, ${info.progress}%`, 'Por enquanto toca a música original. A troca acontece sozinha.', 'Ficar com a original'];
@@ -686,8 +716,8 @@ function renderSound(cur) {
   $('#tone-reset').disabled = !cur.tone;
   setHtml($('#tone-ruler'), Array.from({ length: 13 }, (_, i) => i - 6).map((n) => (n === cur.tone && n ? `<i class="at"><span>${K.fmtTone(n)}</span></i>` : `<i class="${n ? '' : 'zero'}"></i>`)).join(''));
 }
-$('#sound-card-btn').addEventListener('click', () => { const cur = state.player.current; if (cur) setAudio(cur, !cur.separate); });
-$('#use-original').addEventListener('click', () => { const cur = state.player.current; if (cur) setAudio(cur, false); });
+$('#sound-card-btn').addEventListener('click', () => { const cur = state.player.current; if (cur) setAudio(cur, cur.sound === 'original' ? mySound() : 'original'); });
+$('#use-original').addEventListener('click', () => { const cur = state.player.current; if (cur) setAudio(cur, 'original'); });
 
 let slider = null; // volume que está sob o dedo
 function paintSlider(kind, value) {

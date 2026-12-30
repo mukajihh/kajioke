@@ -22,9 +22,11 @@ Sem sobreposição, a banda teve 16 saltos fortes nas emendas. Com 1 s, nenhum.
 ## Decisões
 - **Rápido no lugar do MelBand no Mac**: o Murillo comparou os quatro e não sentiu muita diferença entre os que tiram todas as vozes.
 - **BS-Roformer continua o padrão fora do Mac** até o teste no Windows. Trocar depois é mudar uma linha da tabela.
-- **Sobreposição de 1 s**: a biblioteca só aceita números inteiros para `overlap`, então `scripts/separar.py` troca uma função interna dela. Por isso a versão fica fixa em `audio-separator==0.49.1`, a do teste. O protótipo está em `kajioke-teste-modelos`, no Mac do Murillo.
+- **Sobreposição de 1 s**: a biblioteca só aceita números inteiros para `overlap`, então `scripts/separar.py` troca uma função interna dela. Por isso a versão fica fixa em `audio-separator==0.49.1`, a do teste. A 0.49.2 mudou o nome da função da janela, e o script aceita as duas. Os scripts do teste estão em `data/diagnostico/modelos-separacao`, no clone do Mac do Murillo.
 - **Chave do cache**: `data/stems/<id>/` continua sendo só a banda, para aproveitar o que já existe. Com coro fica em `data/stems/<id>~coro/`.
 - **Placa de vídeo**: quem sabe é o PyTorch. `separar.py --dispositivo` responde `cuda`, `mps` ou `cpu` uma vez, ao iniciar.
+- **Escolhas da festa**: `data/separacao.json` guarda `band` (`fast` ou `detailed`) e `choir` (`true` ou `false`). Sem o arquivo, vale o padrão. A tela é a spec 024.
+- **Biblioteca antiga**: se a instalada não aceitar a emenda, `--dispositivo` responde sem `coro` e a opção não aparece.
 - **Voz com coro**: `vocals.ogg` tem só a voz principal, que é a que importa para a voz guia e para a letra pintada.
 
 ## Verificação da Constituição
@@ -56,4 +58,3 @@ Sem sobreposição, a banda teve 16 saltos fortes nas emendas. Com 1 s, nenhum.
 - Uma atualização do `audio-separator` pode quebrar a troca da função interna. A versão fixa evita, e um teste confere se a função existe.
 - Duas versões da mesma música ocupam o dobro no cache. O limite de espaço continua valendo.
 - Foram só 2 músicas no teste. Em dueto, parte da segunda voz pode ficar na banda com coro.
-- O [PR 163](https://github.com/mukajihh/kajioke/pull/163) mexe em `src/stems.js` e `src/word-timing.js`. É melhor começar depois que ele entrar.

@@ -103,7 +103,7 @@ test('tempo das palavras: reaproveita o que está guardado e não segura nada se
     fs.writeFileSync(path.join(dir, id, 'meta.json'), JSON.stringify({ key: { tonic: 9, mode: 'minor', confidence: 0.65 } }));
     const found = { lyricsId: 7, shift: 0, agree: 1, lines: [[[1, 2]]] };
     fs.writeFileSync(path.join(dir, id, 'palavras.json'), JSON.stringify(found));
-    const songs = [{ videoId: id, lyrics: { id: 7, synced: [{ t: 1, text: 'oi' }] } }];
+    const songs = [{ videoId: id, stem: id, lyrics: { id: 7, synced: [{ t: 1, text: 'oi' }] } }];
     const make = (onWords) => new StemsService({ root, dir, onWords, log: { log() {}, warn() {} } });
 
     const semModelo = make(() => assert.fail('não devia ter resultado'));
@@ -128,4 +128,88 @@ test('tempo das palavras: reaproveita o que está guardado e não segura nada se
     for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+/** Serviço com as ferramentas trocadas por funções: `separate(args)` faz o papel de separar.py. */
+async function fakeService({ device = 'mps coro', models = [], separate = () => {}, options }, use) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'karaoke-stems-'));
+  const fake = path.join(root, 'fake');
+  fs.writeFileSync(fake, '');
+  const env = { KARAOKE_YTDLP: fake, KARAOKE_FFMPEG: fake, KARAOKE_PYTHON: fake };
+  const saved = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
+  Object.assign(process.env, env);
+  const modelsDir = path.join(root, '.separador', 'models');
+  fs.mkdirSync(modelsDir, { recursive: true });
+  for (const m of models) fs.writeFileSync(path.join(modelsDir, m), 'x');
+  if (options) fs.writeFileSync(path.join(root, 'separacao.json'), JSON.stringify(options));
+  const calls = [];
+  class Fake extends StemsService {
+    async _run(_cmd, args) {
+      await new Promise((r) => setImmediate(r));
+      if (args.includes('--dispositivo')) return `DISPOSITIVO ${device}`;
+      if (args.includes('--baixar')) { calls.push(['baixar', args.at(-1)]); fs.writeFileSync(path.join(modelsDir, args.at(-1)), 'x'); return ''; }
+      if (args.includes('--no-playlist')) { fs.writeFileSync(args[args.indexOf('-o') + 1].replace('%(ext)s', 'wav'), 'x'); return ''; }
+      if (!args[1].endsWith('separar.py')) return '{}';
+      calls.push(['separar', args[5], args[6] ?? null]);
+      separate(args[5]);
+      for (const s of ['vocals', 'instrumental']) fs.writeFileSync(path.join(args[3], `${s}.ogg`), 'x');
+      return 'OK mps 30.4';
+    }
+  }
+  const make = () => new Fake({ root, dir: path.join(root, 'stems'), log: { log() {}, warn() {} } });
+  try {
+    await use({ svc: make(), make, calls });
+  } finally {
+    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+const until = async (ok) => { for (let i = 0; i < 400 && !ok(); i++) await new Promise((r) => setTimeout(r, 5)); assert.ok(ok(), 'demorou demais'); };
+const FAST = 'UVR-MDX-NET-Voc_FT.onnx';
+const DETAILED = 'vocals_mel_band_roformer.ckpt';
+const CHOIR = 'mel_band_roformer_karaoke_gabox.ckpt';
+const A = 'aaaaaaaaaaa';
+
+test('só a banda e com coro do mesmo vídeo são separados cada um com o seu modelo, e o tempo fica guardado (spec 023)', () => fakeService({}, async ({ svc, make, calls }) => {
+  svc.sync([A, `${A}~coro`]);
+  await until(() => svc.isReady(A) && svc.isReady(`${A}~coro`) && !svc.running);
+  assert.deepEqual(calls, [['separar', FAST, null], ['separar', CHOIR, '1']]);
+  assert.equal(svc.choir, true);
+  assert.deepEqual(svc.publicState().seconds, { band: 30, choir: 30 });
+  const again = make(); // reabriu o Kajiokê
+  await until(() => again.device);
+  assert.ok(again.isReady(`${A}~coro`));
+  assert.deepEqual(again.publicState().seconds, { band: 30, choir: 30 });
+}));
+
+test('quem já tinha o modelo anterior continua com ele enquanto o Rápido baixa (spec 023)', () => fakeService({ models: [DETAILED] }, async ({ svc, calls }) => {
+  svc.sync([A]);
+  await until(() => svc.isReady(A) && !svc.running && !svc.downloadChild && !svc.downloads[FAST]);
+  assert.deepEqual([...calls].sort(), [['baixar', FAST], ['separar', DETAILED, null]]);
+  svc.sync(['bbbbbbbbbbb']);
+  await until(() => svc.isReady('bbbbbbbbbbb'));
+  assert.deepEqual(calls.at(-1), ['separar', FAST, null]);
+}));
+
+test('modelo escolhido falhou: tenta o padrão; se todos falham, toca a original (spec 023)', () => {
+  const broken = new Set([DETAILED]);
+  return fakeService({ models: [DETAILED, FAST], options: { band: 'detailed' }, separate: (m) => { if (broken.has(m)) throw new Error('falhou'); } }, async ({ svc, calls }) => {
+    svc.sync([A]);
+    await until(() => svc.isReady(A));
+    assert.deepEqual(calls.map((c) => c[1]), [DETAILED, FAST]);
+    broken.add(FAST);
+    svc.sync(['bbbbbbbbbbb']);
+    await until(() => svc.statuses.bbbbbbbbbbb?.status === 'error');
+  });
+});
+
+test('sem placa de vídeo compatível, o coro começa desligado e vira só a banda (spec 023)', async () => {
+  await fakeService({ device: 'cpu coro' }, async ({ svc }) => {
+    await until(() => svc.device);
+    assert.equal(svc.choir, false);
+    assert.equal(svc.allowed('choir'), 'band');
+    assert.equal(svc.allowed('original'), 'original');
+  });
+  await fakeService({ device: 'cpu coro', options: { choir: true } }, async ({ svc }) => { await until(() => svc.device); assert.equal(svc.choir, true); });
+  await fakeService({ device: 'mps', options: { choir: true } }, async ({ svc }) => { await until(() => svc.device); assert.equal(svc.choir, false); }); // biblioteca antiga
 });

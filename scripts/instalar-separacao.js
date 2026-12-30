@@ -7,7 +7,7 @@
 //    audio-separator e PyTorch (CUDA quando há placa NVIDIA).
 // 3. Grava .separador/config.json com os caminhos, que o servidor lê ao iniciar.
 //
-// Ocupa de 1 GB (só CPU) a ~5 GB (com CUDA), mais 640 a 900 MB do modelo no primeiro uso.
+// Ocupa de 1 GB (só CPU) a ~5 GB (com CUDA), mais 67 a 640 MB do modelo no primeiro uso, e 913 MB do modelo com coro se alguém pedir.
 import { spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -20,6 +20,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SEP = path.join(appHome(ROOT), '.separador'); // no app instalado, fica na pasta do usuário (spec 008)
 const IS_WIN = process.platform === 'win32';
 const IS_MAC = process.platform === 'darwin';
+// Versão fixa: a banda com coro troca partes internas dela (scripts/separar.py, spec 023). Teste antes de mudar.
+const SEPARATOR = '0.49.1';
 const TORCH_CUDA_INDEX = 'https://download.pytorch.org/whl/cu128';
 
 const BIN = path.join(SEP, 'bin'); // macOS: ferramentas baixadas por este script
@@ -144,7 +146,7 @@ async function main() {
   const overrides = path.join(SEP, 'sem-diffq.txt');
   fs.writeFileSync(overrides, "diffq; sys_platform == 'never'\n");
   // torchaudio: acha o tempo das palavras na voz (spec 015).
-  run(uv, ['pip', 'install', '--python', python, '--override', overrides, nvidia ? 'audio-separator[gpu]' : 'audio-separator[cpu]', 'audioread', 'torchaudio'], { env });
+  run(uv, ['pip', 'install', '--python', python, '--override', overrides, `audio-separator[${nvidia ? 'gpu' : 'cpu'}]==${SEPARATOR}`, 'audioread', 'torchaudio'], { env });
   const hasCudaTorch = () => spawnSync(python, ['-I', '-c', 'import torch, sys; sys.exit(0 if torch.cuda.is_available() else 1)'], { stdio: 'ignore' }).status === 0;
   if (nvidia && !hasCudaTorch()) {
     log('Instalando PyTorch com CUDA (download grande, alguns minutos)');
@@ -156,7 +158,7 @@ async function main() {
 
   fs.writeFileSync(path.join(SEP, 'config.json'), JSON.stringify({ ytdlp, ffmpeg, python }, null, 2));
   console.log('\n✅ Pronto! Feche e abra o karaokê de novo (ou npm start). O terminal deve mostrar "Voz e banda: separação ligada".');
-  console.log('   O modelo de separação (640 a 900 MB) é baixado na primeira música.\n');
+  console.log('   O modelo de separação (67 MB no Mac com Apple Silicon, 640 MB nos outros) é baixado na primeira música.\n');
 }
 
 try {

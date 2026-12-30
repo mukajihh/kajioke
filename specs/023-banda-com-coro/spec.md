@@ -1,6 +1,6 @@
 # Especificação: Banda com coro e modelos de separação
 
-**Branch**: `claude/project-thread-ywtqvz` · **Status**: Rascunho · **Criada em**: 2026-12-30
+**Branch**: `claude/project-thread-ywtqvz` · **Status**: Em implementação · **Criada em**: 2026-12-30
 **Depende de**: [007](../007-separar-voz/spec.md), [013](../013-tom-original/spec.md), [015](../015-letra-pintada/spec.md) · **Constituição**: 2.0.0
 **Desenho**: [entrar na fila](https://www.figma.com/design/nll0dyTdtNJenptsi6Zlvq/?node-id=1-346), [trocar o som na fila](https://www.figma.com/design/nll0dyTdtNJenptsi6Zlvq/?node-id=36-2672), [regras](https://www.figma.com/design/nll0dyTdtNJenptsi6Zlvq/?node-id=33-3490)
 
@@ -33,7 +33,7 @@ Só a banda passa a usar o modelo Rápido, o mais leve de baixar e o que termina
 ### Casos de borda
 - Fila gravada pela versão anterior: o que era "separado" vira só a banda.
 - Músicas já preparadas continuam valendo como só a banda e não são refeitas.
-- O modelo escolhido falhou ou não baixou: tenta o padrão do computador. Se ele também falhar, toca a original, como hoje.
+- O modelo escolhido falhou ou não baixou: tenta o padrão do computador e, depois, outro que já esteja baixado. Se todos falharem, toca a original, como hoje. Com coro só existe um modelo: se ele falhar, toca a original.
 - Computador sem placa de vídeo compatível: a opção com coro começa desligada, porque pode demorar vários minutos.
 - Vídeo de karaokê: continua entrando com o som original por padrão.
 - Coro desligado com músicas com coro na fila: elas terminam como foram pedidas.

@@ -9,6 +9,7 @@ import { normalizeTone, applyToneChange } from './tone.js';
 import { applyVoice } from './word-timing.js';
 import { hasBurnedLyrics } from './burned-lyrics.js';
 import { cleanTracks } from './captions.js';
+import { SOUNDS, soundOf, withSound } from './stem-models.js';
 import { livePosition, seekTarget } from './playback.js';
 import { isAway, nextIndex, pruneAway, setAway } from './away.js';
 
@@ -64,7 +65,8 @@ export class Store {
         mix: normalizeMix(mix),
       };
       // Fila gravada antes da spec 019.
-      this.state.queue = this.state.queue.map((i) => ({ ...karaokeLyrics(i.video), ...i }));
+      this.state.queue = this.state.queue.map((i) => ({ ...karaokeLyrics(i.video), ...withSound(i) })); // e da 023
+      this.state.history = this.state.history.map(withSound);
       // Quem já não tinha música provavelmente era de outra festa.
       this.state.away = pruneAway(raw.away, this.state.queue);
       // Letras que estavam sendo buscadas precisam ser buscadas de novo.
@@ -95,8 +97,8 @@ export class Store {
     return this.state.queue.find((i) => i.id === id) || null;
   }
 
-  /** @param {{separate?: boolean}} [opts] separate: tocar com voz e banda separadas (spec 007) */
-  add(video, singer, { separate = false } = {}) {
+  /** @param {{sound?: string}} [opts] sound: 'band', 'choir' ou 'original' (spec 023) */
+  add(video, singer, { sound } = {}) {
     if (!video || !/^[\w-]{11}$/.test(video.videoId || '')) throw new Error('Vídeo inválido');
     const item = {
       id: randomUUID(),
@@ -112,7 +114,7 @@ export class Store {
       addedAt: Date.now(),
       lyricsStatus: 'pending',
       lyrics: null,
-      separate: Boolean(separate),
+      sound: soundOf({ sound }),
       tone: 0,
       ...karaokeLyrics(video),
     };
@@ -123,7 +125,7 @@ export class Store {
   }
 
   /** Volta uma música do histórico para o fim da fila (spec 006). */
-  readd(historyId, singer, { separate } = {}) {
+  readd(historyId, singer, { sound } = {}) {
     const old = this.state.history.find((h) => h.id === historyId);
     if (!old) throw new Error('Essa música não está mais no histórico');
     const item = {
@@ -136,7 +138,7 @@ export class Store {
       ...(old.lyricsSource && { lyricsSource: old.lyricsSource }),
       ...(old.captionLang && { captionLang: old.captionLang }),
       ...(old.captions && { captions: old.captions }),
-      separate: Boolean(separate ?? old.separate),
+      sound: soundOf(sound ? { sound } : old),
       tone: normalizeTone(old.tone),
       ...karaokeLyrics(old.video),
       ...(old.artist && { artist: old.artist }),
@@ -295,11 +297,12 @@ export class Store {
     return this.state.player.lyricsStyle;
   }
 
-  /** Troca entre áudio original e voz e banda separadas de um item da fila ou do atual (spec 007). */
-  setSeparate(itemId, separate) {
+  /** Troca o som de um item da fila ou do atual: só a banda, banda com coro ou original (spec 023). */
+  setSound(itemId, sound) {
+    if (!SOUNDS.includes(sound)) throw new Error('Opção de som inválida');
     const item = this.findItem(itemId);
     if (!item) throw new Error('Essa música não está mais na fila');
-    if (item.separate !== Boolean(separate)) { item.separate = Boolean(separate); this._changed(); }
+    if (item.sound !== sound) { item.sound = sound; this._changed(); }
     return item;
   }
 
@@ -307,7 +310,7 @@ export class Store {
   setTone(itemId, change) {
     const item = this.findItem(itemId);
     if (!item) throw new Error('Essa música não está mais na fila');
-    if (!item.separate) throw new Error('O tom só muda em músicas com voz e banda separadas');
+    if (item.sound === 'original') throw new Error('O tom só muda em músicas com voz e banda separadas');
     const tone = applyToneChange(item.tone, change);
     if (tone !== item.tone) { item.tone = tone; this._changed(); }
     return tone;

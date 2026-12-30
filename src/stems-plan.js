@@ -1,13 +1,11 @@
 // Lógica pura da separação de voz e banda (spec 007): ordem das tarefas, cache e mix.
 import { alignId } from './word-timing.js';
 import { prepareOrder } from './away.js';
+import { stemKey } from './stem-models.js';
 
 export const DEFAULT_MIX = Object.freeze({ vocals: 0, band: 1, original: 1 }); // original: som do vídeo (spec 014)
 export const GUIDE_VOCALS = 0.25;
 export const STEM_NAMES = ['vocals', 'instrumental'];
-const VIDEO_ID = /^[\w-]{11}$/;
-
-export const isVideoId = (id) => VIDEO_ID.test(String(id || ''));
 
 /** Arredonda para 0,05 e limita a [0, 1]. */
 function level(v, fallback) {
@@ -31,15 +29,9 @@ export function applyMixChange(mix, change = {}) {
   return normalizeMix({ vocals: change.vocals ?? cur.vocals, band: change.band ?? cur.band, original: change.original ?? cur.original });
 }
 
-/** Ids de vídeo que pediram voz e banda separadas, na ordem em que vão tocar (atual primeiro, de quem está ausente por último), sem repetição. */
-export function wantedVideoIds(state) {
-  const out = [];
-  for (const it of prepareOrder(state)) {
-    if (!it?.separate) continue;
-    const id = it.video?.videoId;
-    if (isVideoId(id) && !out.includes(id)) out.push(id);
-  }
-  return out;
+/** Faixas pedidas (ver stemKey), na ordem em que vão tocar (a atual primeiro, de quem está ausente por último), sem repetição. */
+export function wantedStems(state) {
+  return [...new Set(prepareOrder(state).map((it) => stemKey(it.video?.videoId, it.sound)).filter(Boolean))];
 }
 
 /** Próximo vídeo a processar: o primeiro da ordem de tocar que ainda não tem status. */
@@ -53,11 +45,11 @@ export function pickNextKey(wanted, statuses, keys) {
 }
 
 /** Chave do tempo das palavras: a mesma música pode trocar de letra (spec 015). */
-export const wordsKey = ({ videoId, lyrics }) => `${videoId}:${alignId(lyrics)}`;
+export const wordsKey = ({ stem, lyrics }) => `${stem}:${alignId(lyrics)}`;
 
 /** Próxima música já separada que ainda não teve o tempo das palavras procurado (spec 015). */
 export function pickNextWords(songs, statuses, tried) {
-  return songs.find((s) => statuses[s.videoId]?.status === 'ready' && !tried.has(wordsKey(s))) ?? null;
+  return songs.find((s) => statuses[s.stem]?.status === 'ready' && !tried.has(wordsKey(s))) ?? null;
 }
 
 /**

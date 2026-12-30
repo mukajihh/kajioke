@@ -4,6 +4,7 @@
 // 'line' (a voz não bateu com a letra: a linha fica inteira em amarelo).
 import { parse } from 'yaml';
 import { prepareOrder } from './away.js';
+import { stemKey } from './stem-models.js';
 
 /** Parte mínima das linhas que precisa concordar com o mesmo atraso para confiar na voz. */
 export const MIN_AGREE = 0.6;
@@ -82,7 +83,8 @@ export function voiceJobs(state) {
   const out = [];
   for (const it of prepareOrder(state)) {
     const l = it?.lyrics;
-    if (it?.separate && l?.id != null && l.synced?.length && !l.timing) out.push({ videoId: it.video.videoId, lyrics: l });
+    const stem = stemKey(it.video?.videoId, it.sound);
+    if (stem && l?.id != null && l.synced?.length && !l.timing) out.push({ videoId: it.video.videoId, stem, lyrics: l });
   }
   return out;
 }
