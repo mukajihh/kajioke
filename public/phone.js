@@ -607,6 +607,9 @@ function renderControl() {
   setSwitch('#style-by-word', st.byWord);
   $('#romaji-option').classList.toggle('hidden', !cur.lyrics?.romaji || Boolean(captionFor(cur)));
   setSwitch('#style-romaji', st.romaji);
+  const korean = cur.lyrics?.romaji === 'ko';
+  setText('#l-romaji', korean ? 'Letra coreana em alfabeto ocidental' : 'Letra japonesa em romaji');
+  setText('#d-romaji', korean ? 'Convertida pelo app. Desligado, a TV mostra só o coreano.' : 'Convertida pelo app: a leitura de alguns kanjis pode sair errada. Desligado, a TV mostra só o japonês.');
   setText('#offset', K.fmtOffset(lyricsOffset));
   const caption = captionFor(cur);
   setText('#lyrics-name', caption ? 'Legenda do YouTube' : cur.lyrics?.track || 'Sem letra');

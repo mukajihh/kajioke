@@ -32,8 +32,8 @@ export function moveWords(words, map) {
 }
 
 /** A linha como estava antes da conversão, com o mesmo tempo. */
-export function originalLine({ ja, words, ...line }) {
-  if (!ja) return words ? { ...line, words } : line;
-  const back = ja.map.map(([a, b, x, y]) => [x, y, a, b]).filter(([x, y]) => y > x);
-  return { ...line, text: ja.text, ...(words && { words: moveWords(words, back) }) };
+export function originalLine({ original, words, ...line }) {
+  if (!original) return words ? { ...line, words } : line;
+  const back = original.map.map(([a, b, x, y]) => [x, y, a, b]).filter(([x, y]) => y > x);
+  return { ...line, text: original.text, ...(words && { words: moveWords(words, back) }) };
 }

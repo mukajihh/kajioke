@@ -108,8 +108,8 @@ export function applyVoice(lyrics, found) {
 
 /** Letra sem o tempo por palavra nem o original em japonês, que só a música atual da TV usa (o estado vai para todos os celulares). */
 export function withoutWords(item) {
-  if (!item?.lyrics?.synced?.some((l) => l.words || l.ja) && !item?.lyrics?.plainJa) return item;
-  const { plainJa, ...lyrics } = item.lyrics;
+  if (!item?.lyrics?.synced?.some((l) => l.words || l.original) && !item?.lyrics?.plainOriginal) return item;
+  const { plainOriginal, ...lyrics } = item.lyrics;
   return { ...item, lyrics: { ...lyrics, synced: lyrics.synced.map(({ t, text }) => ({ t, text })) } };
 }
 

@@ -1,6 +1,6 @@
-// Converte letras japonesas sem travar o servidor (spec 021).
+// Converte letras japonesas e coreanas sem travar o servidor (spec 021).
 import { Worker } from 'node:worker_threads';
-import { needsRomaji } from './romaji.js';
+import { needsRomaji, romanizeLyrics } from './romaji.js';
 
 const IDLE = 30000;    // ms sem trabalho até devolver a memória do dicionário
 const TIMEOUT = 20000; // ms: depois disso a música segue com a letra em japonês
@@ -11,7 +11,7 @@ let lastId = 0;
 const waiting = new Map(); // id → { resolve, reject }
 
 function start() {
-  const w = new Worker(new URL('./romaji-worker.js', import.meta.url));
+  const w = new Worker(new URL('./romaji-worker.js', import.meta.url), { execArgv: [] });
   const fail = (err) => {
     if (worker !== w) return;
     worker = null;
@@ -47,9 +47,11 @@ function convert(lyrics) {
   });
 }
 
-/** A letra em romaji, se for japonesa. Se a conversão falhar, a mesma letra, como veio. */
+/** A letra em alfabeto ocidental, se for japonesa ou coreana. Se a conversão falhar, a mesma letra, como veio. */
 export async function romanize(lyrics) {
-  if (!needsRomaji(lyrics)) return lyrics;
+  const script = needsRomaji(lyrics);
+  if (!script) return lyrics;
+  if (script === 'ko') return romanizeLyrics(lyrics, null); // o hangul diz o som: não precisa do dicionário
   try { return await convert(lyrics); } catch (err) {
     console.warn(`Romaji: não consegui converter "${lyrics.track}": ${err.message}`);
     return lyrics;

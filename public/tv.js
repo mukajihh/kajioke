@@ -848,7 +848,7 @@ function buildTrack(item) {
   track.innerHTML = '';
   const romaji = state.player.lyricsStyle.romaji;
   lySynced = romaji ? item.lyrics.synced : item.lyrics.synced.map(originalLine);
-  document.body.classList.toggle('ly-ja', Boolean(romaji && item.lyrics.romaji));
+  document.body.classList.toggle('ly-original', Boolean(romaji && item.lyrics.romaji));
   lyLines = lySynced.map((l) => {
     const div = document.createElement('div');
     div.className = 'ly-line';
@@ -863,11 +863,11 @@ function buildTrack(item) {
       span.appendChild(paint);
     }
     div.appendChild(span);
-    if (l.ja) { // o original, pequeno, em cima da linha cantada (spec 021)
-      const ja = document.createElement('small');
-      ja.lang = 'ja';
-      ja.textContent = l.ja.text;
-      div.appendChild(ja);
+    if (l.original) { // o original, pequeno, em cima da linha cantada (spec 021)
+      const original = document.createElement('small');
+      original.lang = item.lyrics.romaji;
+      original.textContent = l.original.text;
+      div.appendChild(original);
     }
     track.appendChild(div);
     return div;
@@ -895,12 +895,12 @@ function fitKey() {
 }
 
 function placeLines(i) {
-  const ja = document.body.classList.contains('ly-ja');
+  const twoScripts = document.body.classList.contains('ly-original');
   for (let j = 0; j < lyLines.length; j++) {
     const d = Math.max(-2, Math.min(2, j - i));
     const r = LY_ROLES[d];
     const el = lyLines[j];
-    el.style.setProperty('--y', `${ja && d < 0 ? r.y - 0.33 : r.y}em`); // abre espaço para o original
+    el.style.setProperty('--y', `${twoScripts && d < 0 ? r.y - 0.33 : r.y}em`); // abre espaço para o original
     el.style.setProperty('--s', r.s);
     el.style.setProperty('--o', r.o);
     el.classList.toggle('cur', d === 0);
@@ -962,7 +962,7 @@ function lyricsFrame() {
     const text = $('#lyrics-plain-text');
     const { romaji } = state.player.lyricsStyle;
     const sig = `${cur.id}:${cur.lyrics.id}:${cur.lyrics.romaji}:${romaji}`;
-    if (plain.dataset.sig !== sig) { text.textContent = (!romaji && cur.lyrics.plainJa) || cur.lyrics.plain; plain.dataset.sig = sig; }
+    if (plain.dataset.sig !== sig) { text.textContent = (!romaji && cur.lyrics.plainOriginal) || cur.lyrics.plain; plain.dataset.sig = sig; }
     const dur = player.getDuration() || 1;
     text.scrollTop = (text.scrollHeight - text.clientHeight) * Math.min(1, Math.max(0, t / dur));
   }

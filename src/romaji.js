@@ -1,7 +1,8 @@
-// Letra japonesa em alfabeto ocidental (spec 021). Lógica pura: quem separa as palavras é passado de fora.
+// Letra japonesa ou coreana em alfabeto ocidental (spec 021). Lógica pura: quem separa as palavras é passado de fora.
 import { moveWords } from './lyrics-paint.js';
+import { HANGUL, romanizeHangul } from './hangul.js';
 
-// Cada linha convertida guarda o original em `ja`: { text, map }, com `map` = [[do caractere, até, do romaji, até], …].
+// Cada linha convertida guarda o original em `original`: { text, map }, com `map` = [[do caractere, até, do romaji, até], …].
 
 const SYLLABLES = new Map(`アa イi ウu エe オo カka キki クku ケke コko サsa シshi スsu セse ソso タta チchi ツtsu テte トto ナna ニni ヌnu ネne ノno
 ハha ヒhi フfu ヘhe ホho マma ミmi ムmu メme モmo ヤya ユyu ヨyo ラra リri ルru レre ロro ワwa ヰi ヱe ヲo ンn ガga ギgi グgu ゲge ゴgo ザza ジji ズzu ゼze ゾzo
@@ -64,13 +65,13 @@ const joins = (t, before) => (t.pos === '助動詞' && !/^(だ|で$|な|です|�
   || (t.detail === '非自立' && /^[てで]/.test(t.text)) // 怯え + てる
   || t.detail === '接尾';
 
-const JAPANESE = /[12１２]人|[\u3041-\u3096\u309d\u309e\u30a1-\u30fa\u30fc-\u30fe\u3005\u3400-\u4dbf\u4e00-\u9fff]+/g;
+const CONVERTIBLE = /[12１２]人|[\uac00-\ud7a3]+|[\u3041-\u3096\u309d\u309e\u30a1-\u30fa\u30fc-\u30fe\u3005\u3400-\u4dbf\u4e00-\u9fff]+/g;
 const KANA = /[\u3041-\u3096\u30a1-\u30fa]/;
 const CJK = /[\u3041-\u3096\u30a1-\u30fa\u3400-\u4dbf\u4e00-\u9fff]/;
 const PUNCTUATION = { '、': ', ', '。': '. ', '「': '"', '」': '" ', '『': '"', '』': '" ', '・': ' ', '〜': '~', '…': '...' };
 
 /**
- * Converte uma linha. O que não é japonês fica como está.
+ * Converte uma linha. O que não é japonês nem coreano fica como está.
  * @param {(text: string) => {text: string, kana: string, pos: string, detail: string}[]} tokenize
  * @returns {{text: string, map: number[][]}}
  */
@@ -84,8 +85,13 @@ export function romanizeLine(line, tokenize) {
       pieces.push({ from: at, to: at + 1, out });
     }
   };
-  for (const m of line.matchAll(JAPANESE)) {
+  for (const m of line.matchAll(CONVERTIBLE)) {
     other(m.index);
+    if (HANGUL.test(m[0])) {
+      for (const [i, out] of romanizeHangul(m[0]).entries()) pieces.push({ from: at, to: ++at, out, glue: i > 0, word: true });
+      continue;
+    }
+    if (!tokenize) continue; // japonês solto numa letra coreana: fica como está
     const tokens = fixReadings(tokenize(m[0]));
     let double = false;
     tokens.forEach((t, i) => {
@@ -114,31 +120,37 @@ export function romanizeLine(line, tokenize) {
   return { text: text.slice(0, end), map: map.map(([a, b, x, y]) => [a, b, Math.min(x, end), Math.min(y, end)]) };
 }
 
-/** É japonês? Só ideogramas pode ser chinês, que às vezes usa um "の" solto. */
-export function isJapanese(texts) {
+/** 'ja', 'ko' ou null. Só ideogramas pode ser chinês, que às vezes usa um "の" solto. */
+export function scriptOf(texts) {
   const cjk = texts.filter((t) => CJK.test(t));
-  return cjk.length > 0 && cjk.filter((t) => KANA.test(t)).length / cjk.length >= 0.3;
+  const kana = cjk.filter((t) => KANA.test(t)).length;
+  const hangul = texts.filter((t) => HANGUL.test(t)).length;
+  if (hangul > kana) return 'ko';
+  return kana > 0 && kana / cjk.length >= 0.3 ? 'ja' : null;
 }
 
 const textsOf = (l) => (l?.synced?.length ? l.synced.map((x) => x.text) : String(l?.plain || '').split('\n'));
 
-/** Esta letra ainda precisa ser convertida? */
-export const needsRomaji = (lyrics) => Boolean(lyrics) && !lyrics.romaji && isJapanese(textsOf(lyrics));
+/** Idioma da letra que ainda precisa ser convertida, ou null. */
+export const needsRomaji = (lyrics) => (!lyrics || lyrics.romaji ? null : scriptOf(textsOf(lyrics)));
 
-/** Letra inteira em romaji, com o tempo de cada trecho. O original fica em `ja` (linhas) e `plainJa`. */
+const has = (text) => CJK.test(text) || HANGUL.test(text);
+
+/** Letra inteira em romaji, com o tempo de cada trecho. O original fica em `original` (linhas) e `plainOriginal`. */
 export function romanizeLyrics(lyrics, tokenize) {
-  if (!needsRomaji(lyrics)) return lyrics;
+  const script = needsRomaji(lyrics);
+  if (!script) return lyrics;
   const { timing, ...rest } = lyrics;
   return {
     ...rest,
-    ...(timing && timing !== 'line' && { timing }), // 'line' = a voz não bateu com o japonês; com o romaji ela pode bater
-    romaji: true,
+    ...(timing && timing !== 'line' && { timing }), // 'line' = a voz não bateu com o original; com o romaji ela pode bater
+    romaji: script,
     synced: (lyrics.synced || []).map((line) => {
-      if (!CJK.test(line.text)) return line;
+      if (!has(line.text)) return line;
       const { text, map } = romanizeLine(line.text, tokenize);
-      return { ...line, text, ...(line.words && { words: moveWords(line.words, map) }), ja: { text: line.text, map } };
+      return { ...line, text, ...(line.words && { words: moveWords(line.words, map) }), original: { text: line.text, map } };
     }),
-    plain: String(lyrics.plain || '').split('\n').map((l) => (CJK.test(l) ? romanizeLine(l, tokenize).text : l)).join('\n'),
-    plainJa: lyrics.plain || '',
+    plain: String(lyrics.plain || '').split('\n').map((l) => (has(l) ? romanizeLine(l, tokenize).text : l)).join('\n'),
+    plainOriginal: lyrics.plain || '',
   };
 }
