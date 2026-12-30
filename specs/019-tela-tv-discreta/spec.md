@@ -30,6 +30,11 @@ Quando algo soa estranho, uma olhada na TV diz se o som é o do vídeo ou o da b
 2. **Dado** uma música pedida no original, **então** a etiqueta diz "Áudio original", em cor neutra.
 3. **Dado** que pediram a banda e o som ainda é o do vídeo, **então** a etiqueta fica amarela e diz o motivo: "Áudio original: preparando a banda" ou "Áudio original: a banda falhou".
 
+### História 5: A música em destaque (Prioridade: P1)
+1. **Dado** um título "Artista - Música" ou "Música - Artista", **então** a TV destaca o nome da música, e o artista vem depois, menor.
+2. **Dado** a próxima música, a fila e o histórico na TV, **então** aparece "Música · Artista".
+3. **Dado** um título que o acervo não reconhece, ou sem internet, **então** vale a ordem mais comum, "Artista - Música".
+
 ### História 3: Tempo para se preparar (Prioridade: P2)
 1. **Dado** a próxima música, **então** a contagem vai de 5 a 0 antes do vídeo.
 
@@ -55,6 +60,7 @@ Quando algo soa estranho, uma olhada na TV diz se o som é o do vídeo ou o da b
 - **RF-007**: A TV NÃO DEVE mais cobrir os últimos 20 segundos do vídeo. Substitui essa parte da spec 005.
 - **RF-008**: Um vídeo é de karaokê quando o título ou o canal diz (karaokê, videokê, Sing King, KaraFun). "Playback" e "instrumental" não contam, porque costumam vir sem letra.
 - **RF-009**: A escolha geral de mostrar a letra NÃO DEVE mudar por causa de um karaokê.
+- **RF-010**: Quando nem o canal nem a letra dizem quem é o artista, o servidor consulta o acervo de letras e guarda a resposta na música da fila.
 
 ## Critérios de sucesso
 - **CS-001**: A interface fixa ocupa, em altura, menos de 100 px de uma tela de 1080 px (antes, até cerca de 300 px).

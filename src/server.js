@@ -8,6 +8,7 @@ import { Server } from 'socket.io';
 import { Store } from './state.js';
 import { shortTitle } from './title.js';
 import { searchVideos, resolveVideo } from './youtube.js';
+import { findArtist } from './song-artist.js';
 import { findLyrics, searchLyrics, getLyricsById } from './lyrics.js';
 import { urlFor, urlsFor, isLoopback, qrDataUrl, qrTerminal, localAddresses } from './network.js';
 import { checkNetwork } from './netcheck.js';
@@ -89,6 +90,11 @@ async function fetchLyricsFor(item) {
   } finally {
     lyricsInFlight.delete(item.id);
   }
+}
+
+/** Confirma quem é o artista quando o título não deixa claro (spec 019). */
+async function fetchArtistFor(item) {
+  if (item && !item.artist) store.setArtist(item.id, await findArtist(item.video));
 }
 
 /** Letra guardada antes da spec 015: procura a mesma letra com o tempo por palavra. */
@@ -196,12 +202,14 @@ io.on('connection', (socket) => {
   socket.on('queue:add', safe(({ video, singer, separate } = {}) => {
     const item = store.add(video, singer, { separate: Boolean(separate) && stems.enabled });
     stems.retry(item.video.videoId);
+    fetchArtistFor(item);
     fetchLyricsFor(item);
     return { item };
   }));
   socket.on('queue:readd', safe(({ historyId, singer, separate } = {}) => {
     const item = store.readd(historyId, singer, { separate: separate == null ? undefined : Boolean(separate) && stems.enabled });
     stems.retry(item.video.videoId);
+    fetchArtistFor(item);
     if (item.lyricsStatus === 'pending') fetchLyricsFor(item);
     else upgradeLyrics(item);
     return { item };
@@ -282,6 +290,7 @@ if (running) {
   process.exit(1);
 }
 for (const item of [store.state.player.current, ...store.state.queue]) {
+  fetchArtistFor(item);
   if (item && (item.lyricsStatus === 'retry' || item.lyricsStatus === 'error')) fetchLyricsFor(item);
 }
 store.advanceIfIdle();

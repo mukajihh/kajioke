@@ -130,6 +130,7 @@ export class Store {
       separate: Boolean(separate ?? old.separate),
       tone: normalizeTone(old.tone),
       ...karaokeLyrics(old.video),
+      ...(old.artist && { artist: old.artist }),
     };
     this.state.queue.push(item);
     this.advanceIfIdle(false);
@@ -245,6 +246,14 @@ export class Store {
     const p = this.state.player;
     const target = typeof p.current?.showLyrics === 'boolean' ? p.current : p;
     target.showLyrics = !target.showLyrics;
+    this._changed();
+  }
+
+  /** Artista confirmado, quando o título não deixa claro (spec 019). */
+  setArtist(itemId, artist) {
+    const item = this.findItem(itemId);
+    if (!item || !artist || item.artist === artist) return;
+    item.artist = artist;
     this._changed();
   }
 

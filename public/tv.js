@@ -1,6 +1,6 @@
 /* global io, K, YT */
 import { TRANSITION, etaList, minutesLabel } from '/queue-eta.js';
-import { shortTitle, songParts } from '/title.js';
+import { songLabel, songParts } from '/title.js';
 import { paintedUntil } from '/lyrics-paint.js';
 import { audioSource } from '/audio-source.js';
 
@@ -185,6 +185,8 @@ function sync() {
     return;
   }
   if (cur.id !== loadedId && !transitionTimer) startTransition(cur);
+  // O artista pode ser confirmado durante a contagem.
+  else if (transitionTimer && cur.id !== loadedId && !$('#next-screen').classList.contains('waiting')) setNextScreen(cur);
 }
 
 let songPaint = null;
@@ -564,7 +566,7 @@ function renderNow() {
   if (cur) {
     showPlaying('now', cur);
   }
-  const title = next ? shortTitle(next.video.title) : 'Escolha uma música pelo celular';
+  const title = next ? songLabel(next) : 'Escolha uma música pelo celular';
   $('#corner-singer').textContent = next ? `Depois, ${next.singer}` : 'Fila vazia';
   $('#corner-title').textContent = title;
   $('#after').classList.toggle('hidden', !next);
@@ -667,7 +669,7 @@ function renderSheet() {
   setHtml($('#sheet-list'), queue.slice(0, SHEET_MAX_ITEMS).map((i, n) => `
     <li class="${n === 0 ? 'first' : ''} ${freshIds.has(i.id) ? 'fresh' : ''}">
       <img src="${esc(i.video.thumbnail)}" alt="">
-      <p><b>${esc(i.singer)}</b><span>${esc(shortTitle(i.video.title))}</span></p>
+      <p><b>${esc(i.singer)}</b><span>${esc(songLabel(i))}</span></p>
       <strong data-eta="${n}"></strong>
     </li>`).join(''));
   const more = queue.length - SHEET_MAX_ITEMS;
@@ -703,7 +705,7 @@ function renderHistory() {
   setHtml($('#hist-list'), (state.history || []).slice(0, HIST_MAX_ITEMS).map((i) => `
     <li>
       <img src="${esc(i.video.thumbnail)}" alt="">
-      <p><b>${esc(i.singer)}</b><span>${esc([shortTitle(i.video.title), K.timeAgo(i.playedAt)].filter(Boolean).join(' · '))}</span></p>
+      <p><b>${esc(i.singer)}</b><span>${esc([songLabel(i), K.timeAgo(i.playedAt)].filter(Boolean).join(' · '))}</span></p>
       <button class="again" data-id="${esc(i.id)}">De novo</button>
     </li>`).join(''));
 }
