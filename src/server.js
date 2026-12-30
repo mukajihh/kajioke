@@ -5,10 +5,10 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
+import { findArtist } from './song-artist.js';
 import { Store } from './state.js';
 import { shortTitle } from './title.js';
 import { searchVideos, resolveVideo } from './youtube.js';
-import { findArtist } from './song-artist.js';
 import { findLyrics, searchLyrics, getLyricsById } from './lyrics.js';
 import { urlFor, urlsFor, isLoopback, qrDataUrl, qrTerminal, localAddresses } from './network.js';
 import { checkNetwork } from './netcheck.js';
@@ -76,6 +76,12 @@ function toast(message, kind = 'info') {
   io.emit('toast', { message, kind });
 }
 
+// ---------- Artista ----------
+/** Confirma quem é o artista quando o título não deixa claro (spec 019). */
+async function fetchArtistFor(item) {
+  if (item && !item.artist) store.setArtist(item.id, await findArtist(item.video));
+}
+
 // ---------- Letras ----------
 const lyricsInFlight = new Set();
 async function fetchLyricsFor(item) {
@@ -90,11 +96,6 @@ async function fetchLyricsFor(item) {
   } finally {
     lyricsInFlight.delete(item.id);
   }
-}
-
-/** Confirma quem é o artista quando o título não deixa claro (spec 019). */
-async function fetchArtistFor(item) {
-  if (item && !item.artist) store.setArtist(item.id, await findArtist(item.video));
 }
 
 /** Letra guardada antes da spec 015: procura a mesma letra com o tempo por palavra. */
