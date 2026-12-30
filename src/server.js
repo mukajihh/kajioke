@@ -126,6 +126,7 @@ app.disable('x-powered-by');
 app.use(express.static(path.join(ROOT, 'public'), { extensions: ['html'] }));
 app.get('/lyrics-style.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'lyrics-style.js')));
 app.get('/lyrics-paint.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'lyrics-paint.js')));
+app.get('/karaoke.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'karaoke.js')));
 app.get('/captions.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'captions.js')));
 app.get('/queue-eta.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'queue-eta.js')));
 app.get('/title.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'title.js')));

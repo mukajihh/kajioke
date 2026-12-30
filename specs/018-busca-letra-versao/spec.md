@@ -27,7 +27,7 @@ Quem canta uma versão ao vivo, acústica ou de karaokê vê a letra daquela gra
 - "Live" no nome da música (Live Forever, Long Live) não é versão.
 - Vídeo que entrou por link não traz a duração: ela vem do YouTube ou, se a consulta falhar, da TV quando ele tocar. A busca espera por ela.
 - Título sem artista: o canal é só um palpite. Se o artista do canal não tiver a letra, ela só vale quando todas as candidatas são do mesmo artista ou têm o mesmo texto.
-- Vídeo de karaokê: a legenda **automática** não entra sozinha, porque sem voz ela sai errada (nos testes, "Cheia de Manias" veio em hindi) e a letra já está na imagem. Dá para ligar à mão.
+- Vídeo de karaokê: a legenda não entra sozinha, porque a letra já está na imagem e ela ficaria por cima. Além disso, sem voz a automática sai errada (nos testes, "Cheia de Manias" veio em hindi). Dá para ligar à mão.
 - O LRCLIB falhou em uma das buscas: as outras continuam. Se nada for encontrado, o resultado é "erro", não "não encontrada".
 - "Cantar de novo" procura outra vez a letra que não tinha sido encontrada. Letras que já estavam no histórico são mantidas.
 
@@ -38,7 +38,7 @@ Quem canta uma versão ao vivo, acústica ou de karaokê vê a letra daquela gra
 - **RF-002**: A busca DEVE ir da combinação mais específica para a mais genérica e parar na primeira letra sincronizada que servir.
 - **RF-003**: Uma letra só DEVE ser usada se for da mesma música e do mesmo artista e se a duração diferir em até 3 s da do vídeo.
 - **RF-004**: Entre letras que servem, a ordem DEVE ser: sincronizada, mesma gravação, mesma versão, duração mais próxima, tempo por palavra.
-- **RF-005**: Sem letra encontrada, a legenda do YouTube DEVE ser ligada sozinha se existir.
+- **RF-005**: Sem letra encontrada, a legenda do YouTube DEVE ser ligada sozinha se existir, menos em vídeo de karaokê.
 - **RF-006**: Sem escolha da pessoa, a legenda DEVE ser a do idioma cantado, que o YouTube indica pela legenda automática. Sem essa indicação: inglês se houver mais de 3 idiomas, senão português, senão a primeira.
 - **RF-007**: Celular e TV DEVEM permitir ligar e desligar a legenda; o celular também escolhe o idioma.
 - **RF-008**: A escolha de uma pessoa DEVE valer mais que a busca automática.

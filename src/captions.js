@@ -1,4 +1,6 @@
 // Legenda do YouTube no lugar da letra (spec 018). Puro: roda no Node e no navegador.
+import { isKaraoke } from './karaoke.js';
+
 const base = (lang) => String(lang || '').toLowerCase().split('-')[0];
 
 /**
@@ -29,18 +31,14 @@ export function pickTrack(tracks, lang) {
     || (list.length > 3 && list.find((t) => base(t.lang) === 'en')) || list.find((t) => base(t.lang) === 'pt') || list[0] || null;
 }
 
-const KARAOKE = /karaok|playback|instrumental/i;
-
 /**
  * Legenda que deve aparecer para este item, ou null. Sem escolha da pessoa, ela entra quando a letra não foi encontrada.
- * Em vídeo de karaokê, a automática não entra sozinha: sem voz para ouvir, ela sai errada, e a letra já está na imagem.
+ * Em vídeo de karaokê ela não entra sozinha: a letra já está na imagem, e a legenda ficaria por cima.
  */
 export function captionFor(item) {
   if (!item?.captions?.length) return null;
-  const auto = !item.lyricsSource && ['none', 'error'].includes(item.lyricsStatus);
-  if (item.lyricsSource !== 'youtube' && !auto) return null;
-  const track = pickTrack(item.captions, item.captionLang);
-  return auto && track.auto && KARAOKE.test(`${item.video?.title} ${item.video?.channel}`) ? null : track;
+  const auto = !item.lyricsSource && ['none', 'error'].includes(item.lyricsStatus) && !isKaraoke(item.video);
+  return item.lyricsSource === 'youtube' || auto ? pickTrack(item.captions, item.captionLang) : null;
 }
 
 export const captionLabel = (t) => (t ? `${t.name.replace(/\s*\((auto|gerad|ger)[^)]*\)$/i, '')}${t.auto ? ', automática' : ''}` : '');

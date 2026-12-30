@@ -1,5 +1,6 @@
 // Busca no catálogo do YouTube sem precisar de chave de API (via youtubei.js).
 import { Innertube } from 'youtubei.js';
+import { isKaraoke } from './karaoke.js';
 import { cleanTracks } from './captions.js';
 
 let clientPromise = null;
@@ -48,14 +49,13 @@ export function toResult(v) {
   };
 }
 
-const KARAOKE_RE = /karaok|playback|instrumental|sing ?king|kara ?fun|singer!|backing track|sem voz|no vocals?/i;
 const OFFICIAL_TITLE_RE = /official (music )?(video|audio|clip)|clipe oficial|v[ií]deo ?clipe|videoclipe|(v[ií]deo|[aá]udio) oficial|\(official\)|\(oficial\)/i;
 const OFFICIAL_CHANNEL_RE = /\s-\s(topic|tópico)$|vevo$/i;
 
 /** Classifica um resultado: 'karaoke', 'oficial' ou 'outro'. Karaokê tem precedência. */
 export function classifyVideo(r) {
   const title = String(r.title || ''); const channel = String(r.channel || '');
-  if (KARAOKE_RE.test(title) || KARAOKE_RE.test(channel)) return 'karaoke';
+  if (isKaraoke(r)) return 'karaoke';
   if (r.officialArtist || OFFICIAL_CHANNEL_RE.test(channel) || OFFICIAL_TITLE_RE.test(title)) return 'oficial';
   return 'outro';
 }

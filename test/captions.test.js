@@ -36,9 +36,9 @@ test('captionFor: entra sozinha só quando a letra não foi encontrada', () => {
   assert.ok(!on({ lyricsStatus: 'none', captions: [] }));
   assert.equal(captionFor(null), null);
   const karaoke = { captions: cleanTracks([t('hi', true)]), lyricsStatus: 'none', video: { title: 'Evidências (Karaokê)', channel: '' } };
-  assert.equal(captionFor(karaoke), null, 'automática em vídeo de karaokê');
+  assert.equal(captionFor(karaoke), null, 'a letra já está na imagem');
   assert.ok(captionFor({ ...karaoke, lyricsSource: 'youtube' }), 'a escolha da pessoa vale');
-  assert.ok(captionFor({ ...karaoke, captions }));
+  assert.equal(captionFor({ ...karaoke, captions }), null);
 });
 
 test('captionLabel não repete que é automática', () => {
