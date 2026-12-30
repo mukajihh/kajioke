@@ -12,6 +12,7 @@ título + canal → parseSong → lyricsQueries (específica → genérica) → 
 - **LRCLIB**: `/api/search?q=` exige todas as palavras em nome, artista ou disco; por isso "&" e "e" saem da consulta. No máximo 6 buscas por música; na maioria dos testes, 1 a 3.
 - **Quais legendas existem**: `getBasicInfo` do youtubei.js com o cliente `ANDROID` (os da web respondem "atualize a página" sem o player). Só a lista é lida. Se falhar, a TV descobre pelo `tracklist` do player, que não informa as automáticas.
 - **Exibir a legenda**: o próprio player oficial, com `loadModule('captions')` e `setOption('captions', 'track' | 'fontSize')`. Essas opções não são garantidas pela documentação do YouTube.
+- A posição da legenda não tem opção na API do player. Centralizar e subir (12% da altura) é feito pela extensão opcional da spec 020, que alcança o player por dentro. Sem ela, a legenda fica onde o YouTube põe.
 - Ao ligar a legenda, o YouTube mostra por alguns segundos um aviso com o idioma. Não dá para desligar.
 - Com a legenda ligada, a cobertura dos últimos 20 s não aparece, porque esconderia os últimos versos.
 
