@@ -1,7 +1,7 @@
 /* global io, K, YT */
 import { TRANSITION, etaList, minutesLabel } from '/queue-eta.js';
 import { songLabel, songParts } from '/title.js';
-import { paintedUntil } from '/lyrics-paint.js';
+import { paintedUntil, originalLine } from '/lyrics-paint.js';
 import { audioSource } from '/audio-source.js';
 import { createVideoClock, createTrackSync } from '/stems-sync.js';
 import { captionFor, captionLabel } from '/captions.js';
@@ -343,7 +343,7 @@ function show(which) {
 
 // ---------- Aparência da letra (spec 005) ----------
 function applyLyricsStyle() {
-  const st = state?.player.lyricsStyle || { size: 1, shadow: false, position: 'bottom', byWord: true };
+  const st = state?.player.lyricsStyle || { size: 1, shadow: false, position: 'bottom', byWord: true, romaji: true };
   document.documentElement.style.setProperty('--ly-scale', st.size);
   document.body.classList.toggle('ly-center', st.position === 'center');
   document.body.classList.toggle('ly-shadow', Boolean(st.shadow));
@@ -839,13 +839,17 @@ const LY_ROLES = {
   '2': { y: 1.9, s: 0.5, o: 0 },
 };
 let lyTrackFor = null;   // id do item cuja letra está montada no trilho
+let lySynced = [];       // linhas mostradas: em romaji ou no original (spec 021)
 let lyLines = [];        // elementos .ly-line
 let lastLine = null;
 
 function buildTrack(item) {
   const track = $('#ly-track');
   track.innerHTML = '';
-  lyLines = (item.lyrics.synced || []).map((l) => {
+  const romaji = state.player.lyricsStyle.romaji;
+  lySynced = romaji ? item.lyrics.synced : item.lyrics.synced.map(originalLine);
+  document.body.classList.toggle('ly-ja', Boolean(romaji && item.lyrics.romaji));
+  lyLines = lySynced.map((l) => {
     const div = document.createElement('div');
     div.className = 'ly-line';
     const span = document.createElement('span');
@@ -859,6 +863,12 @@ function buildTrack(item) {
       span.appendChild(paint);
     }
     div.appendChild(span);
+    if (l.ja) { // o original, pequeno, em cima da linha cantada (spec 021)
+      const ja = document.createElement('small');
+      ja.lang = 'ja';
+      ja.textContent = l.ja.text;
+      div.appendChild(ja);
+    }
     track.appendChild(div);
     return div;
   });
@@ -885,11 +895,12 @@ function fitKey() {
 }
 
 function placeLines(i) {
+  const ja = document.body.classList.contains('ly-ja');
   for (let j = 0; j < lyLines.length; j++) {
     const d = Math.max(-2, Math.min(2, j - i));
     const r = LY_ROLES[d];
     const el = lyLines[j];
-    el.style.setProperty('--y', `${r.y}em`);
+    el.style.setProperty('--y', `${ja && d < 0 ? r.y - 0.33 : r.y}em`); // abre espaço para o original
     el.style.setProperty('--s', r.s);
     el.style.setProperty('--o', r.o);
     el.classList.toggle('cur', d === 0);
@@ -937,20 +948,21 @@ function lyricsFrame() {
   if (lines.length) {
     plain.classList.add('hidden');
     box.classList.remove('hidden');
-    const sig = `${cur.id}:${cur.lyrics.id}:${lines.length}:${cur.lyrics.timing}`;
+    const sig = `${cur.id}:${cur.lyrics.id}:${lines.length}:${cur.lyrics.timing}:${cur.lyrics.romaji}:${state.player.lyricsStyle.romaji}`;
     if (lyTrackFor !== sig) { buildTrack(cur); lyTrackFor = sig; }
     else if (lyFitKey !== fitKey()) fitLines();
     // Antes da primeira linha, a primeira aparece como "próxima" (atual = -1).
     const i = K.lineAt(lines, t);
     if (i !== lastLine) { lastLine = i; lyEdges = null; placeLines(i); }
     // A linha entra um pouco antes; a pintura segue o canto.
-    if (lines[i]?.words) paintLine(i, lines[i].words, t - LYRICS_LEAD);
+    if (lySynced[i]?.words) paintLine(i, lySynced[i].words, t - LYRICS_LEAD);
   } else if (cur.lyrics.plain) {
     box.classList.add('hidden');
     plain.classList.remove('hidden');
     const text = $('#lyrics-plain-text');
-    const sig = `${cur.id}:${cur.lyrics.id}`;
-    if (plain.dataset.sig !== sig) { text.textContent = cur.lyrics.plain; plain.dataset.sig = sig; }
+    const { romaji } = state.player.lyricsStyle;
+    const sig = `${cur.id}:${cur.lyrics.id}:${cur.lyrics.romaji}:${romaji}`;
+    if (plain.dataset.sig !== sig) { text.textContent = (!romaji && cur.lyrics.plainJa) || cur.lyrics.plain; plain.dataset.sig = sig; }
     const dur = player.getDuration() || 1;
     text.scrollTop = (text.scrollHeight - text.clientHeight) * Math.min(1, Math.max(0, t / dur));
   }

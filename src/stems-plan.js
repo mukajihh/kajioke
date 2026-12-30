@@ -1,4 +1,5 @@
 // Lógica pura da separação de voz e banda (spec 007): ordem das tarefas, cache e mix.
+import { alignId } from './word-timing.js';
 
 export const DEFAULT_MIX = Object.freeze({ vocals: 0, band: 1, original: 1 }); // original: som do vídeo (spec 014)
 export const GUIDE_VOCALS = 0.25;
@@ -52,7 +53,7 @@ export function pickNextKey(wanted, statuses, keys) {
 }
 
 /** Chave do tempo das palavras: a mesma música pode trocar de letra (spec 015). */
-export const wordsKey = ({ videoId, lyrics }) => `${videoId}:${lyrics.id}`;
+export const wordsKey = ({ videoId, lyrics }) => `${videoId}:${alignId(lyrics)}`;
 
 /** Próxima música já separada que ainda não teve o tempo das palavras procurado (spec 015). */
 export function pickNextWords(songs, statuses, tried) {

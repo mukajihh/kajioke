@@ -2,6 +2,8 @@
 
 const DASH = /\s+[-–—]\s+|\s*[-–—]\s+|\s+[-–—]\s*/;
 const GROUP = /[[(【]([^\])】]*)[\])】]/g;
+/** Aspas japonesas: nos clipes de lá, o nome da música vem entre elas (spec 021). */
+const QUOTED = /^([^「『]*)[「『]([^」』]+)[」』](.*)$/;
 const FEAT = /\s(?:(?:ft|feat)\.?|part\.)\s.*?(?=\s[-–—]\s|\||$)/giu;
 const NOT_ARTIST = /karaok|kara ?fun|\bsing(er|ing)?\b|sing ?king|\bcante|playback/i;
 
@@ -98,9 +100,17 @@ export function parseSong({ title, channel = '' }) {
   let version = NORMAL;
   const see = (r) => { if (r) version = better(version, { kind: r.kind, word: r.word, detail: r.detail }); return r; };
 
-  const main = String(title ?? '').replace(/#\S+/g, ' ').replace(/[“”"]/g, '').replace(/｜/g, '|')
+  const unquoted = String(title ?? '').replace(/#\S+/g, ' ').replace(/[“”"]/g, '').replace(/｜/g, '|')
     .replace(GROUP, (_all, inside) => { see(readVersion(inside, true)); return ' '; })
     .replace(FEAT, ' ');
+  const quoted = QUOTED.exec(unquoted);
+  let main = unquoted;
+  if (quoted) { // "YOASOBI「アイドル」 Official Music Video"
+    const [, before, name, after] = quoted;
+    see(readVersion(after, true));
+    // "米津玄師 - Lemon「アンナチュラル」": a música já está antes, e o que vem entre aspas é outra coisa.
+    main = DASH.test(before.trim()) ? before : [tidy(before), name].filter(Boolean).join(' - ');
+  }
   const [first, ...extras] = main.split('|').map((s) => s.trim()).filter(Boolean);
   const channelName = NOT_ARTIST.test(channel) ? '' : String(channel).replace(/\s*-\s*(topic|t[oó]pico)$/i, '').replace(/VEVO$/, '').trim();
   if (NOT_ARTIST.test(channel)) see({ kind: 'karaoke', word: 'karaoke', detail: '' });

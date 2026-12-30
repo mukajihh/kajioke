@@ -74,10 +74,13 @@ export function voiceJobs(state) {
   return out;
 }
 
+/** A letra convertida para romaji (spec 021) não aproveita o tempo procurado com o texto em japonês. */
+export const alignId = (lyrics) => (lyrics.romaji ? `${lyrics.id}:romaji` : lyrics.id);
+
 /** O que o alinhador recebe: tempo e palavras de cada linha. Linhas com outro alfabeto vão vazias. */
 export function alignInput(lyrics) {
   return {
-    lyricsId: lyrics.id,
+    lyricsId: alignId(lyrics),
     lines: lyrics.synced.map(({ t, text }) => {
       const words = wordsOf(text).map((w) => w.norm);
       const usable = words.filter(Boolean).length;
@@ -96,17 +99,18 @@ export function applyVoice(lyrics, found) {
     const t = Math.max(0, round(line.t + found.shift));
     const times = found.lines[i];
     const words = wordsOf(line.text).filter((w) => w.norm);
-    if (!times?.length || times.length !== words.length) return { t, text: line.text };
+    if (!times?.length || times.length !== words.length) return { ...line, t };
     // A linha entra no máximo junto com a primeira palavra.
-    return { t: Math.min(t, times[0][0]), text: line.text, words: words.map((w, k) => [times[k][0], times[k][1], w.from, w.to]) };
+    return { ...line, t: Math.min(t, times[0][0]), words: words.map((w, k) => [times[k][0], times[k][1], w.from, w.to]) };
   });
   return { ...lyrics, synced: synced.sort((a, b) => a.t - b.t), timing: 'voice' };
 }
 
-/** Letra sem o tempo por palavra, que só a música atual da TV usa (o estado vai para todos os celulares). */
+/** Letra sem o tempo por palavra nem o original em japonês, que só a música atual da TV usa (o estado vai para todos os celulares). */
 export function withoutWords(item) {
-  if (!item?.lyrics?.synced?.some((l) => l.words)) return item;
-  return { ...item, lyrics: { ...item.lyrics, synced: item.lyrics.synced.map(({ t, text }) => ({ t, text })) } };
+  if (!item?.lyrics?.synced?.some((l) => l.words || l.ja) && !item?.lyrics?.plainJa) return item;
+  const { plainJa, ...lyrics } = item.lyrics;
+  return { ...item, lyrics: { ...lyrics, synced: lyrics.synced.map(({ t, text }) => ({ t, text })) } };
 }
 
 /** `b` é a mesma letra que `a`, só que em outra versão? Duração parecida e a maioria das linhas igual. */

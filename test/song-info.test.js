@@ -76,3 +76,11 @@ test('versionOf usa o nome da música e o do disco', () => {
   assert.deepEqual(versionOf('Malandragem', 'Acústico MTV'), { kind: 'acoustic', detail: 'MTV' });
   assert.deepEqual(versionOf('Live Forever', 'Definitely Maybe'), { kind: 'normal', detail: '' });
 });
+
+test('nome da música entre aspas japonesas (spec 021)', () => {
+  assert.deepEqual(short('YOASOBI「アイドル」 Official Music Video', 'Ayase / YOASOBI'), ['YOASOBI', 'アイドル', 'normal', '']);
+  assert.deepEqual(short('LiSA『紅蓮華』-MUSiC CLiP-（テレビアニメ「鬼滅の刃」オープニングテーマ）', 'LiSA Official'), ['LiSA', '紅蓮華', 'normal', '']);
+  assert.deepEqual(short('「負けないで」Music Video', 'ZARD'), ['ZARD', '負けないで', 'normal', '']);
+  assert.deepEqual(short('米津玄師 - Lemon「アンナチュラル」主題歌', ''), ['米津玄師', 'Lemon', 'normal', '']);
+  assert.equal(parseSong({ title: 'Aimer「残響散歌」Live at 武道館' }).version.kind, 'live');
+});

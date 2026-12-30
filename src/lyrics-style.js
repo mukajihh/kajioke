@@ -1,5 +1,5 @@
-// Aparência da letra na TV (spec 005 e 015). Puro: roda no Node e no navegador.
-export const DEFAULT_STYLE = Object.freeze({ size: 1, shadow: false, position: 'bottom', byWord: true });
+// Aparência da letra na TV (spec 005, 015 e 021). Puro: roda no Node e no navegador.
+export const DEFAULT_STYLE = Object.freeze({ size: 1, shadow: false, position: 'bottom', byWord: true, romaji: true });
 export const SIZE_MIN = 0.6;
 export const SIZE_MAX = 1.8;
 
@@ -13,14 +13,15 @@ export function normalizeStyle(s) {
     shadow: typeof s?.shadow === 'boolean' ? s.shadow : DEFAULT_STYLE.shadow,
     position: s?.position === 'center' ? 'center' : 'bottom',
     byWord: typeof s?.byWord === 'boolean' ? s.byWord : DEFAULT_STYLE.byWord,
+    romaji: typeof s?.romaji === 'boolean' ? s.romaji : DEFAULT_STYLE.romaji,
   };
 }
 
 /**
  * Aplica uma mudança pedida pela TV ou pelo celular.
  * @param {object} style estilo atual
- * @param {{size?: number, shadow?: 'toggle'|boolean, position?: 'bottom'|'center'|'toggle', byWord?: 'toggle'|boolean}} change
- *   `size` é um delta (ex.: +0.1 / -0.1); `byWord` pinta palavra por palavra ou a linha inteira
+ * @param {{size?: number, shadow?: 'toggle'|boolean, position?: 'bottom'|'center'|'toggle', byWord?: 'toggle'|boolean, romaji?: 'toggle'|boolean}} change
+ *   `size` é um delta (ex.: +0.1 / -0.1); `byWord` pinta palavra por palavra ou a linha inteira; `romaji` mostra letra japonesa em alfabeto ocidental
  */
 export function applyStyleChange(style, change = {}) {
   const s = normalizeStyle(style);
@@ -34,5 +35,7 @@ export function applyStyleChange(style, change = {}) {
   else if (change.position === 'center' || change.position === 'bottom') s.position = change.position;
   if (change.byWord === 'toggle') s.byWord = !s.byWord;
   else if (typeof change.byWord === 'boolean') s.byWord = change.byWord;
+  if (change.romaji === 'toggle') s.romaji = !s.romaji;
+  else if (typeof change.romaji === 'boolean') s.romaji = change.romaji;
   return s;
 }

@@ -19,6 +19,8 @@ import { StemsService } from './stems.js';
 import { appHome } from './paths.js';
 import { copyExtension, extensionDir, openCommands } from './extension.js';
 import fs from 'node:fs';
+import { romanize } from './romaji-service.js';
+import { needsRomaji } from './romaji.js';
 import { voiceJobs, withoutWords, sameLyrics } from './word-timing.js';
 import { wantedVideoIds, isVideoId, STEM_NAMES } from './stems-plan.js';
 
@@ -98,7 +100,7 @@ async function fetchLyricsFor(item) {
     const details = fetchCaptionsFor(item);
     if (!item.video.duration) await details; // vídeo que entrou por link
     if (!item.video.duration) return; // a busca acontece quando a TV informar a duração (tv:progress)
-    save(await findLyrics({ title: item.video.title, channel: item.video.channel, duration: item.video.duration }));
+    save(await romanize(await findLyrics({ title: item.video.title, channel: item.video.channel, duration: item.video.duration })));
   } catch (err) {
     console.warn(`Letra: falha ao buscar "${item.video.title}": ${err.message}`);
     save(null, 'error');
@@ -119,12 +121,21 @@ async function fetchCaptionsFor(item) {
   }
 }
 
+/** Letra japonesa guardada antes da spec 021: converte. */
+async function romanizeStored(item) {
+  const old = item?.lyrics;
+  if (!needsRomaji(old)) return;
+  const lyrics = await romanize(old);
+  if (lyrics.romaji && store.findItem(item.id)?.lyrics === old) store.setLyrics(item.id, lyrics);
+}
+
 /** Letra guardada antes da spec 015: procura a mesma letra com o tempo por palavra. */
 async function upgradeLyrics(item) {
+  await romanizeStored(item);
   const old = item.lyrics;
   if (!old?.synced?.length || old.timing === 'words') return;
   try {
-    const lyrics = await findLyrics({ title: item.video.title, channel: item.video.channel, duration: item.video.duration });
+    const lyrics = await romanize(await findLyrics({ title: item.video.title, channel: item.video.channel, duration: item.video.duration }));
     // Se alguém trocou a letra enquanto isso, vale a escolha da pessoa.
     if (lyrics?.timing === 'words' && sameLyrics(old, lyrics) && store.findItem(item.id)?.lyrics?.id === old.id) store.setLyrics(item.id, lyrics);
   } catch { /* continua com a letra que já tinha */ }
@@ -300,7 +311,7 @@ io.on('connection', (socket) => {
     const { itemId, lyricsId } = payload;
     const done = (r) => typeof ack === 'function' && ack(r);
     if (lyricsId == null) { store.chooseLyrics(itemId, null); return done({ ok: true }); }
-    getLyricsById(lyricsId)
+    getLyricsById(lyricsId).then(romanize)
       .then((lyrics) => { const ok = Boolean(lyrics) && store.chooseLyrics(itemId, lyrics); store.revealLyrics(itemId); done({ ok }); })
       .catch((err) => done({ ok: false, error: err.message }));
   });
@@ -342,6 +353,7 @@ if (running) {
 for (const item of [store.state.player.current, ...store.state.queue]) {
   fetchArtistFor(item);
   if (item && (item.lyricsStatus === 'retry' || item.lyricsStatus === 'error')) fetchLyricsFor(item);
+  else romanizeStored(item);
 }
 store.advanceIfIdle();
 
