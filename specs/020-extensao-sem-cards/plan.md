@@ -3,7 +3,7 @@
 **Branch**: `claude/project-thread-vlzvuk` · **Spec**: [spec.md](./spec.md)
 
 ## Resumo
-Uma extensão só com uma folha de estilo esconde `.ytp-ce-element` dentro do player. O instalador copia a pasta e guia a ativação.
+Uma extensão só com uma folha de estilo esconde `.ytp-ce-element` e `.ytmCreatorEndscreenElement` (player novo) dentro do player. O instalador copia a pasta e guia a ativação.
 
 ## Contexto técnico
 - O player é de outro site: o CSS e o JavaScript da TV não chegam a ele, e a API não tem opção para desligar a tela final. Uma extensão chega.

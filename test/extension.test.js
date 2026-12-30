@@ -20,7 +20,7 @@ test('a extensão só vale para o player da TV e não pede permissões', () => {
 
 test('a extensão não mexe em anúncios', () => {
   const css = read('extensao/cards.css').replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.equal(css.trim(), '.ytp-ce-element { display: none !important; }');
+  assert.equal(css.trim(), '.ytp-ce-element, .ytmCreatorEndscreenElement { display: none !important; }');
 });
 
 test('cópia na pasta do usuário e passos com o caminho', () => {

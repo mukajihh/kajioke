@@ -1,3 +1,4 @@
 /* Tela final do canal (spec 020): vídeos sugeridos, playlist, link e o círculo de inscrição.
-   Os anúncios não são tocados (constituição, V). */
-.ytp-ce-element { display: none !important; }
+   Os anúncios não são tocados (constituição, V).
+   O YouTube tem dois players em uso, cada um com a sua classe. */
+.ytp-ce-element, .ytmCreatorEndscreenElement { display: none !important; }
