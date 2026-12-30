@@ -26,7 +26,7 @@ test('findLyrics consulta o LRCLIB e devolve a melhor letra', async () => {
       ],
     };
   };
-  const l = await findLyrics({ title: 'Chitãozinho & Xororó - Evidências (Karaokê)', duration: 283 }, fakeFetch);
+  const l = await findLyrics({ title: 'Chitãozinho & Xororó - Evidências (Karaokê)', duration: 282 }, fakeFetch);
   assert.equal(l.id, 2);
   assert.deepEqual(l.synced, [{ t: 10, text: 'Quando eu digo' }]);
   assert.match(calls[0], /lrclib\.net\/api\/search/);
@@ -40,20 +40,20 @@ test('findLyrics devolve null quando nada combina', async () => {
 const letra = (id, trackName, artistName, duration, extra = {}) => ({ id, trackName, artistName, duration, syncedLyrics: `[00:01.00]linha ${id}`, ...extra });
 const acervo = (list, calls = []) => async (url) => { calls.push(decodeURIComponent(url)); return { ok: true, status: 200, json: async () => list }; };
 
-test('só vale letra com a duração do vídeo, com 3 s de tolerância (spec 018)', async () => {
+test('só vale letra com a duração do vídeo, com 1 s de tolerância (spec 018)', async () => {
   const list = [letra(1, 'Bohemian Rhapsody', 'Queen', 355)];
   const id = async (duration) => (await findLyrics({ title: 'Queen - Bohemian Rhapsody', duration }, acervo(list)))?.id;
-  assert.equal(await id(358), 1);
-  assert.equal(await id(352), 1);
-  assert.equal(await id(359), undefined);
+  assert.equal(await id(356), 1);
+  assert.equal(await id(354), 1);
+  assert.equal(await id(357), undefined);
   assert.equal(await id(0), undefined, 'sem duração, nada pode ser conferido');
 });
 
 test('com a mesma duração, prefere a mesma gravação e depois a mesma versão', () => {
   const song = parseSong({ title: 'Djavan - Oceano (Ao Vivo em Maceió)' });
   const normal = letra(1, 'Oceano', 'Djavan', 300);
-  const live = letra(2, 'Oceano - Ao Vivo', 'Djavan', 302);
-  const place = letra(3, 'Oceano (Ao Vivo em Maceió)', 'Djavan', 303);
+  const live = letra(2, 'Oceano - Ao Vivo', 'Djavan', 301);
+  const place = letra(3, 'Oceano (Ao Vivo em Maceió)', 'Djavan', 301);
   assert.equal(pickBest([normal, live, place], song, 300).id, 3);
   assert.equal(pickBest([normal, live], song, 300).id, 2);
   assert.equal(pickBest([normal], song, 300).id, 1, 'a duração bate: vale a versão que houver');
@@ -81,12 +81,19 @@ test('letra sem tempo só vale se não houver uma sincronizada mais adiante', as
 
 test('aceita "Música - Artista" e recusa outra música, outro artista e instrumental', () => {
   const song = parseSong({ title: 'Evidências - Chitãozinho e Xororó (Karaokê Version)', channel: 'Singer! Karaokê' });
-  assert.equal(pickBest([letra(7, 'Evidências', 'Chitãozinho & Xororó', 296)], song, 298).id, 7);
+  assert.equal(pickBest([letra(7, 'Evidências', 'Chitãozinho & Xororó', 298.6)], song, 298).id, 7);
   const tim = parseSong({ title: 'Tim Maia - Azul da Cor do Mar' });
   assert.equal(pickBest([
     letra(1, 'Gostava Tanto de Você', 'Tim Maia', 200), letra(2, 'Azul da Cor do Mar', 'Outra Pessoa', 200),
     letra(3, 'Azul da Cor do Mar', 'Tim Maia', 200, { instrumental: true }),
   ], tim, 200), null);
+});
+
+test('remix com a mesma duração não serve, a não ser que o vídeo seja o remix', async () => {
+  const list = [letra(1, 'Nosso Quadro (Lo-Fi Remix)', 'Ana Castela', 180), letra(2, 'Nosso Quadro (Ao Vivo)', 'Ana Castela', 181)];
+  const id = async (title) => (await findLyrics({ title, duration: 180 }, acervo(list)))?.id;
+  assert.equal(await id('Ana Castela - Nosso Quadro'), 2);
+  assert.equal(await id('Ana Castela - Nosso Quadro (Lo-Fi Remix)'), 1);
 });
 
 test('sem artista no título, só aceita se as letras candidatas concordarem', () => {
@@ -101,8 +108,8 @@ test('sem artista no título, só aceita se as letras candidatas concordarem', (
 });
 
 test('falha em uma busca não vira "não encontrada", mas também não impede as outras', async () => {
-  const fail = { ok: false, status: 503 };
-  await assert.rejects(findLyrics({ title: 'Djavan - Oceano', duration: 300 }, async () => fail), /503/);
+  const fail = { ok: false, status: 500 };
+  await assert.rejects(findLyrics({ title: 'Djavan - Oceano', duration: 300 }, async () => fail), /500/);
   let n = 0;
   const once = async () => (n++ ? { ok: true, status: 200, json: async () => [letra(1, 'Oceano', 'Djavan', 300)] } : fail);
   assert.equal((await findLyrics({ title: 'Djavan - Oceano', duration: 300 }, once)).id, 1);
@@ -125,4 +132,11 @@ test('entre letras equivalentes, prefere a que tem tempo por palavra e busca o a
   const semArquivo = await findLyrics(video, fake(false));
   assert.equal(semArquivo.id, 2);
   assert.equal(semArquivo.timing, undefined);
+});
+
+test('LRCLIB sobrecarregado: espera e tenta mais uma vez', async () => {
+  let n = 0;
+  const busy = async () => (n++ ? { ok: true, status: 200, json: async () => [letra(1, 'Oceano', 'Djavan', 300)] } : { ok: false, status: 429, headers: new Headers({ 'retry-after': '0' }) });
+  assert.equal((await findLyrics({ title: 'Djavan - Oceano', duration: 300 }, busy)).id, 1);
+  assert.equal(n, 2);
 });

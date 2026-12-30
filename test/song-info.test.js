@@ -21,6 +21,13 @@ test('parseSong separa artista, música, versão e gravação', () => {
   assert.deepEqual(short('Katy Perry - Part Of Me'), ['Katy Perry', 'Part Of Me', 'normal', '']);
 });
 
+test('títulos comuns de sertanejo ao vivo', () => {
+  assert.deepEqual(short('Henrique e Juliano - LIBERDADE PROVISÓRIA - DVD Ao Vivo No Ibirapuera'), ['Henrique e Juliano', 'LIBERDADE PROVISÓRIA', 'live', 'Ibirapuera']);
+  assert.deepEqual(short('Regime Fechado - Simone & Simaria - Villa Mix Goiânia 2017 ( Ao Vivo )', 'VillaMix'), ['Regime Fechado', 'Simone & Simaria', 'live', 'Villa Mix Goiânia 2017']);
+  assert.deepEqual(short('Matheus & Kauan - O Nosso Santo Bateu – Na Praia Ao Vivo'), ['Matheus & Kauan', 'O Nosso Santo Bateu', 'live', 'Praia']);
+  assert.deepEqual(short('Ana Castela - Nosso Quadro (DVD Boiadeira Internacional)'), ['Ana Castela', 'Nosso Quadro', 'live', 'Boiadeira Internacional']);
+});
+
 test('parseSong entende os títulos de karaokê', () => {
   assert.deepEqual(short('KARAOKÊ - Tim Maia - Gostava Tanto de Você [Playback]'), ['Tim Maia', 'Gostava Tanto de Você', 'karaoke', '']);
   assert.deepEqual(short('Bohemian Rhapsody | Karaoke Version | KaraFun', 'KaraFun'), ['', 'Bohemian Rhapsody', 'karaoke', '']);

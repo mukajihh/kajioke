@@ -17,6 +17,7 @@ const LIVE_PT = word(['ao vivo', 'en vivo']);
 const LIVE_EN = word(['live']);
 // Fora de parênteses, "live" pode ser parte do nome (Live Forever, Long Live): só vale com pista de que é a gravação.
 const LIVE_EN_BARE = /(?<![\p{L}\p{N}])live(?=\s+(at|in|from|on|sessions?|version|performance|acoustic|\d{4})(?![\p{L}\p{N}]))|(?<=\S+\s+(?!(?:i|we|you|they|to|long|how|who)\s)\S+\s)live\s*$/giu;
+const DVD = word(['dvd']); // sertanejo e pagode: DVD é sempre gravação de show
 const ACOUSTIC = word(['ac[uú]stic[oa]', 'acoustic', 'unplugged']);
 const VERSION_FILLER = /(?<![\p{L}\p{N}])(vers[aã]o|version|dvd|show|performance)(?![\p{L}\p{N}])/giu;
 const LEADING = /^(?:(?:em|no|na|nos|nas|de|do|da|at|in|from|on|the)\s+)+/i;
@@ -67,11 +68,12 @@ function readVersion(text, loose) {
   let kind = 'live';
   m = find(LIVE_PT) || find(loose ? LIVE_EN : LIVE_EN_BARE);
   if (!m) { kind = 'acoustic'; m = find(ACOUSTIC); }
+  if (!m) { kind = 'live'; m = find(DVD); }
   if (!m) return null;
   const before = text.slice(0, m.index);
   const after = text.slice(m.index + m[0].length);
   const detail = [loose ? before : '', after].map(cleanDetail).filter(Boolean).join(' ');
-  return { kind, word: m[0].trim().toLowerCase(), detail, rest: loose ? '' : tidy(before) };
+  return { kind, word: /^dvd$/i.test(m[0].trim()) ? 'ao vivo' : m[0].trim().toLowerCase(), detail, rest: loose ? '' : tidy(before.replace(VERSION_FILLER, ' ')) };
 }
 
 const RANK = { normal: 0, acoustic: 1, live: 2, karaoke: 3 };
@@ -125,12 +127,15 @@ export function parseSong({ title, channel = '' }) {
   if (segments.length === 1) return { artist: channelName, track: segments[0], artistFrom: channelName ? 'channel' : '', version };
   const last = segments.at(-1);
   const reversed = channelName && sameArtist(last, channelName) && !sameArtist(segments[0], channelName);
-  return {
-    artist: reversed ? last : segments[0],
-    track: (reversed ? segments.slice(0, -1) : segments.slice(1)).join(' '),
-    artistFrom: 'title', version,
-  };
+  // "Artista - Música - Villa Mix Goiânia 2017": o que sobra depois dos dois descreve a gravação.
+  const [artist, track, ...others] = reversed ? [last, ...segments.slice(0, -1)] : segments;
+  const more = cleanDetail(others.join(' '));
+  if (more && ['live', 'acoustic'].includes(version.kind)) version = { ...version, detail: tidy(`${more} ${version.detail}`) };
+  return { artist, track, artistFrom: 'title', version };
 }
+
+/** Remix, acelerada etc.: mesmo com a mesma duração, o tempo da letra é outro. */
+export const isRemix = (s) => /(?<![\p{L}\p{N}])(remix|lo-?fi|sped up|speed up|slowed|nightcore)(?![\p{L}\p{N}])/iu.test(String(s ?? ''));
 
 /** Buscas da mais específica para a mais genérica, sem repetição: { q } ou { track, artist }. */
 export function lyricsQueries({ artist, track, version }) {

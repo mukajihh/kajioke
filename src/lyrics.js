@@ -1,12 +1,12 @@
 // Letras sincronizadas via LRCLIB (https://lrclib.net), gratuito e sem chave.
 import { fileLines, sameLyrics } from './word-timing.js';
-import { parseSong, lyricsQueries, normalize, sameArtist, sameTrack, versionOf } from './song-info.js';
+import { parseSong, lyricsQueries, normalize, isRemix, sameArtist, sameTrack, versionOf } from './song-info.js';
 
 const LRCLIB = 'https://lrclib.net/api';
 const UA = 'kajioke (https://github.com/mukajihh/kajioke)';
 
 /** Diferença máxima, em segundos, entre a duração do vídeo e a da letra (spec 018). */
-export const DURATION_TOLERANCE = 3;
+export const DURATION_TOLERANCE = 1;
 
 /** Converte LRC em [{ t: segundos, text }]. */
 export function parseLrc(lrc) {
@@ -25,7 +25,12 @@ export function parseLrc(lrc) {
 }
 
 async function getJson(url, fetchImpl) {
-  const res = await fetchImpl(url, { headers: { 'User-Agent': UA } });
+  let res = await fetchImpl(url, { headers: { 'User-Agent': UA } });
+  if (res.status === 429 || res.status === 503) { // sobrecarregado: espera o que ele pedir (até 5 s) e tenta mais uma vez
+    const wait = Number(res.headers?.get('retry-after') ?? 1);
+    await new Promise((r) => setTimeout(r, Math.min(5, wait >= 0 ? wait : 1) * 1000));
+    res = await fetchImpl(url, { headers: { 'User-Agent': UA } });
+  }
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`LRCLIB ${res.status}`);
   return res.json();
@@ -38,7 +43,7 @@ async function getJson(url, fetchImpl) {
  */
 export async function findLyrics({ title, channel, duration }, fetchImpl = fetch) {
   if (!(duration > 0)) return null;
-  const song = parseSong({ title, channel });
+  const song = { ...parseSong({ title, channel }), remix: isRemix(title) };
   const seen = new Map();
   let failure = null;
   let best = null;
@@ -76,8 +81,8 @@ export async function getLyricsById(id, fetchImpl = fetch) {
   return c ? toLyrics(c) : null;
 }
 
-const fits = (c, duration) => !c.instrumental && Boolean(c.syncedLyrics || c.plainLyrics)
-  && c.duration > 0 && Math.abs(c.duration - duration) <= DURATION_TOLERANCE;
+const fits = (c, song, duration) => !c.instrumental && isRemix(c.trackName) === Boolean(song.remix) && Boolean(c.syncedLyrics || c.plainLyrics)
+  && c.duration > 0 && Math.abs(Math.round(c.duration) - duration) <= DURATION_TOLERANCE;
 
 /** Melhor primeiro: com tempo, mesma gravação, mesma versão, duração mais próxima e tempo por palavra (spec 015). */
 function rank(list, { version }, duration) {
@@ -104,7 +109,7 @@ export function pickBest(list, song, duration) {
   const isSong = (c) => (sameTrack(c.trackName, track) && sameArtist(c.artistName, artist))
     // Muitos vídeos usam "Música - Artista".
     || (artistFrom === 'title' && sameTrack(c.trackName, artist) && sameArtist(c.artistName, track));
-  return rank(list.filter((c) => fits(c, duration) && isSong(c)), song, duration)[0] || null;
+  return rank(list.filter((c) => fits(c, song, duration) && isSong(c)), song, duration)[0] || null;
 }
 
 /**
@@ -113,7 +118,7 @@ export function pickBest(list, song, duration) {
  */
 export function pickUnsure(list, song, duration) {
   if (song.artistFrom === 'title') return null;
-  const [best, ...others] = rank(list.filter((c) => fits(c, duration) && sameTrack(c.trackName, song.track)), song, duration);
+  const [best, ...others] = rank(list.filter((c) => fits(c, song, duration) && sameTrack(c.trackName, song.track)), song, duration);
   if (!best) return null;
   const agrees = (c) => sameArtist(c.artistName, best.artistName) || sameLyrics(toLyrics(best), toLyrics(c));
   return others.every(agrees) ? best : null;

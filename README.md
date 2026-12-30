@@ -74,7 +74,7 @@ O terminal mostra o endereço para os celulares e um QR code:
 | A fila cobre a TV, ou não aparece | Controle > **Tela** > **Fila na TV**: Quando mudar, Sempre ou Nunca. Atalho na TV: `F` |
 | Quero a linha inteira amarela, sem pintar palavra por palavra | No celular, Controle > **Letra** > desligue **Pintar palavra por palavra**; na TV, mexa o mouse e abra **Letra** |
 | O vídeo já tem letra na imagem | No celular, Controle > **Letra** > desligue **Mostrar a letra na TV** |
-| "Letra não encontrada" | Só vale letra com a mesma duração do vídeo (até 3 s de diferença). Se o vídeo tiver legenda, ela entra no lugar; senão, use **Trocar** ou escolha outra versão |
+| "Letra não encontrada" | Só vale letra com a mesma duração do vídeo (até 1 s de diferença). Se o vídeo tiver legenda, ela entra no lugar; senão, use **Trocar** ou escolha outra versão |
 | Quero a legenda do YouTube, ou em outro idioma | Controle > **Letra** > **Legenda do YouTube**; para o idioma, **Trocar**. Na TV, mexa o mouse e abra **Letra** |
 | A letra é de outra música | Controle > **Letra** > **Trocar**, ou toque na música na fila > **Trocar a letra** |
 | "Pulamos...: o dono do vídeo não deixa tocar fora do YouTube" | Alguns vídeos bloqueiam incorporação. Escolha outra versão |

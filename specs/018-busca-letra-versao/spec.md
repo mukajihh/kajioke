@@ -12,7 +12,7 @@ Quem canta uma versão ao vivo, acústica ou de karaokê vê a letra daquela gra
 **Teste independente**: colocar na fila versões diferentes da mesma música e comparar a duração da letra com a do vídeo.
 **Critérios de aceite**:
 1. **Dado** o vídeo "Artista - Música (Ao Vivo em São Paulo)", **quando** ele entra na fila, **então** a busca tenta artista, música, versão e lugar; depois sem o lugar; depois sem a versão; por fim, só o nome da música.
-2. **Dado** que uma letra da mesma música tem a duração do vídeo, com até 3 s de diferença, **quando** a busca a encontra, **então** ela é usada, mesmo que seja de outra versão.
+2. **Dado** que uma letra da mesma música tem a duração do vídeo, com até 1 s de diferença, **quando** a busca a encontra, **então** ela é usada, mesmo que seja de outra versão.
 3. **Dado** que nenhuma letra tem a duração do vídeo, **quando** a busca termina, **então** a música fica com "letra não encontrada".
 
 ### História 2: Legenda do YouTube quando falta a letra (Prioridade: P1)
@@ -25,6 +25,8 @@ Quem canta uma versão ao vivo, acústica ou de karaokê vê a letra daquela gra
 
 ### Casos de borda
 - "Live" no nome da música (Live Forever, Long Live) não é versão.
+- "DVD" no título indica gravação ao vivo.
+- Remix, lo-fi ou versão acelerada com a mesma duração não serve, a não ser que o vídeo também seja.
 - Vídeo que entrou por link não traz a duração: ela vem do YouTube ou, se a consulta falhar, da TV quando ele tocar. A busca espera por ela.
 - Título sem artista: o canal é só um palpite. Se o artista do canal não tiver a letra, ela só vale quando todas as candidatas são do mesmo artista ou têm o mesmo texto.
 - Vídeo de karaokê: a legenda não entra sozinha, porque a letra já está na imagem e ela ficaria por cima. Além disso, sem voz a automática sai errada (nos testes, "Cheia de Manias" veio em hindi). Em playback ou instrumental, que costumam vir sem letra na imagem, só a automática fica de fora. Dá para ligar à mão.
@@ -36,7 +38,7 @@ Quem canta uma versão ao vivo, acústica ou de karaokê vê a letra daquela gra
 ### Funcionais
 - **RF-001**: O sistema DEVE extrair do título e do canal: artista, música, versão (normal, ao vivo, acústica ou karaokê) e a gravação (lugar, ano ou nome do show).
 - **RF-002**: A busca DEVE ir da combinação mais específica para a mais genérica e parar na primeira letra sincronizada que servir.
-- **RF-003**: Uma letra só DEVE ser usada se for da mesma música e do mesmo artista e se a duração diferir em até 3 s da do vídeo.
+- **RF-003**: Uma letra só DEVE ser usada se for da mesma música e do mesmo artista e se a duração diferir em até 1 s da do vídeo.
 - **RF-004**: Entre letras que servem, a ordem DEVE ser: sincronizada, mesma gravação, mesma versão, duração mais próxima, tempo por palavra.
 - **RF-005**: Sem letra encontrada, a legenda do YouTube DEVE ser ligada sozinha se existir, menos em vídeo de karaokê.
 - **RF-006**: Sem escolha da pessoa, a legenda DEVE ser a do idioma cantado, que o YouTube indica pela legenda automática. Sem essa indicação: inglês se houver mais de 3 idiomas, senão português, senão a primeira.
@@ -48,7 +50,7 @@ Quem canta uma versão ao vivo, acústica ou de karaokê vê a letra daquela gra
 - **Origem escolhida** (`item.lyricsSource`): `lyrics`, `youtube` ou `none` (cantar sem letra). Ausente = automático.
 
 ## Critérios de sucesso
-- **CS-001**: Nenhuma letra escolhida sozinha tem mais de 3 s de diferença do vídeo.
+- **CS-001**: Nenhuma letra escolhida sozinha tem mais de 1 s de diferença do vídeo.
 - **CS-002**: Pelo menos 80% dos áudios oficiais testados continuam com letra.
 
 ## Fora de escopo

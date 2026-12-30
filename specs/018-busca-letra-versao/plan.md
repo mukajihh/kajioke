@@ -4,7 +4,7 @@
 
 ## Resumo
 ```
-título + canal → parseSong → lyricsQueries (específica → genérica) → LRCLIB → mesma música e ±3 s → letra
+título + canal → parseSong → lyricsQueries (específica → genérica) → LRCLIB → mesma música e ±1 s → letra
                                                                              └ nada → legenda do YouTube, se houver
 ```
 
@@ -22,13 +22,25 @@ Busca pelo próprio app, em 17 pesquisas. Exemplos:
 |---|---|---|
 | Pode Chorar, DVD Ao Vivo em Goiânia | 204 s | "Pode Chorar (Ao Vivo Em Goiânia / 2007)", 204 s |
 | Oceano, Ao Vivo no Montreux Jazz Festival 1997 | 238 s | mesma gravação, 237 s |
-| Wonderwall, Live at Knebworth | 247 s | mesma gravação, 245 s |
 | Tempo Perdido (Ao Vivo) | 251 s | mesma gravação, 251 s |
 | Evidências, DVD 50 Anos no Radio City | 458 s | não encontrada |
 | Yellow, karaokê do Sing King | 281 s | não encontrada |
 
 No player real, o pedido da legenda automática (inglês) e o das manuais (inglês e japonês) foram feitos e respondidos.
 O vídeo em si não tocou no ambiente de teste, que bloqueia o servidor de vídeo: falta ver a legenda correndo na TV.
+
+### Sertanejo ao vivo, com tolerância de 1 s
+20 artistas, 80 vídeos, incluindo gravações de fãs, medleys e trechos: 40 receberam letra. Outros 9 têm letra com 2 ou 3 s de diferença e ficam sem.
+
+| Vídeo | Duração | Letra |
+|---|---|---|
+| Liberdade Provisória, DVD Ao Vivo no Ibirapuera | 183 s | "Liberdade Provisória - Live - Ibirapuera 2019", 183 s |
+| Supera, Todos Os Cantos - Ao Vivo | 157 s | "Supera (Ao Vivo)", 157 s |
+| Medo Bobo, Ao Vivo em Goiânia | 175 s | "Medo Bobo (Ao Vivo)", 174,9 s |
+| Medo Bobo, Ao Vivo em Portugal (vídeo com 209 s) | 209 s | não encontrada; a mais próxima tem 204 s |
+| Borboletas, Ao Vivo no Morumbis | 300 s | não encontrada |
+
+O teste também levou a tratar "DVD" como gravação ao vivo, a ler "Artista - Música - Evento" e a recusar remix de mesma duração.
 
 ## Verificação da Constituição
 | Princípio | Atende? | Observação |
