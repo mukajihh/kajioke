@@ -230,11 +230,11 @@ dialog::backdrop { background:rgba(8,4,15,.72); }
 .screen.low::after, .screen.mid::after { content:""; position:absolute; left:22%; right:22%; height:10px; background:var(--yellow-tile) 0 0/10px 3px repeat-x,linear-gradient(var(--soft),var(--soft)) 0 100%/100% 3px no-repeat; }
 .screen.low::after { bottom:8px; }
 .screen.mid::after { top:50%; margin-top:-5px; }
-.screen.panel::before, .screen.panel::after, .screen.corner::after { content:""; position:absolute; top:-60px; right:0; width:36%; height:100%; background:#888; filter:drop-shadow(0 60px 0 var(--purple)); }
-.screen.panel::after { right:7px; width:calc(36% - 14px); background:repeating-linear-gradient(to bottom,transparent 0 9px,#888 9px 11px); filter:drop-shadow(0 60px 0 var(--white)); }
+.screen.panel::before, .screen.panel::after, .screen.corner::after { content:""; position:absolute; top:0; right:0; width:36%; height:100%; --fill:var(--purple); background:var(--fill); }
+.screen.panel::after { right:7px; width:calc(36% - 14px); background:repeating-linear-gradient(to bottom,transparent 0 9px,var(--white) 9px 11px); }
 .screen.panel.short::before, .screen.panel.short::after { height:60%; }
 .screen.panel.short::before { border-radius:0 0 0 8px; }
-.screen.corner::after { top:-54px; right:6px; width:26%; height:12px; border-radius:4px; }
+.screen.corner::after { top:6px; right:6px; width:26%; height:12px; border-radius:4px; }
 
 /* ---------- Avisos ---------- */
 .offline { display:flex; align-items:center; gap:12px; max-width:488px; margin:calc(12px + env(safe-area-inset-top)) auto -4px; padding:14px; border-radius:16px; font-size:14px; line-height:18px; }
@@ -247,7 +247,7 @@ body.offline-now #queue, body.offline-now #results, body.offline-now #history, b
 
 /* ---------- Cores que resistem ao modo escuro forçado do navegador (spec 016) ---------- */
 /* Ele troca cor de fundo, borda e sombra e escurece imagem, mas não mexe na cor do filtro drop-shadow (medido no Samsung Internet).
-   Então cada fundo colorido é a sombra de um bloco que fica escondido acima do elemento, a --lift de distância (maior que a altura dele). */
+   Então, fora do Safari, cada fundo colorido é a sombra de um bloco que fica escondido acima do elemento, a --lift de distância (maior que a altura dele). */
 .btn.primary, .turn.soon, .add:not(.done), .tabs button[aria-current] .badge, .choices label:has(:checked) .dot, .ruler i.at { --fill:var(--yellow); }
 .chips button[aria-checked="true"], .segmented button[aria-selected="true"], .transport .main, .bubble, .toast { --fill:var(--white); }
 .btn.danger, .toast.error { --fill:var(--red); }
@@ -257,20 +257,28 @@ body.offline-now #queue, body.offline-now #results, body.offline-now #history, b
 .turn.soon, .toast, .offline { --lift:500px; }
 .ctl-top { --lift:1200px; }
 :where(.btn, .turn, .add, .badge, .dot, .ruler i, .chips button, .segmented button, .transport button, .mini, .ctl-top, .offline) { position:relative; }
-:is(.btn.primary, .btn.danger, .turn.soon, .add:not(.done), .tabs button[aria-current] .badge, .choices label:has(:checked) .dot, .ruler i.at, .chips button[aria-checked="true"], .segmented button[aria-selected="true"], .transport button, .bubble, .toast, .mini, .ctl-top, .offline) { overflow:hidden; isolation:isolate; background:none; }
-:is(.btn.primary, .btn.danger, .turn.soon, .add:not(.done), .tabs button[aria-current] .badge, .choices label:has(:checked) .dot, .ruler i.at, .chips button[aria-checked="true"], .segmented button[aria-selected="true"], .transport button, .bubble, .toast, .mini, .ctl-top, .offline)::before {
-  content:""; position:absolute; z-index:-1; top:calc(var(--lift, 200px) * -1); left:0; width:100%; height:100%; background:#888; filter:drop-shadow(0 var(--lift, 200px) 0 var(--fill)); pointer-events:none;
-}
-/* Texto escuro sobre esses fundos: um PNG escuro recortado nas letras. Por isso o texto fica dentro de um span. */
-:is(.btn.primary, .btn.danger, .turn.soon, .tabs button[aria-current] .badge, .ruler i.at, .chips button[aria-checked="true"], .segmented button[aria-selected="true"], .transport .main, .bubble, .toast) > :is(span, strong) { color:transparent; background:var(--ink-png); -webkit-background-clip:text; background-clip:text; }
-/* Ícones coloridos: a mesma sombra, com o desenho original escondido acima da área do ícone.
-   O Safari não aplica filtro dentro de SVG e o ícone sumiria. Ele é o único que entende -webkit-hyphens: lá o ícone só recebe a cor. */
+:is(.btn.primary, .btn.danger, .turn.soon, .add:not(.done), .tabs button[aria-current] .badge, .choices label:has(:checked) .dot, .ruler i.at, .chips button[aria-checked="true"], .segmented button[aria-selected="true"], .transport button, .bubble, .toast, .mini, .ctl-top, .offline) { overflow:hidden; isolation:isolate; background:var(--fill); }
+/* Texto escuro sobre esses fundos. O texto fica dentro de um span para o bloco abaixo poder pintá-lo. */
+:is(.btn.primary, .btn.danger, .turn.soon, .tabs button[aria-current] .badge, .ruler i.at, .chips button[aria-checked="true"], .segmented button[aria-selected="true"], .transport .main, .bubble, .toast) > :is(span, strong) { color:var(--bg); }
+/* Ícones coloridos. */
 :where(.pill, .tabs button[aria-current], .warning, .choices label:has(:checked), .who-edit, .menu button, .in-use, .add, .choices label:has(:checked) .dot, .using, .offline, .segmented button[aria-selected="true"], .transport .main) > .icon { --tint:var(--yellow); overflow:hidden; }
 :is(.add, .dot, .segmented button, .transport .main) > .icon { --tint:var(--bg); }
 :is(.add.done, .using) > .icon { --tint:var(--green); }
 :is(.menu .danger, .offline) > .icon { --tint:var(--red); }
 .menu .row-text + .icon { --tint:var(--soft); }
 :is(.pill, .tabs button[aria-current], .warning, .choices label:has(:checked), .who-edit, .menu button, .in-use, .add, .choices label:has(:checked) .dot, .using, .offline, .segmented button[aria-selected="true"], .transport .main) > .icon { color:var(--tint); }
+/* O truque das sombras fica fora do Safari: ele não aplica filtro dentro de SVG (o ícone some) e, no iPhone, às vezes não desenha a sombra
+   de um bloco escondido (o fundo some). Só ele entende -webkit-hyphens; lá valem as cores simples acima. */
 @supports not (-webkit-hyphens:none) {
+  :is(.btn.primary, .btn.danger, .turn.soon, .add:not(.done), .tabs button[aria-current] .badge, .choices label:has(:checked) .dot, .ruler i.at, .chips button[aria-checked="true"], .segmented button[aria-selected="true"], .transport button, .bubble, .toast, .mini, .ctl-top, .offline) { background:none; }
+  :is(.btn.primary, .btn.danger, .turn.soon, .add:not(.done), .tabs button[aria-current] .badge, .choices label:has(:checked) .dot, .ruler i.at, .chips button[aria-checked="true"], .segmented button[aria-selected="true"], .transport button, .bubble, .toast, .mini, .ctl-top, .offline)::before {
+    content:""; position:absolute; z-index:-1; top:calc(var(--lift, 200px) * -1); left:0; width:100%; height:100%; background:#888; filter:drop-shadow(0 var(--lift, 200px) 0 var(--fill)); pointer-events:none;
+  }
+  .screen.panel::before, .screen.panel::after, .screen.corner::after { top:-60px; background:#888; filter:drop-shadow(0 60px 0 var(--purple)); }
+  .screen.panel::after { background:repeating-linear-gradient(to bottom,transparent 0 9px,#888 9px 11px); filter:drop-shadow(0 60px 0 var(--white)); }
+  .screen.corner::after { top:-54px; }
+  /* Texto escuro: um PNG escuro recortado nas letras. */
+  :is(.btn.primary, .btn.danger, .turn.soon, .tabs button[aria-current] .badge, .ruler i.at, .chips button[aria-checked="true"], .segmented button[aria-selected="true"], .transport .main, .bubble, .toast) > :is(span, strong) { color:transparent; background:var(--ink-png); -webkit-background-clip:text; background-clip:text; }
+  /* Ícones: a mesma sombra, com o desenho original escondido acima da área do ícone. */
   :is(.pill, .tabs button[aria-current], .warning, .choices label:has(:checked), .who-edit, .menu button, .in-use, .add, .choices label:has(:checked) .dot, .using, .offline, .segmented button[aria-selected="true"], .transport .main) > .icon > use { transform:translateY(-48px); filter:drop-shadow(0 48px 0 var(--tint)); }
 }
