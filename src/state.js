@@ -15,7 +15,7 @@ const OFFSET_LIMIT = 10;
 export function emptyState() {
   return {
     queue: [],
-    player: { current: null, status: 'idle', position: 0, duration: 0, lyricsOffset: 0, showLyrics: true, queuePanel: 'auto', lyricsStyle: { ...DEFAULT_STYLE }, mix: { ...DEFAULT_MIX } },
+    player: { current: null, status: 'idle', position: 0, duration: 0, lyricsOffset: 0, showLyrics: true, queuePanel: 'hidden', lyricsStyle: { ...DEFAULT_STYLE }, mix: { ...DEFAULT_MIX } },
     history: [],
   };
 }
@@ -49,10 +49,9 @@ export class Store {
       // Depois de reiniciar, a música atual volta para o início da fila em pausa.
       const cur = this.state.player.current;
       if (cur) this.state.queue.unshift(cur);
-      const { showLyrics, queuePanel, lyricsStyle, mix } = this.state.player;
+      const { showLyrics, lyricsStyle, mix } = this.state.player;
       this.state.player = {
-        ...base.player, showLyrics,
-        queuePanel: PANEL_MODES.includes(queuePanel) ? queuePanel : 'auto',
+        ...base.player, showLyrics, // a fila na TV não é lembrada: abre sempre oculta (spec 019)
         lyricsStyle: normalizeStyle(lyricsStyle),
         mix: normalizeMix(mix),
       };

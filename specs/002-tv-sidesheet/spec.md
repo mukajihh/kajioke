@@ -66,7 +66,7 @@ Pelo celular ou pelo teclado da TV, alterna-se entre **automático**, **sempre v
 - **RF-009** *(adicionado em 2026-12-07)*: A tela de espera DEVE ter um ícone no canto superior esquerdo para entrar e sair da tela cheia.
 
 ### Entidades-chave
-- **PlayerState.queuePanel**: `'auto' | 'pinned' | 'hidden'`, padrão `'auto'`.
+- **PlayerState.queuePanel**: `'auto' | 'pinned' | 'hidden'`, padrão `'auto'` (desde a [019](../019-tela-tv-discreta/spec.md), `'hidden'` a cada início).
 - **Estimativa de espera** (derivada): para o item *i*, tempo restante da atual + soma das durações dos itens antes dele.
 
 ## Critérios de sucesso

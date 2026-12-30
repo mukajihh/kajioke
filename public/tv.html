@@ -17,8 +17,6 @@
   <div id="player-wrap"><div id="player"></div></div>
   <!-- Camada sobre o iframe: o mouse nunca chega ao YouTube, então ele não mostra título/botões (spec 005) -->
   <div id="player-shield"></div>
-  <!-- Cobre o vídeo no fim para não aparecer a tela de sugestões do YouTube (spec 005) -->
-  <div id="end-cover" class="end-cover"></div>
   <div id="top-dim" class="top-dim"></div>
   <div id="lyrics-dim" class="lyrics-dim"></div>
 
@@ -73,6 +71,7 @@
     <h2 class="clamp"><span id="now-title" class="painted"></span></h2>
     <p id="now-artist"></p>
     <p class="who"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mic-vocal"/></svg><span id="now-singer"></span></p>
+    <span class="audio-tag"></span>
   </div>
 
   <aside id="corner" class="corner hidden">
@@ -85,6 +84,7 @@
       <h2 class="clamp"><span id="sheet-now-title" class="painted"></span></h2>
       <p id="sheet-now-artist"></p>
       <p class="who"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mic-vocal"/></svg><span id="sheet-now-singer"></span></p>
+      <span class="audio-tag"></span>
       <p class="sheet-now-time"><span id="sheet-now-pos"></span><span id="sheet-now-total"></span></p>
     </section>
     <header class="sheet-head queue-only"><h2>Próximas</h2><span id="sheet-count"></span></header>

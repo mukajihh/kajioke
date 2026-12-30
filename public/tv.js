@@ -2,6 +2,7 @@
 import { TRANSITION, etaList, minutesLabel } from '/queue-eta.js';
 import { shortTitle, songParts } from '/title.js';
 import { paintedUntil } from '/lyrics-paint.js';
+import { audioSource } from '/audio-source.js';
 
 const { $, esc, icon, setHtml } = K;
 const $$ = (sel) => document.querySelectorAll(sel);
@@ -422,7 +423,19 @@ function stemsTick() {
     if (el.paused) el.play().catch(onStemRefused);
   }
 }
-setInterval(stemsTick, 200);
+setInterval(() => { stemsTick(); renderAudioTag(); }, 200);
+
+/** De onde vem o som agora (spec 019): segue o que se ouve, não o que foi pedido. */
+function renderAudioTag() {
+  const cur = state?.player.current;
+  if (!cur) return;
+  const failed = K.stemInfo(state, cur.video.videoId).failed || stemsFailedFor === cur.id || stemsBlocked;
+  const { kind, text } = audioSource({ separate: cur.separate, playingStems: stemsMuted, failed });
+  for (const el of $$('.audio-tag')) {
+    el.dataset.kind = kind;
+    if (el.textContent !== text) el.textContent = text;
+  }
+}
 
 // ---------- Tom (spec 009) ----------
 // No tom original o som sai direto dos <audio>. Na primeira mudança, eles passam pelo Web Audio,
@@ -675,7 +688,7 @@ function updateEtas() {
 }
 
 function updateSheetVisibility() {
-  const mode = state?.player.queuePanel || 'auto';
+  const mode = state?.player.queuePanel || 'hidden';
   // Tela de espera (QR grande): o painel mostra o histórico, se houver e o modo não for "nunca".
   const idleHistory = started && !state?.player.current && !transitionTimer && mode !== 'hidden' && (state?.history.length || 0) > 0;
   // Na contagem, a tela já diz quem vem depois: a fila só fica se for "sempre".
@@ -706,7 +719,7 @@ setInterval(() => {
   updateSheetVisibility();
 }, 1000);
 
-// Tecla F alterna o modo do painel (automático → sempre → oculto).
+// Tecla F alterna o modo do painel (oculto → sempre → automático).
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
@@ -717,22 +730,6 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'p') STYLE_ACTIONS.position();
   else if (k === 'v' && state?.stems?.enabled) changeMix('guide');
 });
-
-// ---------- Fim do vídeo ----------
-// O YouTube não deixa desligar os cards de sugestão do fim do vídeo (nem as "telas finais" do
-// canal, que aparecem nos últimos ~20 s). Então cobrimos o vídeo com o fundo da TV nesse trecho;
-// o áudio continua e a letra fica por cima.
-const END_COVER_S = 20;
-setInterval(() => {
-  let ending = false;
-  if (playerReady && loadedId && player.getPlayerState) {
-    const st = player.getPlayerState();
-    const dur = player.getDuration?.() || 0;
-    const left = dur - (player.getCurrentTime?.() || 0);
-    ending = st === YT.PlayerState.ENDED || (dur > 0 && left <= Math.min(END_COVER_S, dur / 4));
-  }
-  document.body.classList.toggle('video-ending', ending);
-}, 250);
 
 // ---------- Progresso (só a TV principal informa) ----------
 setInterval(() => {

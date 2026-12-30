@@ -49,9 +49,9 @@ test('nextTurn encontra a primeira música da pessoa', () => {
   assert.equal(nextTurn(null, 'Edu'), null);
 });
 
-test('nextPanelMode alterna auto → pinned → hidden → auto', () => {
-  assert.equal(nextPanelMode('auto'), 'pinned');
-  assert.equal(nextPanelMode('pinned'), 'hidden');
-  assert.equal(nextPanelMode('hidden'), 'auto');
-  assert.equal(nextPanelMode('lixo'), 'auto');
+test('nextPanelMode alterna hidden → pinned → auto → hidden', () => {
+  assert.equal(nextPanelMode('hidden'), 'pinned');
+  assert.equal(nextPanelMode('pinned'), 'auto');
+  assert.equal(nextPanelMode('auto'), 'hidden');
+  assert.equal(nextPanelMode('lixo'), 'hidden');
 });
