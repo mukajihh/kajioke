@@ -4,7 +4,7 @@ import kuromoji from 'kuromoji';
 import { fileURLToPath } from 'node:url';
 import { kanaToRomaji, romanizeLine, romanizeLyrics, needsRomaji, scriptOf } from '../src/romaji.js';
 import { romanizeHangul } from '../src/hangul.js';
-import { originalLine } from '../src/lyrics-paint.js';
+import { originalAt, originalLine } from '../src/lyrics-paint.js';
 import { alignInput, applyVoice, withoutWords } from '../src/word-timing.js';
 import { tokensOf } from '../src/romaji-worker.js';
 import { romanize } from '../src/romaji-service.js';
@@ -116,4 +116,14 @@ test('letra coreana mantém o tempo, o original e o inglês, sem usar o dicioná
   assert.deepEqual(l.synced[0].words.map(([, , a, b]) => l.synced[0].text.slice(a, b)), ['neoreul', 'saranghae', 'baby']);
   assert.deepEqual(originalLine(l.synced[0]), line1);
   assert.equal(l.synced[1].text, '夜 naneun');
+});
+
+test('o original pequeno é pintado junto com a linha convertida', () => {
+  const map = [[0, 1, 0, 4], [1, 2, 5, 7], [2, 3, 7, 7], [3, 5, 8, 12]]; // o terceiro sinal some na conversão
+  assert.equal(originalAt(map, 0), 0);
+  assert.equal(originalAt(map, 2), 0.5);
+  assert.equal(originalAt(map, 4.5), 1);
+  assert.equal(originalAt(map, 6), 1.5);
+  assert.equal(originalAt(map, 10), 4);
+  assert.equal(originalAt(map, 12), 5);
 });

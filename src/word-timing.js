@@ -10,6 +10,8 @@ export const MIN_AGREE = 0.6;
 const MIN_FILE_WORDS = 0.8;
 const LAST_WORD_MAX = 2; // s: limite da última palavra, porque o fim da linha pode incluir uma pausa
 
+const SYLLABLE_MAX = 0.8; // s: num trecho longo, quanto cada sílaba pode durar no máximo
+
 const round = (v) => Math.round(v * 1000) / 1000;
 
 /** Palavra como o alinhador entende: só a-z e apóstrofo. Vazia se não sobrar nada (números, outros alfabetos). */
@@ -46,6 +48,16 @@ export function fileLines(synced, lyricsfile) {
   return [...lines, ...pauses].sort((x, y) => x.t - y.t);
 }
 
+/**
+ * Limite do último trecho da linha. O japonês não tem espaços, então o arquivo marca a frase inteira
+ * como um trecho só, e 2 s seriam pouco. Cada kana ou hangul conta uma sílaba, e cada kanji, duas.
+ */
+function lastWordMax(s) {
+  let n = 0;
+  for (const c of s) n += /\p{sc=Han}/u.test(c) ? 2 : /[\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]/u.test(c) ? 1 : 0;
+  return Math.max(LAST_WORD_MAX, n * SYLLABLE_MAX);
+}
+
 function placeWords(text, { words, end_ms: lineEnd }) {
   const out = [];
   let at = 0;
@@ -58,7 +70,7 @@ function placeWords(text, { words, end_ms: lineEnd }) {
     at = from + s.length;
     const next = words[i + 1]?.start_ms / 1000;
     let end = Number.isFinite(w.end_ms) ? w.end_ms / 1000 : next;
-    if (!Number.isFinite(end)) end = Number.isFinite(lineEnd) ? Math.min(lineEnd / 1000, start + LAST_WORD_MAX) : start + 0.5;
+    if (!Number.isFinite(end)) end = Number.isFinite(lineEnd) ? Math.min(lineEnd / 1000, start + lastWordMax(s)) : start + 0.5;
     out.push([round(start), round(Math.max(start, end)), from, at]);
   }
   return out.length ? out : null;

@@ -26,6 +26,12 @@ Parte das diferenças é erro da letra humana; numa conferência manual, 4,4% er
 - **Tempo**: 908 linhas de 20 letras, 1.507 trechos: nenhum vazio, sobreposto ou diferente ao voltar para o japonês.
 - **Busca**: com 「」 e 『』, 31 de 50 músicas recebem letra (antes, 22), e nenhuma deixou de receber.
 
+### Pintura
+O LRCLIB divide os trechos pelos espaços, então uma frase japonesa costuma ser um trecho só. O limite de 2 s do último trecho (spec 015) fazia a pintura terminar antes do canto. Agora o limite cresce com o tamanho do trecho (0,8 s por sílaba) e vale o fim da linha do arquivo.
+
+- **Fim da linha**: em 79 letras japonesas e coreanas (4.110 linhas), as pintadas mais de 0,5 s antes do fim foram de 763 (só as com último trecho acima de 2,5 s) para 52.
+- **Ritmo constante**: em 37 letras com tempo palavra por palavra (36 coreanas e 1 em romaji), juntei cada linha num trecho só e comparei com o tempo real. O erro mediano foi de 0,38 s para 0,18 s, e os acima de 1 s, de 23% para 2%. Contar sílabas em vez de letras não melhorou.
+
 ### Coreano
 O hangul diz o som, então a conversão não usa dicionário nem a thread.
 

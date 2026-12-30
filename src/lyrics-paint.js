@@ -31,6 +31,18 @@ export function moveWords(words, map) {
   return words.map(([start, end, from, to]) => [start, end, place(from, false), place(to, true)]);
 }
 
+/** Ponto da linha original que corresponde ao caractere `at` da linha convertida: as duas são pintadas juntas. */
+export function originalAt(map, at) {
+  let done = 0;
+  for (const [from, to, x, y] of map) {
+    if (y === x) { if (at >= x && at > 0) done = to; continue; } // sinal que sumiu na conversão
+    if (at <= x) return done;
+    if (at < y) return from + (to - from) * (at - x) / (y - x);
+    done = to;
+  }
+  return done;
+}
+
 /** A linha como estava antes da conversão, com o mesmo tempo. */
 export function originalLine({ original, words, ...line }) {
   if (!original) return words ? { ...line, words } : line;

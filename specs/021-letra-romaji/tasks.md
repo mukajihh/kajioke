@@ -8,3 +8,5 @@ Formato: `- [x] T001 (#N) [H1] Descrição`. `(#N)` = issue no GitHub (rótulo `
 - [x] T004 (#162) [H2] Entender títulos com 「」 e 『』 na busca de letra (`src/song-info.js`, testes)
 - [x] T005 (#177) [H3] Converter a letra coreana (`src/hangul.js`, `src/romaji*.js`, `public/*`, testes)
 - [x] T006 (#179) [H2] Entender títulos de clipes coreanos na busca de letra (`src/song-info.js`, testes)
+- [x] T007 (#195) [H1] Pintar a frase japonesa até o fim da linha (`src/word-timing.js`, testes)
+- [x] T008 (#196) [H1] Pintar também o original pequeno (`src/lyrics-paint.js`, `public/tv.*`, testes)
