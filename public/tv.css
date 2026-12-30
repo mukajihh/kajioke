@@ -145,7 +145,7 @@ body.sheet-open .now { opacity:0; }
 .sheet { position:fixed; z-index:7; top:0; right:0; bottom:0; display:flex; flex-direction:column; width:var(--sheet-w); padding:calc(var(--u) * 40) calc(var(--u) * 28); background:var(--bg); transform:translateX(102%); transition:transform .45s ease; }
 body.sheet-open .sheet { transform:none; }
 .sheet-now { padding:calc(var(--u) * 20) calc(var(--u) * 24); border-radius:calc(var(--u) * 22); background:var(--purple); }
-.sheet-now h2 { font:800 calc(var(--u) * 60)/1.05 var(--font-title); }
+.sheet-now h2 { padding-bottom:.12em; font:800 calc(var(--u) * 60)/1.05 var(--font-title); }
 .sheet-now .sheet-now-time { display:flex; justify-content:space-between; margin-top:calc(var(--u) * 6); font-size:calc(var(--u) * 26); font-weight:600; }
 .sheet-head { display:flex; align-items:baseline; justify-content:space-between; padding:calc(var(--u) * 24) calc(var(--u) * 20) calc(var(--u) * 14); color:var(--soft); font-size:calc(var(--u) * 26); font-weight:600; }
 .sheet-head h2 { color:var(--white); font:700 calc(var(--u) * 44)/1.1 var(--font-title); }
