@@ -247,7 +247,7 @@ io.on('connection', (socket) => {
     const done = (r) => typeof ack === 'function' && ack(r);
     if (lyricsId == null) { store.setLyrics(itemId, null, 'none'); return done({ ok: true }); }
     getLyricsById(lyricsId)
-      .then((lyrics) => done({ ok: store.setLyrics(itemId, lyrics) }))
+      .then((lyrics) => { const ok = store.setLyrics(itemId, lyrics); store.revealLyrics(itemId); done({ ok }); })
       .catch((err) => done({ ok: false, error: err.message }));
   });
 

@@ -7,11 +7,11 @@ import { DEFAULT_STYLE, normalizeStyle, applyStyleChange } from './lyrics-style.
 import { DEFAULT_MIX, normalizeMix, applyMixChange } from './stems-plan.js';
 import { normalizeTone, applyToneChange } from './tone.js';
 import { applyVoice } from './word-timing.js';
-import { isKaraokeVideo } from './karaoke.js';
+import { hasBurnedLyrics } from './burned-lyrics.js';
 import { livePosition, seekTarget } from './playback.js';
 
 /** Vídeo de karaokê já traz a letra: a nossa começa escondida, só nessa música (spec 019). */
-const karaokeLyrics = (video) => (isKaraokeVideo(video) ? { showLyrics: false } : {});
+const karaokeLyrics = (video) => (hasBurnedLyrics(video) ? { showLyrics: false } : {});
 
 const HISTORY_MAX = 50;
 const OFFSET_LIMIT = 10;
@@ -245,6 +245,14 @@ export class Store {
     const p = this.state.player;
     const target = typeof p.current?.showLyrics === 'boolean' ? p.current : p;
     target.showLyrics = !target.showLyrics;
+    this._changed();
+  }
+
+  /** Alguém escolheu uma letra à mão num karaokê: mostra (spec 019). */
+  revealLyrics(itemId) {
+    const item = this.findItem(itemId);
+    if (item?.showLyrics !== false) return;
+    item.showLyrics = true;
     this._changed();
   }
 

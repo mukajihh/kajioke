@@ -3,6 +3,6 @@
 const KARAOKE = /karaok|videok|kara ?fun|sing ?king|singer!/i;
 
 /** @param {{title?: string, channel?: string}} video */
-export function isKaraokeVideo({ title, channel } = {}) {
+export function hasBurnedLyrics({ title, channel } = {}) {
   return [title, channel].some((s) => KARAOKE.test(String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '')));
 }

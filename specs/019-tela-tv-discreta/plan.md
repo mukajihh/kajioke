@@ -26,7 +26,7 @@ A faixa de cima vira uma linha só. A etiqueta de áudio sai de uma função pur
 | Arquivo | Mudança |
 |---|---|
 | `src/audio-source.js` | Texto e tipo da etiqueta |
-| `src/karaoke.js` | Reconhece vídeo de karaokê |
+| `src/burned-lyrics.js` | Reconhece vídeo de karaokê |
 | `public/shared.js`, `public/phone.js`, `public/index.html` | Letra ligada ou não na música atual, com o motivo |
 | `src/queue-eta.js`, `src/state.js` | Contagem de 5 s e fila oculta ao iniciar |
 | `public/tv.*` | Faixa única, etiqueta, menu e barra menores |

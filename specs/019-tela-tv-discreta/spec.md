@@ -19,7 +19,7 @@ Num vídeo de karaokê do YouTube com o áudio original, a letra faz parte da im
 5. **Dado** o fim do vídeo, **então** ele continua aparecendo até acabar, sem ser coberto.
 
 6. **Dado** um vídeo de karaokê na fila, **quando** ele toca, **então** a letra do Kajiokê começa escondida, com o áudio original ou com a banda separada.
-7. **Dado** esse vídeo tocando, **quando** ligo "Mostrar a letra na TV" no celular, **então** ela aparece só nessa música.
+7. **Dado** esse vídeo tocando, **quando** ligo "Mostrar a letra na TV" no celular, **então** ela aparece só nessa música. Escolher uma letra em "Trocar" também a mostra.
 
 ### História 2: Saber que áudio está tocando (Prioridade: P1)
 Quando algo soa estranho, uma olhada na TV diz se o som é o do vídeo ou o da banda separada.
