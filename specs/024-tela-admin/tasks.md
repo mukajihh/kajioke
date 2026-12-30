@@ -20,7 +20,6 @@ Formato: `- [ ] T001 (#N) [H1] Descrição`. `(#N)` = issue no GitHub (rótulo `
 ## Fase 4: TV e Letra
 - [ ] T010 (#190) [H5] Seções TV e Letra com o exemplo ao lado (`public/admin.*`, `src/queue-eta.js`, `public/tv.js`)
 
-## Fase 5: Rede, instalação e acabamento
+## Fase 5: Rede e acabamento
 - [ ] T011 (#191) [H1] Seção Rede e acesso: endereço, rede, QR code e trocar PIN (`public/admin.*`)
-- [ ] T012 (#192) [H2] Definir o PIN no instalador do Windows (`scripts/definir-pin.js`, `instaladores/windows/karaoke.iss`)
-- [ ] T013 (#193) [H6] Conferir no computador e em celulares reais, com e sem PIN, e atualizar o README
+- [ ] T012 (#193) [H6] Conferir no computador e em celulares reais, com e sem PIN, e atualizar o README

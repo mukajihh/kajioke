@@ -15,7 +15,6 @@ Uma página nova, `/admin`, em HTML, CSS e JavaScript puros, usa o mesmo Socket.
 - **Limite por pessoa**: `null` é sem limite. De 0 em diante, conta as músicas da pessoa que esperam na fila, congeladas ou não. A que está tocando não conta.
 - **Revezamento**: ao entrar, a música vai para depois das que têm rodada igual ou menor. A rodada é quantas a pessoa já cantou mais quantas já espera. A fila visível já fica na ordem certa, e o tempo de espera continua correto.
 - **Exemplo da TV**: reaproveita `lyrics-style.js`, sem abrir outra TV.
-- **PIN no instalador**: o Inno Setup grava um arquivo temporário, que um script do Kajiokê lê, transforma e apaga. Instalação silenciosa ou campo vazio caem no PIN sorteado. O PIN não vai por linha de comando, que outros programas podem ver.
 
 ## Verificação da Constituição
 | Princípio | Atende? | Observação |
@@ -38,10 +37,9 @@ Uma página nova, `/admin`, em HTML, CSS e JavaScript puros, usa o mesmo Socket.
 | `src/server.js` | `/admin`, eventos de admin, permissão em todos os eventos |
 | `public/admin.html`, `admin.css`, `admin.js` (novos) | As cinco seções, no computador e no celular |
 | `public/phone.js`, `public/tv.js` | Esconder o que só o admin pode, explicar recusas |
-| `instaladores/windows/karaoke.iss`, `scripts/definir-pin.js` (novo) | PIN na instalação do Windows |
 
 ## Fases
-1. Configurações, PIN e permissões. 2. Festa. 3. Som e modelos. 4. TV e Letra. 5. Rede, celular e instalador.
+1. Configurações, PIN e permissões. 2. Festa. 3. Som e modelos. 4. TV e Letra. 5. Rede e celular.
 Cada fase pode ir num PR próprio e já funciona sozinha.
 
 ## Riscos

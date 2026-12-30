@@ -19,15 +19,14 @@ O dono da festa abre `/admin` no computador do Kajiokê sem senha. No celular, d
 5. **Dado** que o PIN mudou, **então** os celulares que usavam o antigo precisam digitar o novo.
 
 ### História 2: Ter um PIN sem número padrão (Prioridade: P1)
-No Windows, quem instala escolhe o PIN. Nos outros casos, o Kajiokê sorteia um e mostra no terminal ao abrir.
+O Kajiokê sorteia um PIN e mostra no terminal ao abrir, igual no Windows, no Mac e no Linux.
 
 **Teste independente**: abrir o Kajiokê sem PIN definido, ler o número no terminal e entrar com ele pelo celular.
 
 **Critérios de aceite**:
-1. **Dado** o instalador do Windows, **então** uma das telas pede o PIN.
-2. **Dado** o Mac, o Linux ou qualquer abertura sem PIN definido, **então** o Kajiokê sorteia um PIN e o mostra no terminal em que foi aberto.
-3. **Dado** um PIN sorteado, **quando** fecho e abro o Kajiokê, **então** ele sorteia outro.
-4. **Quando** defino um PIN em Rede e acesso, **então** ele vale também nas próximas aberturas, sem sorteio, e não aparece no terminal.
+1. **Dado** que ninguém definiu um PIN, **quando** o Kajiokê abre, **então** o Kajiokê sorteia um PIN e o mostra no terminal em que foi aberto.
+2. **Dado** um PIN sorteado, **quando** fecho e abro o Kajiokê, **então** ele sorteia outro.
+3. **Quando** defino um PIN em Rede e acesso, **então** ele vale também nas próximas aberturas, sem sorteio, e não aparece no terminal.
 
 ### História 3: Comandar a festa (Prioridade: P1)
 **Teste independente**: com dois celulares, mudar cada regra e conferir o efeito.
@@ -89,6 +88,7 @@ No Windows, quem instala escolhe o PIN. Nos outros casos, o Kajiokê sorteia um 
 - **CS-003**: Quem atualizar e não abrir o admin não percebe diferença nas regras da festa.
 
 ## Fora de escopo
+- Pedir o PIN no instalador.
 - Mais de um PIN ou níveis de acesso.
 - Abrir o admin pela internet.
 - Várias festas guardadas.
