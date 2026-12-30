@@ -10,3 +10,4 @@ Formato: `- [x] T001 (#N) [P] [H1] Descrição`. `(#N)` = issue no GitHub (rótu
 - [x] T006 [H1] Linux: `.tar.gz` com `instalar.sh` e atalhos `.desktop` (`instaladores/linux/*`)
 - [x] T007 [H3] GitHub Actions: instaladores por tag `v*` (`.github/workflows/release.yml`)
 - [x] T008 Versão 1.0.0, CHANGELOG e README
+- [x] T009 [H1] [H3] macOS: janela de arrastar no `.dmg`, anexado a cada versão sem segurar a publicação (`instaladores/macos/dmg/*`, `scripts/empacotar.js`, `.github/workflows/release.yml`)
