@@ -27,7 +27,7 @@ Quem canta uma versão ao vivo, acústica ou de karaokê vê a letra daquela gra
 - "Live" no nome da música (Live Forever, Long Live) não é versão.
 - Vídeo que entrou por link não traz a duração: ela vem do YouTube ou, se a consulta falhar, da TV quando ele tocar. A busca espera por ela.
 - Título sem artista: o canal é só um palpite. Se o artista do canal não tiver a letra, ela só vale quando todas as candidatas são do mesmo artista ou têm o mesmo texto.
-- Vídeo de karaokê: a legenda não entra sozinha, porque a letra já está na imagem e ela ficaria por cima. Além disso, sem voz a automática sai errada (nos testes, "Cheia de Manias" veio em hindi). Dá para ligar à mão.
+- Vídeo de karaokê: a legenda não entra sozinha, porque a letra já está na imagem e ela ficaria por cima. Além disso, sem voz a automática sai errada (nos testes, "Cheia de Manias" veio em hindi). Em playback ou instrumental, que costumam vir sem letra na imagem, só a automática fica de fora. Dá para ligar à mão.
 - O LRCLIB falhou em uma das buscas: as outras continuam. Se nada for encontrado, o resultado é "erro", não "não encontrada".
 - "Cantar de novo" procura outra vez a letra que não tinha sido encontrada. Letras que já estavam no histórico são mantidas.
 

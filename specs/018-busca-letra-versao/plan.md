@@ -46,7 +46,7 @@ O vídeo em si não tocou no ambiente de teste, que bloqueia o servidor de víde
 | `src/song-info.js` | Artista, música, versão, gravação e ordem das buscas |
 | `src/lyrics.js` | Busca por níveis, duração e desempate |
 | `src/captions.js` | Qual legenda usar e quando (também no navegador) |
-| `src/karaoke.js` | Reconhece vídeo de karaokê, numa regra só (também no navegador) |
+| `src/karaoke.js`, `src/burned-lyrics.js` | Reconhecem vídeo sem voz e vídeo com a letra na imagem (o segundo é o mesmo da spec 019) |
 | `src/youtube.js`, `src/state.js`, `src/server.js` | Legendas e duração do vídeo; escolha guardada na música |
 | `public/*` | Legenda no player e nos controles |
 

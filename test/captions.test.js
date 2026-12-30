@@ -39,6 +39,9 @@ test('captionFor: entra sozinha só quando a letra não foi encontrada', () => {
   assert.equal(captionFor(karaoke), null, 'a letra já está na imagem');
   assert.ok(captionFor({ ...karaoke, lyricsSource: 'youtube' }), 'a escolha da pessoa vale');
   assert.equal(captionFor({ ...karaoke, captions }), null);
+  const playback = { ...karaoke, video: { title: 'Evidências (Playback)', channel: '' } };
+  assert.equal(captionFor(playback), null, 'sem voz, a automática sai errada');
+  assert.ok(captionFor({ ...playback, captions }), 'playback não tem letra na imagem');
 });
 
 test('captionLabel não repete que é automática', () => {
