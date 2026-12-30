@@ -31,6 +31,7 @@ Voz e banda mudam **juntas**, sem mudar a velocidade: a letra e o vídeo continu
 - **RF-001**: Cada item da fila tem `tone`, inteiro de −6 a +6 semitons, padrão 0, gravado com o estado e copiado em `queue:readd`.
 - **RF-002**: Evento `tone:set { id, step }` (soma) ou `{ id, tone }` (valor absoluto) altera o item atual ou da fila e difunde o estado. Item com áudio original → `{ ok: false, error }`.
 - **RF-003**: A TV aplica o mesmo tom às faixas de voz e banda, sem mudar a velocidade, e compensa o atraso do processamento para manter a sincronia da spec 007 (≤ ~150 ms).
+- **RF-008**: Para manter a sincronia, a TV muda a velocidade das faixas em no máximo 1% (não se percebe como mudança de andamento) e, com as faixas já alinhadas, não a muda. Depois da primeira mudança de tom da sessão, trocar o tom ou voltar ao normal não muda o ponto da música.
 - **RF-004**: No tom 0, o som não passa pelo processamento (qualidade idêntica à de antes).
 - **RF-005**: O controle aparece no bloco Som do celular e na barra da TV só quando a música atual toca com as faixas separadas.
 - **RF-006**: Se a TV principal não conseguir mudar o tom, avisa (`tv:tone-error { itemId }`); o servidor volta o tom do item a 0 e mostra o aviso em todas as telas.

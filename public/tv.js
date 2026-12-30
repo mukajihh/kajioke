@@ -2,6 +2,7 @@
 import { TRANSITION, etaList, minutesLabel } from '/queue-eta.js';
 import { shortTitle, songParts } from '/title.js';
 import { paintedUntil } from '/lyrics-paint.js';
+import { createVideoClock, createTrackSync } from '/stems-sync.js';
 
 const { $, esc, icon, setHtml } = K;
 const $$ = (sel) => document.querySelectorAll(sel);
@@ -158,6 +159,7 @@ const SEEK_SETTLE_MS = 4000;
 let pendingSeek = null; // { to, until }
 function seekPlayer(to) {
   pendingSeek = { to, until: Date.now() + SEEK_SETTLE_MS };
+  stemsHeld = false;
   player.seekTo(to, true);
   stemsTick();
   renderPlaybar();
@@ -321,14 +323,17 @@ $('#menu').addEventListener('pointerup', () => setTimeout(() => document.activeE
 // Com as faixas prontas, o vídeo toca mudo e o som vem de dois <audio> presos ao tempo do player.
 const stemEls = { vocals: $('#stem-vocals'), band: $('#stem-band') };
 const STEM_FILES = { vocals: 'vocals', band: 'instrumental' };
-const SEEK_IF_OFF = 0.25;  // s: acima disso, pula direto para o tempo do vídeo
-const NUDGE_IF_OFF = 0.04; // s: acima disso, acelera/freia um pouco até alinhar
+const PAUSED_IF_OFF = 0.04; // s: com o vídeo parado, a faixa parada acompanha o ponto dele
+const videoClock = createVideoClock();
+const stemSync = { vocals: createTrackSync(), band: createTrackSync() };
+const seconds = () => performance.now() / 1000;
 let stemsFor = null;       // videoId carregado nos <audio>
 let stemsMuted = false;
 let stemsLoaded = false;   // as faixas atuais já tocaram ou podem tocar
 let stemsBlocked = false;  // o navegador recusou o play das faixas (Safari): o som fica no vídeo até um clique
 let stemsFailedFor = null;  // id do item cuja falha já foi avisada
-let stemsAhead = 0;         // s: quanto as faixas tocam adiantadas para compensar o atraso da mudança de tom
+let stemsGraph = null;      // caminho do som em uso; quando muda, as faixas são alinhadas de uma vez
+let stemsHeld = false;      // o vídeo ainda não chegou ao ponto pedido: as faixas já foram alinhadas com ele
 
 function stemsVideoId() {
   const cur = state?.player.current;
@@ -401,10 +406,16 @@ function stemsTick() {
   const sameVideo = (player.getVideoData?.().video_id || vid) === vid;
   const playing = sameVideo && player.getPlayerState() === YT.PlayerState.PLAYING;
   const ahead = applyTone(state.player.current.tone || 0);
-  const realign = ahead !== stemsAhead; // entrou ou saiu da mudança de tom: alinha de uma vez
-  stemsAhead = ahead;
-  const t = playerTime() + ahead;
-  for (const el of Object.values(stemEls)) {
+  const realign = toneGraph !== stemsGraph; // o som passou a sair pelo Web Audio, que atrasa: alinha de uma vez
+  stemsGraph = toneGraph;
+  const now = seconds();
+  const reported = playerTime();
+  const waiting = Boolean(pendingSeek);
+  if (!playing || waiting) videoClock.reset();
+  const t = (playing && !waiting ? videoClock.time(now) ?? reported : reported) + ahead;
+  const held = waiting && stemsHeld;
+  stemsHeld = waiting && playing;
+  for (const [k, el] of Object.entries(stemEls)) {
     if (t >= el.duration) { // fim da faixa: play() aqui voltaria ao começo
       if (!el.paused) el.pause();
       continue;
@@ -413,20 +424,28 @@ function stemsTick() {
     const off = el.currentTime - t;
     if (!playing) {
       if (!el.paused) el.pause();
-      if (Math.abs(off) > NUDGE_IF_OFF) el.currentTime = t;
+      if (Math.abs(off) > PAUSED_IF_OFF) el.currentTime = t;
       continue;
     }
-    // Ao voltar a tocar, alinha antes do play; depois, corrige desvios grandes com seek e pequenos com a velocidade.
-    if (el.paused || realign || Math.abs(off) > SEEK_IF_OFF) { el.currentTime = t; el.playbackRate = 1; }
-    else el.playbackRate = Math.abs(off) > NUDGE_IF_OFF ? (off > 0 ? 0.96 : 1.04) : 1;
+    // Ao voltar a tocar, alinha antes do play; depois, corrige sem que se perceba (src/stems-sync.js).
+    if (el.paused || realign || !held) {
+      const track = stemSync[k];
+      const fix = el.paused ? track.start(t, now) : realign || waiting ? track.seek(t, now) : track.step(el.currentTime, t, now);
+      if (fix.seekTo != null) el.currentTime = fix.seekTo;
+      if (el.playbackRate !== fix.rate) el.playbackRate = fix.rate;
+    }
     if (el.paused) el.play().catch(onStemRefused);
   }
 }
 setInterval(stemsTick, 200);
+setInterval(() => {
+  if (stemsFor && !pendingSeek && player.getPlayerState() === YT.PlayerState.PLAYING) videoClock.sample(player.getCurrentTime() || 0, seconds());
+}, 40);
 
 // ---------- Tom (spec 009) ----------
 // No tom original o som sai direto dos <audio>. Na primeira mudança, eles passam pelo Web Audio,
 // com dois caminhos por faixa: direto (tom 0) e pelo processador de tom (≠ 0).
+// O direto tem o mesmo atraso do processador: mudar o tom troca o caminho sem mexer no ponto da música.
 let toneGraph = null;      // { ctx, latency, tracks: [{ shifter, direct, shifted }], tone }
 let toneStatus = 'off';    // off | loading | ready | failed
 let toneFailedFor = null;  // id do item cuja falha já foi avisada
@@ -443,10 +462,12 @@ async function loadToneGraph() {
     if (ctx.state !== 'running') throw new Error('o navegador não liberou o som');
     const tracks = Object.values(stemEls).map((el, i) => {
       const source = ctx.createMediaElementSource(el);
+      const wait = ctx.createDelay(1);
+      wait.delayTime.value = latency;
       const direct = ctx.createGain();
       const shifted = ctx.createGain();
       shifted.gain.value = 0;
-      source.connect(direct).connect(ctx.destination);
+      source.connect(wait).connect(direct).connect(ctx.destination);
       source.connect(shifters[i]).connect(shifted).connect(ctx.destination);
       return { shifter: shifters[i], direct, shifted, isVoice: el === stemEls.vocals };
     });
@@ -479,7 +500,8 @@ function applyTone(tone) {
       shifted.gain.setTargetAtTime(tone ? 1 : 0, ctx.currentTime, 0.015);
     }
   }
-  return tone ? latency : 0;
+  // outputLatency: do Web Audio até a caixa de som (com o <audio> sozinho, o navegador já desconta).
+  return latency + (ctx.outputLatency || 0);
 }
 
 $$('#menu [data-tone]').forEach((b) => b.addEventListener('click', (e) => {

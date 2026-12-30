@@ -7,3 +7,4 @@ Formato: `- [x] T001 (#N) [H1] Descrição`. `(#N)` = issue no GitHub (rótulo `
 - [x] T003 (#63) [H1] TV: mudar o tom das duas faixas em sincronia e controle na barra (`public/tv.*`)
 - [x] T004 (#64) [H1] Celular: linha Tom no bloco Som (`public/index.html`, `public/phone.*`, `public/shared.js`)
 - [x] T005 (#65) README e teste no navegador (tom, sincronia, controle escondido no áudio original)
+- [x] T006 (#137) [H1] Mudar o tom sem alterar o andamento nem a sincronia (`src/stems-sync.js`, `public/tv.js`, testes)
