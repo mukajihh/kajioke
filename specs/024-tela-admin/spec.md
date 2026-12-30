@@ -53,7 +53,7 @@ O Kajiokê sorteia um PIN e mostra no terminal ao abrir, igual no Windows, no Ma
 1. **Dado** o PIN certo, **então** o admin abre direto na seção Festa.
 2. **Quando** toco no menu do cabeçalho, **então** um menu lateral mostra as cinco seções, com a atual destacada.
 3. **Quando** escolho uma seção, toco no X ou fora do menu, **então** ele fecha.
-4. **Dado** o celular, **então** posso mudar tudo, menos trocar o endereço e o PIN, que são só no computador.
+4. **Dado** o celular, **então** posso mudar tudo, menos trocar o endereço, trocar o PIN e fechar o admin para celulares, que são só no computador.
 
 ### Casos de borda
 - Limite 0: ninguém coloca música nova, e a fila toca até acabar. Serve para encerrar a festa. O celular avisa que a fila está fechada.
@@ -97,4 +97,4 @@ O Kajiokê sorteia um PIN e mostra no terminal ao abrir, igual no Windows, no Ma
 - Várias festas guardadas.
 
 ## Questões em aberto
-- [PRECISA ESCLARECER: as versões para celular de TV, Som e Rede e acesso não foram desenhadas. Proposta: seguir o modelo de Festa e Letra.]
+- Nenhuma.
