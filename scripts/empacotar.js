@@ -113,6 +113,8 @@ async function main() {
   // Via "npm run", usa o npm-cli.js direto (evita shell no Windows); senão o npm do PATH.
   if (process.env.npm_execpath?.endsWith('.js')) run(process.execPath, [process.env.npm_execpath, ...npmArgs], { cwd: app });
   else run('npm', npmArgs, { cwd: app });
+  // O pacote do kuromoji traz 23 MB de testes; o app só usa src/ e dict/ (spec 021).
+  for (const d of ['test', 'demo', 'example', 'build']) fs.rmSync(path.join(app, 'node_modules', 'kuromoji', d), { recursive: true, force: true });
 
   if (OS === 'win') await packWindows(base);
   if (OS === 'mac') await packMac(appBundle, base, stage);

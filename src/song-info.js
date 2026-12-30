@@ -2,12 +2,16 @@
 
 const DASH = /\s+[-–—]\s+|\s*[-–—]\s+|\s+[-–—]\s*/;
 const GROUP = /[[(【]([^\])】]*)[\])】]/g;
+/** Aspas japonesas: nos clipes de lá, o nome da música vem entre elas (spec 021). */
+const QUOTED = /^([^「『]*)[「『]([^」』]+)[」』](.*)$/;
+/** Nos clipes coreanos, "Artista 'Música' MV". Com traço no título, as aspas são só enfeite. */
+const QUOTED_NAME = /^(.*?\S)\s+['‘"“](.{2,})['’"”](?=\s|$)(.*)$/;
 const FEAT = /\s(?:(?:ft|feat)\.?|part\.)\s.*?(?=\s[-–—]\s|\||$)/giu;
 const NOT_ARTIST = /karaok|kara ?fun|\bsing(er|ing)?\b|sing ?king|\bcante|playback/i;
 
 const word = (list) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${list.join('|')})(?![\\p{L}\\p{N}])`, 'giu');
 const NOISE = word([
-  'official( music| lyric| hd)*( video| audio| clip| visuali[sz]er)', 'music video', 'clipe oficial', 'v[ií]deo ?clipe( oficial)?',
+  'official( music| lyric| hd)*( video| audio| clip| visuali[sz]er)', 'music video', 'm\\/v', 'mv', 'clipe oficial', 'v[ií]deo ?clipe( oficial)?',
   '(v[ií]deo|[aá]udio)( clipe)? oficial', '(v[ií]deo )?(com|e) letra', 'lyrics?( video)?', 'letra', 'legendado', 'h[dq]', '4k',
   '(\\d{4} )?(digital )?remaster(ed|izad[oa])?( \\d{4})?', '(tom|vers[aã]o) original', 'original version',
 ]);
@@ -98,9 +102,18 @@ export function parseSong({ title, channel = '' }) {
   let version = NORMAL;
   const see = (r) => { if (r) version = better(version, { kind: r.kind, word: r.word, detail: r.detail }); return r; };
 
-  const main = String(title ?? '').replace(/#\S+/g, ' ').replace(/[“”"]/g, '').replace(/｜/g, '|')
+  const unquoted = String(title ?? '').replace(/#\S+/g, ' ').replace(/｜/g, '|')
     .replace(GROUP, (_all, inside) => { see(readVersion(inside, true)); return ' '; })
     .replace(FEAT, ' ');
+  const quoted = QUOTED.exec(unquoted) || (DASH.test(unquoted) || unquoted.includes('|') ? null : QUOTED_NAME.exec(unquoted));
+  let main = unquoted;
+  if (quoted) { // "YOASOBI「アイドル」 Official Music Video"
+    const [, before, name, after] = quoted;
+    see(readVersion(after, true));
+    // "米津玄師 - Lemon「アンナチュラル」": a música já está antes, e o que vem entre aspas é outra coisa.
+    main = DASH.test(before.trim()) ? before : [tidy(before), name].filter(Boolean).join(' - ');
+  }
+  main = main.replace(/[“”"]/g, '');
   const [first, ...extras] = main.split('|').map((s) => s.trim()).filter(Boolean);
   const channelName = NOT_ARTIST.test(channel) ? '' : String(channel).replace(/\s*-\s*(topic|t[oó]pico)$/i, '').replace(/VEVO$/, '').trim();
   if (NOT_ARTIST.test(channel)) see({ kind: 'karaoke', word: 'karaoke', detail: '' });
@@ -142,6 +155,8 @@ export function lyricsQueries({ artist, track, version }) {
   // A busca exige todas as palavras: "&" num lugar e "e" no outro não podem atrapalhar.
   const who = nameWords(artist).join(' ');
   const lead = nameWords(String(artist).split(/\s*(?:,|&|\+|\/)\s*|\s+(?:e|and|x|y)\s+/i)[0]).join(' ');
+  // "SHINee 샤이니": o acervo costuma ter só um dos nomes.
+  const latin = nameWords(artist).filter((w) => /^[\p{Script=Latin}\d]+$/u.test(w)).join(' ');
   const what = normalize(track);
   const { word: w, detail } = version;
   const levels = [
@@ -149,6 +164,7 @@ export function lyricsQueries({ artist, track, version }) {
     w && [who, what, w],
     { track, artist },
     [who, what],
+    latin && [latin, what],
     [lead, what],
     [what],
   ];

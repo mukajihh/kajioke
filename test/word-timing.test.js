@@ -89,3 +89,12 @@ test('sameLyrics exige duração parecida e a maioria das linhas igual', () => {
   assert.equal(sameLyrics(lyrics, { ...lyrics, duration: 260 }), false);
   assert.equal(sameLyrics(lyrics, { ...lyrics, synced: [{ t: 1, text: 'outra' }] }), false);
 });
+
+test('trecho sem espaços: a frase japonesa vai até o fim da linha, e uma palavra só continua com o limite de 2 s', () => {
+  const file = (text) => `lines:\n  - text: ${text}\n    start_ms: 1000\n    end_ms: 6000\n    words:\n      - {text: ${text}, start_ms: 1000}\n`;
+  const end = (text) => fileLines([], file(text))[0].words[0][1];
+  assert.equal(end('夢ならばどれほどよかったでしょう'), 6);
+  assert.equal(end('사랑해요'), 4.2);
+  assert.equal(end('愛'), 3);
+  assert.equal(end('love'), 3);
+});

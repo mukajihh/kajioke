@@ -99,6 +99,10 @@ body.sheet-open #idle .mascot { display:none; }
 /* Opção "Pintar palavra por palavra" desligada: a linha inteira fica amarela */
 body.ly-whole-line .ly-line.cur { color:var(--yellow); }
 body.ly-whole-line .ly-paint { display:none; }
+/* Letra japonesa em romaji: o original, pequeno, em cima da linha cantada (spec 021) */
+.ly-line > small { position:absolute; left:0; right:0; bottom:calc(100% - .1em); font-size:.36em; line-height:1.2; opacity:0; transition:opacity .3s ease; }
+.ly-line.cur > small { opacity:.9; }
+.ly-line > small > span { position:relative; display:inline-block; }
 body.ly-shadow .ly-line > span { padding:.02em .3em; background:rgba(8,4,15,.88); }
 body.ly-center .lyrics { bottom:50%; transform:translateY(50%); }
 /* Com a barra na tela, a letra de baixo sobe para não ser coberta */

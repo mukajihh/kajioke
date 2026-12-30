@@ -111,6 +111,13 @@ detecta o problema mais comum.
 3. **Wi-Fi de visitantes ou "isolamento de clientes"** ligado no roteador impede aparelhos de se verem. Use a rede principal.
 4. **macOS**: aceite o aviso "Permitir conexões de entrada" do Node. **Linux**: libere a porta no `ufw`/`firewalld` (`npm run liberar-rede` mostra o comando).
 
+### Letra japonesa e coreana em alfabeto ocidental
+
+Letras em japonês e coreano aparecem na TV em alfabeto ocidental, com o original pequeno em cima da linha cantada.
+A conversão é feita no próprio computador, e a leitura de alguns kanjis pode sair errada.
+Para ver só o original, desligue a opção no celular (Controle, aba **Letra**).
+A legenda do YouTube não é convertida.
+
 ### Voz e banda separadas (opcional)
 
 Separa a voz original da banda de cada música da fila, para cantar só com o instrumental
@@ -196,6 +203,8 @@ src/title.js     título curto para mostrar na tela
 src/song-info.js artista, música e versão a partir do título do vídeo
 src/lyrics.js    letras LRCLIB: busca por níveis, duração, LRC
 src/captions.js  legenda do YouTube quando não há letra
+src/romaji*.js   letra japonesa em alfabeto ocidental (kuromoji, em outra thread)
+src/hangul.js    letra coreana em alfabeto ocidental
 src/word-timing.js, src/lyrics-paint.js  tempo de cada palavra e pintura da linha
 src/network.js   IPs locais e QR code
 src/address*.js  nome na rede (kajioke.local, mDNS)

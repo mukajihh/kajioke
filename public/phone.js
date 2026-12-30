@@ -605,6 +605,11 @@ function renderControl() {
   setSwitch('#btn-lyrics-toggle', K.lyricsOn(state.player));
   $('#d-lyrics').classList.toggle('hidden', typeof cur.showLyrics !== 'boolean');
   setSwitch('#style-by-word', st.byWord);
+  $('#romaji-option').classList.toggle('hidden', !cur.lyrics?.romaji || Boolean(captionFor(cur)));
+  setSwitch('#style-romaji', st.romaji);
+  const korean = cur.lyrics?.romaji === 'ko';
+  setText('#l-romaji', korean ? 'Letra coreana em alfabeto ocidental' : 'Letra japonesa em romaji');
+  setText('#d-romaji', korean ? 'Convertida pelo app. Desligado, a TV mostra só o coreano.' : 'Convertida pelo app: a leitura de alguns kanjis pode sair errada. Desligado, a TV mostra só o japonês.');
   setText('#offset', K.fmtOffset(lyricsOffset));
   const caption = captionFor(cur);
   setText('#lyrics-name', caption ? 'Legenda do YouTube' : cur.lyrics?.track || 'Sem letra');
@@ -680,6 +685,7 @@ $('#btn-lyrics-change').addEventListener('click', () => openLyricsPicker(state.p
 $$('[data-size]').forEach((b) => b.addEventListener('click', () => send('lyrics:style', { size: Number(b.dataset.size) })));
 $$('[data-position]').forEach((b) => b.addEventListener('click', () => send('lyrics:style', { position: b.dataset.position })));
 $('#style-shadow').addEventListener('click', () => send('lyrics:style', { shadow: 'toggle' }));
+$('#style-romaji').addEventListener('click', () => send('lyrics:style', { romaji: 'toggle' }));
 $('#style-by-word').addEventListener('click', () => send('lyrics:style', { byWord: 'toggle' }));
 $$('[data-panel]').forEach((b) => b.addEventListener('click', () => send('queuePanel:set', { mode: b.dataset.panel })));
 

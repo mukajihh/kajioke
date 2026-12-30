@@ -4,7 +4,7 @@ import { applyStyleChange, normalizeStyle, DEFAULT_STYLE } from '../src/lyrics-s
 
 test('normalizeStyle preenche padrões e corrige valores inválidos', () => {
   assert.deepEqual(normalizeStyle(undefined), { ...DEFAULT_STYLE });
-  assert.deepEqual(normalizeStyle({ size: 9, shadow: 'x', position: 'top' }), { size: 1.8, shadow: false, position: 'bottom', byWord: true });
+  assert.deepEqual(normalizeStyle({ size: 9, shadow: 'x', position: 'top' }), { size: 1.8, shadow: false, position: 'bottom', byWord: true, romaji: true });
 });
 
 test('fonte muda em passos e respeita os limites', () => {
@@ -20,7 +20,7 @@ test('fonte muda em passos e respeita os limites', () => {
 
 test('sombra e posição alternam ou recebem valor explícito', () => {
   let s = applyStyleChange(DEFAULT_STYLE, { shadow: 'toggle', position: 'toggle' });
-  assert.deepEqual(s, { size: 1, shadow: true, position: 'center', byWord: true });
+  assert.deepEqual(s, { size: 1, shadow: true, position: 'center', byWord: true, romaji: true });
   s = applyStyleChange(s, { position: 'toggle' });
   assert.equal(s.position, 'bottom');
   assert.equal(applyStyleChange(s, { position: 'center', shadow: false }).position, 'center');

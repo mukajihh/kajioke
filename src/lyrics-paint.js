@@ -12,3 +12,40 @@ export function paintedUntil(words, t) {
   }
   return at;
 }
+
+/**
+ * Leva o tempo dos trechos para a mesma linha escrita de outro jeito (spec 021: japonês → romaji).
+ * @param {number[][]} map [[do caractere, até, do caractere na outra escrita, até], …], em ordem
+ */
+export function moveWords(words, map) {
+  const place = (c, isEnd) => {
+    let last = 0;
+    for (const [from, to, x, y] of map) {
+      if (y === x) continue; // espaço que sumiu
+      if (c <= from) return isEnd ? last : x;
+      if (c < to || (isEnd && c === to)) return x + (y - x) * (c - from) / (to - from);
+      last = y;
+    }
+    return last;
+  };
+  return words.map(([start, end, from, to]) => [start, end, place(from, false), place(to, true)]);
+}
+
+/** Ponto da linha original que corresponde ao caractere `at` da linha convertida: as duas são pintadas juntas. */
+export function originalAt(map, at) {
+  let done = 0;
+  for (const [from, to, x, y] of map) {
+    if (y === x) { if (at >= x && at > 0) done = to; continue; } // sinal que sumiu na conversão
+    if (at <= x) return done;
+    if (at < y) return from + (to - from) * (at - x) / (y - x);
+    done = to;
+  }
+  return done;
+}
+
+/** A linha como estava antes da conversão, com o mesmo tempo. */
+export function originalLine({ original, words, ...line }) {
+  if (!original) return words ? { ...line, words } : line;
+  const back = original.map.map(([a, b, x, y]) => [x, y, a, b]).filter(([x, y]) => y > x);
+  return { ...line, text: original.text, ...(words && { words: moveWords(words, back) }) };
+}

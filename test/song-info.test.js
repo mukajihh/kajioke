@@ -76,3 +76,23 @@ test('versionOf usa o nome da música e o do disco', () => {
   assert.deepEqual(versionOf('Malandragem', 'Acústico MTV'), { kind: 'acoustic', detail: 'MTV' });
   assert.deepEqual(versionOf('Live Forever', 'Definitely Maybe'), { kind: 'normal', detail: '' });
 });
+
+test('nome da música entre aspas japonesas (spec 021)', () => {
+  assert.deepEqual(short('YOASOBI「アイドル」 Official Music Video', 'Ayase / YOASOBI'), ['YOASOBI', 'アイドル', 'normal', '']);
+  assert.deepEqual(short('LiSA『紅蓮華』-MUSiC CLiP-（テレビアニメ「鬼滅の刃」オープニングテーマ）', 'LiSA Official'), ['LiSA', '紅蓮華', 'normal', '']);
+  assert.deepEqual(short('「負けないで」Music Video', 'ZARD'), ['ZARD', '負けないで', 'normal', '']);
+  assert.deepEqual(short('米津玄師 - Lemon「アンナチュラル」主題歌', ''), ['米津玄師', 'Lemon', 'normal', '']);
+  assert.equal(parseSong({ title: 'Aimer「残響散歌」Live at 武道館' }).version.kind, 'live');
+});
+
+test('títulos de clipes coreanos (spec 021)', () => {
+  assert.deepEqual(short("BLACKPINK - 'Kill This Love' M/V", 'BLACKPINK').slice(0, 1), ['BLACKPINK']);
+  assert.ok(sameTrack(short("BLACKPINK - 'Kill This Love' M/V", 'BLACKPINK')[1], 'Kill This Love'));
+  assert.deepEqual(short('BIGBANG - 뱅뱅뱅 (BANG BANG BANG) M/V', 'BIGBANG'), ['BIGBANG', '뱅뱅뱅', 'normal', '']);
+  assert.deepEqual(short("Girls' Generation 소녀시대 'Gee' MV", 'SMTOWN'), ["Girls' Generation 소녀시대", 'Gee', 'normal', '']);
+  assert.deepEqual(short("NewJeans (뉴진스) 'Ditto' Performance Video", 'HYBE LABELS'), ['NewJeans', 'Ditto', 'normal', '']);
+  assert.deepEqual(short("TAEYEON 태연 'INVU' Live Clip", 'TAEYEON').slice(0, 3), ['TAEYEON 태연', 'INVU', 'live']);
+  assert.deepEqual(short("Guns N' Roses - Sweet Child O' Mine"), ["Guns N' Roses", "Sweet Child O' Mine", 'normal', '']);
+  assert.ok(lyricsQueries(parseSong({ title: "SHINee 샤이니 'Ring Ding Dong' MV" })).some((x) => x.q === 'shinee ring ding dong'));
+  assert.equal(short("Knockin' on Heaven's Door", "Guns N' Roses")[1], "Knockin' on Heaven's Door");
+});

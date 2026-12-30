@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pickNext, pickNextKey, pruneList, parseProgress, separationProgress, publicStatuses, isVideoId, STEM_NAMES, pickNextWords, wordsKey } from './stems-plan.js';
-import { alignInput } from './word-timing.js';
+import { alignId, alignInput } from './word-timing.js';
 import { keyNames, parseKey } from './tone.js';
 
 const IS_WIN = process.platform === 'win32';
@@ -221,7 +221,7 @@ export class StemsService {
     const read = () => {
       try {
         const r = JSON.parse(fs.readFileSync(path.join(dir, 'palavras.json'), 'utf8'));
-        return r.lyricsId === lyrics.id ? r : null;
+        return r.lyricsId === alignId(lyrics) ? r : null;
       } catch { return null; }
     };
     try {

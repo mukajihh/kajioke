@@ -1,7 +1,7 @@
 /* global io, K, YT */
 import { TRANSITION, etaList, minutesLabel } from '/queue-eta.js';
 import { songLabel, songParts } from '/title.js';
-import { paintedUntil } from '/lyrics-paint.js';
+import { paintedUntil, originalAt, originalLine } from '/lyrics-paint.js';
 import { audioSource } from '/audio-source.js';
 import { createVideoClock, createTrackSync } from '/stems-sync.js';
 import { captionFor, captionLabel } from '/captions.js';
@@ -343,7 +343,7 @@ function show(which) {
 
 // ---------- Aparência da letra (spec 005) ----------
 function applyLyricsStyle() {
-  const st = state?.player.lyricsStyle || { size: 1, shadow: false, position: 'bottom', byWord: true };
+  const st = state?.player.lyricsStyle || { size: 1, shadow: false, position: 'bottom', byWord: true, romaji: true };
   document.documentElement.style.setProperty('--ly-scale', st.size);
   document.body.classList.toggle('ly-center', st.position === 'center');
   document.body.classList.toggle('ly-shadow', Boolean(st.shadow));
@@ -839,26 +839,41 @@ const LY_ROLES = {
   '2': { y: 1.9, s: 0.5, o: 0 },
 };
 let lyTrackFor = null;   // id do item cuja letra está montada no trilho
+let lySynced = [];       // linhas mostradas: em romaji ou no original (spec 021)
 let lyLines = [];        // elementos .ly-line
 let lastLine = null;
+
+// Texto com uma cópia amarela por cima, que aparece conforme o canto (spec 015).
+function paintable(text, byWord) {
+  const span = document.createElement('span');
+  span.textContent = text;
+  if (byWord) {
+    const paint = document.createElement('span');
+    paint.className = 'ly-paint';
+    paint.setAttribute('aria-hidden', 'true');
+    paint.textContent = text;
+    span.appendChild(paint);
+  }
+  return span;
+}
 
 function buildTrack(item) {
   const track = $('#ly-track');
   track.innerHTML = '';
-  lyLines = (item.lyrics.synced || []).map((l) => {
+  const romaji = state.player.lyricsStyle.romaji;
+  lySynced = romaji ? item.lyrics.synced : item.lyrics.synced.map(originalLine);
+  document.body.classList.toggle('ly-original', Boolean(romaji && item.lyrics.romaji));
+  lyLines = lySynced.map((l) => {
     const div = document.createElement('div');
     div.className = 'ly-line';
-    const span = document.createElement('span');
-    span.textContent = l.text || '♪';
-    if (l.words) { // cópia amarela por cima, que aparece conforme o canto (spec 015)
-      div.classList.add('by-word');
-      const paint = document.createElement('span');
-      paint.className = 'ly-paint';
-      paint.setAttribute('aria-hidden', 'true');
-      paint.textContent = l.text;
-      span.appendChild(paint);
+    if (l.words) div.classList.add('by-word');
+    div.appendChild(paintable(l.text || '♪', l.words));
+    if (l.original) { // o original, pequeno, em cima da linha cantada (spec 021)
+      const original = document.createElement('small');
+      original.lang = item.lyrics.romaji;
+      original.appendChild(paintable(l.original.text, l.words));
+      div.appendChild(original);
     }
-    div.appendChild(span);
     track.appendChild(div);
     return div;
   });
@@ -869,7 +884,7 @@ function buildTrack(item) {
 
 // Linhas longas encolhem para caber na largura (sem quebrar em duas).
 let lyFitKey = null;
-let lyEdges = null;      // onde termina cada caractere da linha atual (0 a 1 da largura), medido uma vez
+let lyEdges = null;      // onde termina cada caractere da linha atual e do original (0 a 1 da largura), medido uma vez
 function fitLines() {
   lyFitKey = fitKey();
   lyEdges = null;
@@ -885,11 +900,12 @@ function fitKey() {
 }
 
 function placeLines(i) {
+  const twoScripts = document.body.classList.contains('ly-original');
   for (let j = 0; j < lyLines.length; j++) {
     const d = Math.max(-2, Math.min(2, j - i));
     const r = LY_ROLES[d];
     const el = lyLines[j];
-    el.style.setProperty('--y', `${r.y}em`);
+    el.style.setProperty('--y', `${twoScripts && d < 0 ? r.y - 0.33 : r.y}em`); // abre espaço para o original
     el.style.setProperty('--s', r.s);
     el.style.setProperty('--o', r.o);
     el.classList.toggle('cur', d === 0);
@@ -910,13 +926,18 @@ function measureEdges(span) {
   return edges;
 }
 
-function paintLine(i, words, t) {
-  const span = lyLines[i].firstChild;
-  lyEdges ||= measureEdges(span);
+function paintLine(i, { words, original }, t) {
+  const spans = [...lyLines[i].querySelectorAll(':scope > span, small > span')]; // a linha e o original pequeno
+  lyEdges ||= spans.map(measureEdges);
   const at = paintedUntil(words, t);
+  paintSpan(spans[0], lyEdges[0], at);
+  if (spans[1]) paintSpan(spans[1], lyEdges[1], originalAt(original.map, at));
+}
+
+function paintSpan(span, edges, at) {
   const n = Math.floor(at);
-  const from = lyEdges[n];
-  const x = at ? from + ((lyEdges[n + 1] ?? from) - from) * (at - n) : 0;
+  const from = edges[n];
+  const x = at ? from + ((edges[n + 1] ?? from) - from) * (at - n) : 0;
   const clip = `inset(-0.2em ${(100 - x * 100).toFixed(2)}% -0.2em 0)`;
   const paint = span.lastChild;
   if (paint._clip !== clip) { paint._clip = clip; paint.style.clipPath = clip; }
@@ -937,20 +958,21 @@ function lyricsFrame() {
   if (lines.length) {
     plain.classList.add('hidden');
     box.classList.remove('hidden');
-    const sig = `${cur.id}:${cur.lyrics.id}:${lines.length}:${cur.lyrics.timing}`;
+    const sig = `${cur.id}:${cur.lyrics.id}:${lines.length}:${cur.lyrics.timing}:${cur.lyrics.romaji}:${state.player.lyricsStyle.romaji}`;
     if (lyTrackFor !== sig) { buildTrack(cur); lyTrackFor = sig; }
     else if (lyFitKey !== fitKey()) fitLines();
     // Antes da primeira linha, a primeira aparece como "próxima" (atual = -1).
     const i = K.lineAt(lines, t);
     if (i !== lastLine) { lastLine = i; lyEdges = null; placeLines(i); }
     // A linha entra um pouco antes; a pintura segue o canto.
-    if (lines[i]?.words) paintLine(i, lines[i].words, t - LYRICS_LEAD);
+    if (lySynced[i]?.words) paintLine(i, lySynced[i], t - LYRICS_LEAD);
   } else if (cur.lyrics.plain) {
     box.classList.add('hidden');
     plain.classList.remove('hidden');
     const text = $('#lyrics-plain-text');
-    const sig = `${cur.id}:${cur.lyrics.id}`;
-    if (plain.dataset.sig !== sig) { text.textContent = cur.lyrics.plain; plain.dataset.sig = sig; }
+    const { romaji } = state.player.lyricsStyle;
+    const sig = `${cur.id}:${cur.lyrics.id}:${cur.lyrics.romaji}:${romaji}`;
+    if (plain.dataset.sig !== sig) { text.textContent = (!romaji && cur.lyrics.plainOriginal) || cur.lyrics.plain; plain.dataset.sig = sig; }
     const dur = player.getDuration() || 1;
     text.scrollTop = (text.scrollHeight - text.clientHeight) * Math.min(1, Math.max(0, t / dur));
   }
