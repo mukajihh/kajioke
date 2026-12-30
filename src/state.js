@@ -7,7 +7,11 @@ import { DEFAULT_STYLE, normalizeStyle, applyStyleChange } from './lyrics-style.
 import { DEFAULT_MIX, normalizeMix, applyMixChange } from './stems-plan.js';
 import { normalizeTone, applyToneChange } from './tone.js';
 import { applyVoice } from './word-timing.js';
+import { isKaraokeVideo } from './karaoke.js';
 import { livePosition, seekTarget } from './playback.js';
+
+/** Vídeo de karaokê já traz a letra: a nossa começa escondida, só nessa música (spec 019). */
+const karaokeLyrics = (video) => (isKaraokeVideo(video) ? { showLyrics: false } : {});
 
 const HISTORY_MAX = 50;
 const OFFSET_LIMIT = 10;
@@ -55,6 +59,8 @@ export class Store {
         lyricsStyle: normalizeStyle(lyricsStyle),
         mix: normalizeMix(mix),
       };
+      // Fila gravada antes da spec 019.
+      this.state.queue = this.state.queue.map((i) => ({ ...karaokeLyrics(i.video), ...i }));
       // Letras que estavam sendo buscadas precisam ser buscadas de novo.
       for (const item of this.state.queue) if (item.lyricsStatus === 'pending') item.lyricsStatus = 'retry';
     } catch (err) {
@@ -102,6 +108,7 @@ export class Store {
       lyrics: null,
       separate: Boolean(separate),
       tone: 0,
+      ...karaokeLyrics(video),
     };
     this.state.queue.push(item);
     this.advanceIfIdle(false);
@@ -122,6 +129,7 @@ export class Store {
       lyrics: old.lyrics || null,
       separate: Boolean(separate ?? old.separate),
       tone: normalizeTone(old.tone),
+      ...karaokeLyrics(old.video),
     };
     this.state.queue.push(item);
     this.advanceIfIdle(false);
@@ -232,8 +240,11 @@ export class Store {
     this._changed();
   }
 
+  /** Num karaokê, vale só para aquela música; nas outras, para todas (spec 019). */
   toggleLyrics() {
-    this.state.player.showLyrics = !this.state.player.showLyrics;
+    const p = this.state.player;
+    const target = typeof p.current?.showLyrics === 'boolean' ? p.current : p;
+    target.showLyrics = !target.showLyrics;
     this._changed();
   }
 

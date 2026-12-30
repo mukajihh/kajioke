@@ -9,6 +9,7 @@ A faixa de cima vira uma linha só. A etiqueta de áudio sai de uma função pur
 - Todas as medidas da TV usam `--u`. O menu e a barra trocam `--u` por `--ui` (74%), sem reescrever cada medida.
 - `stemsMuted` diz se o vídeo está mudo, ou seja, se o som vem das faixas: é a fonte da etiqueta.
 - `PANEL_MODES` passa a começar por `hidden`, para o primeiro toque em F já mostrar a fila.
+- Itens de karaokê ganham `showLyrics` próprio, que vale mais que o geral; os outros não têm o campo.
 - O estado gravado com outro modo é ignorado ao iniciar.
 
 ## Verificação da Constituição
@@ -25,6 +26,8 @@ A faixa de cima vira uma linha só. A etiqueta de áudio sai de uma função pur
 | Arquivo | Mudança |
 |---|---|
 | `src/audio-source.js` | Texto e tipo da etiqueta |
+| `src/karaoke.js` | Reconhece vídeo de karaokê |
+| `public/shared.js`, `public/phone.js`, `public/index.html` | Letra ligada ou não na música atual, com o motivo |
 | `src/queue-eta.js`, `src/state.js` | Contagem de 5 s e fila oculta ao iniciar |
 | `public/tv.*` | Faixa única, etiqueta, menu e barra menores |
 

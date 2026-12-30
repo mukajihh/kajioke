@@ -74,7 +74,7 @@ O terminal mostra o endereço para os celulares e um QR code:
 | Quero ver a fila na TV | Ela começa sempre oculta. Aperte `F` na TV, ou no celular: Controle > **Tela** > **Fila na TV** |
 | O som está estranho | Veja a etiqueta no alto da TV: **Banda separada** (verde), **Áudio original** (neutra) ou o original no lugar da banda, com o motivo (amarela) |
 | Quero a linha inteira amarela, sem pintar palavra por palavra | No celular, Controle > **Letra** > desligue **Pintar palavra por palavra**; na TV, mexa o mouse e abra **Letra** |
-| O vídeo já tem letra na imagem | No celular, Controle > **Letra** > desligue **Mostrar a letra na TV** |
+| O vídeo já tem letra na imagem | Em vídeos de karaokê, a letra do Kajiokê já começa escondida. Em outros vídeos: no celular, Controle > **Letra** > desligue **Mostrar a letra na TV** |
 | A letra é de outra música | Controle > **Letra** > **Trocar**, ou toque na música na fila > **Trocar a letra** |
 | "Pulamos...: o dono do vídeo não deixa tocar fora do YouTube" | Alguns vídeos bloqueiam incorporação. Escolha outra versão |
 | A busca falhou | Cole o link do vídeo do YouTube no campo de busca |

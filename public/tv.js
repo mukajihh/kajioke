@@ -838,7 +838,7 @@ function lyricsFrame() {
   const box = $('#lyrics');
   const plain = $('#lyrics-plain');
   const cur = state?.player.current;
-  const visible = started && playerReady && cur && loadedId === cur.id && state.player.showLyrics && cur.lyrics;
+  const visible = started && playerReady && cur && loadedId === cur.id && K.lyricsOn(state.player) && cur.lyrics;
   if (!visible) { box.classList.add('hidden'); plain.classList.add('hidden'); document.body.classList.remove('ly-visible', 'ly-plain'); return; }
 
   const t = playerTime() - state.player.lyricsOffset + LYRICS_LEAD;

@@ -8,3 +8,4 @@ Formato: `- [x] T001 (#N) [H1] Descrição`. `(#N)` = issue no GitHub (rótulo `
 - [x] T004 (#133) [H3] Contagem de 5 segundos (`src/queue-eta.js`)
 - [x] T005 (#134) [H4] Fila sempre oculta ao iniciar (`src/state.js`, `src/queue-eta.js`)
 - [ ] T006 (#135) [H1] Conferir com vídeos de karaokê reais do YouTube
+- [x] T007 (#144) [H1] Letra escondida sozinha em vídeos de karaokê (`src/karaoke.js`, `src/state.js`, `public/*`)

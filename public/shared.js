@@ -31,6 +31,8 @@ window.K = {
     }
     return ans;
   },
+  /** A letra deve aparecer na TV agora? Num karaokê, vale a escolha daquela música (spec 019). */
+  lyricsOn(player) { return player?.current?.showLyrics ?? player?.showLyrics; },
   lyricsLabel(item) {
     switch (item?.lyricsStatus) {
       case 'found': return 'sincronizada';

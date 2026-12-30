@@ -18,6 +18,9 @@ Num vídeo de karaokê do YouTube com o áudio original, a letra faz parte da im
 
 5. **Dado** o fim do vídeo, **então** ele continua aparecendo até acabar, sem ser coberto.
 
+6. **Dado** um vídeo de karaokê na fila, **quando** ele toca, **então** a letra do Kajiokê começa escondida, com o áudio original ou com a banda separada.
+7. **Dado** esse vídeo tocando, **quando** ligo "Mostrar a letra na TV" no celular, **então** ela aparece só nessa música.
+
 ### História 2: Saber que áudio está tocando (Prioridade: P1)
 Quando algo soa estranho, uma olhada na TV diz se o som é o do vídeo ou o da banda separada.
 
@@ -50,10 +53,11 @@ Quando algo soa estranho, uma olhada na TV diz se o som é o do vídeo ou o da b
 - **RF-005**: O karaokê DEVE iniciar com a fila da TV em "Nunca". Substitui o padrão `auto` e a permanência após reinício da spec 002. A escolha vale até fechar o karaokê.
 - **RF-006**: A tecla F DEVE seguir a ordem Nunca, Sempre, Quando mudar.
 - **RF-007**: A TV NÃO DEVE mais cobrir os últimos 20 segundos do vídeo. Substitui essa parte da spec 005.
+- **RF-008**: Um vídeo é de karaokê quando o título ou o canal diz (karaokê, videokê, Sing King, KaraFun). "Playback" e "instrumental" não contam, porque costumam vir sem letra.
+- **RF-009**: A escolha geral de mostrar a letra NÃO DEVE mudar por causa de um karaokê.
 
 ## Critérios de sucesso
 - **CS-001**: A interface fixa ocupa, em altura, menos de 100 px de uma tela de 1080 px (antes, até cerca de 300 px).
 
 ## Fora de escopo
-- A letra que o karaokê desenha por cima do vídeo e as opções dela.
-- Reconhecer sozinho que o vídeo já tem letra na imagem.
+- Analisar a imagem para achar letra em vídeos que não se dizem karaokê.
