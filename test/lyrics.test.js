@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseLrc, parseVideoTitle, scoreCandidate, findLyrics, pickBest } from '../src/lyrics.js';
+import { parseLrc, findLyrics, pickBest, pickUnsure } from '../src/lyrics.js';
+import { parseSong } from '../src/song-info.js';
 
 test('parseLrc lê tempos, múltiplas tags e ignora metadados', () => {
   const lrc = '[ar:Artista]\n[00:12.34]Primeira linha\n[00:05.00][01:00.50]Refrão\n[00:20]\n';
@@ -11,29 +12,6 @@ test('parseLrc lê tempos, múltiplas tags e ignora metadados', () => {
     { t: 60.5, text: 'Refrão' },
   ]);
   assert.deepEqual(parseLrc(null), []);
-});
-
-test('parseVideoTitle remove ruído de karaokê e separa artista/música', () => {
-  assert.deepEqual(
-    parseVideoTitle('Chitãozinho & Xororó - Evidências (Karaokê Version)', 'Canal Karaoke'),
-    { artist: 'Chitãozinho & Xororó', track: 'Evidências', query: 'Chitãozinho & Xororó Evidências' },
-  );
-  const r = parseVideoTitle('KARAOKÊ - Tim Maia - Gostava Tanto de Você [Playback]');
-  assert.equal(r.artist, 'Tim Maia');
-  assert.equal(r.track, 'Gostava Tanto de Você');
-  const s = parseVideoTitle('Bohemian Rhapsody | Karaoke Version | KaraFun', 'Queen');
-  assert.equal(s.artist, 'Queen');
-  assert.equal(s.track, 'Bohemian Rhapsody');
-});
-
-test('scoreCandidate prefere letra sincronizada com duração próxima', () => {
-  const info = { artist: 'Tim Maia', track: 'Azul da Cor do Mar', duration: 200 };
-  const good = { trackName: 'Azul da Cor do Mar', artistName: 'Tim Maia', duration: 202, syncedLyrics: '[00:01]x' };
-  const plain = { ...good, syncedLyrics: null, plainLyrics: 'x' };
-  const far = { ...good, duration: 400 };
-  assert.ok(scoreCandidate(good, info) > scoreCandidate(plain, info));
-  assert.ok(scoreCandidate(good, info) > scoreCandidate(far, info));
-  assert.ok(scoreCandidate({ ...good, instrumental: true }, info) < 0);
 });
 
 test('findLyrics consulta o LRCLIB e devolve a melhor letra', async () => {
@@ -48,7 +26,7 @@ test('findLyrics consulta o LRCLIB e devolve a melhor letra', async () => {
       ],
     };
   };
-  const l = await findLyrics({ title: 'Chitãozinho & Xororó - Evidências (Karaokê)', duration: 284 }, fakeFetch);
+  const l = await findLyrics({ title: 'Chitãozinho & Xororó - Evidências (Karaokê)', duration: 283 }, fakeFetch);
   assert.equal(l.id, 2);
   assert.deepEqual(l.synced, [{ t: 10, text: 'Quando eu digo' }]);
   assert.match(calls[0], /lrclib\.net\/api\/search/);
@@ -59,33 +37,75 @@ test('findLyrics devolve null quando nada combina', async () => {
   assert.equal(await findLyrics({ title: 'xyz', duration: 10 }, fakeFetch), null);
 });
 
-test('Bohemian Rhapsody: descarta gravação com duração muito diferente do vídeo', async () => {
-  const candidates = [
-    { id: 1, trackName: 'Bohemian Rhapsody', artistName: 'Ke personajes', duration: 149, syncedLyrics: '[00:01.00]a' },
-    { id: 2, trackName: 'Bohemian Rhapsody', artistName: 'Queen', duration: 355, syncedLyrics: '[00:01.00]b' },
-  ];
-  const fakeFetch = async () => ({ ok: true, status: 200, json: async () => candidates });
-  for (const [title, channel] of [['Bohemian Rhapsody Karaoke', 'Sing King'], ['Bohemian Rhapsody | Karaoke Version | KaraFun', 'KaraFun']]) {
-    assert.equal(parseVideoTitle(title, channel).artist, '', `${channel} não é artista`);
-    const l = await findLyrics({ title, channel, duration: 360 }, fakeFetch);
-    assert.equal(l.artist, 'Queen');
-  }
-  const info = { artist: '', track: 'Bohemian Rhapsody', duration: 360 };
-  assert.ok(scoreCandidate(candidates[1], info) - scoreCandidate(candidates[0], info) >= 60);
+const letra = (id, trackName, artistName, duration, extra = {}) => ({ id, trackName, artistName, duration, syncedLyrics: `[00:01.00]linha ${id}`, ...extra });
+const acervo = (list, calls = []) => async (url) => { calls.push(decodeURIComponent(url)); return { ok: true, status: 200, json: async () => list }; };
+
+test('só vale letra com a duração do vídeo, com 3 s de tolerância (spec 018)', async () => {
+  const list = [letra(1, 'Bohemian Rhapsody', 'Queen', 355)];
+  const id = async (duration) => (await findLyrics({ title: 'Queen - Bohemian Rhapsody', duration }, acervo(list)))?.id;
+  assert.equal(await id(358), 1);
+  assert.equal(await id(352), 1);
+  assert.equal(await id(359), undefined);
+  assert.equal(await id(0), undefined, 'sem duração, nada pode ser conferido');
 });
 
-test('pickBest aceita título no formato "Música - Artista"', () => {
-  const info = parseVideoTitle('Evidências - Chitãozinho e Xororó (Karaokê Version)', 'Singer! Karaokê');
-  const c = { id: 7, trackName: 'Evidências', artistName: 'Chitãozinho e Xororó', duration: 296, syncedLyrics: '[00:01]x' };
-  assert.equal(pickBest([c], { ...info, duration: 298 }).id, 7);
+test('com a mesma duração, prefere a mesma gravação e depois a mesma versão', () => {
+  const song = parseSong({ title: 'Djavan - Oceano (Ao Vivo em Maceió)' });
+  const normal = letra(1, 'Oceano', 'Djavan', 300);
+  const live = letra(2, 'Oceano - Ao Vivo', 'Djavan', 302);
+  const place = letra(3, 'Oceano (Ao Vivo em Maceió)', 'Djavan', 303);
+  assert.equal(pickBest([normal, live, place], song, 300).id, 3);
+  assert.equal(pickBest([normal, live], song, 300).id, 2);
+  assert.equal(pickBest([normal], song, 300).id, 1, 'a duração bate: vale a versão que houver');
+  assert.equal(pickBest([live, normal], parseSong({ title: 'Djavan - Oceano' }), 301).id, 1);
 });
 
-test('pickBest descarta candidatos de outra música', () => {
-  const info = { artist: 'Tim Maia', track: 'Azul da Cor do Mar', duration: 200 };
-  const other = { id: 1, trackName: 'Gostava Tanto de Você', artistName: 'Tim Maia', duration: 200, syncedLyrics: '[00:01]x' };
-  assert.equal(pickBest([other], info), null);
-  const right = { ...other, id: 2, trackName: 'Azul da Cor do Mar' };
-  assert.equal(pickBest([other, right], info).id, 2);
+test('a busca para no primeiro nível que serve e segue até o mais genérico', async () => {
+  const video = { title: 'Djavan - Oceano (Ao Vivo em Maceió)', duration: 300 };
+  let calls = [];
+  await findLyrics(video, acervo([letra(1, 'Oceano', 'Djavan', 301)], calls));
+  assert.equal(calls.length, 1);
+  assert.match(calls[0], /q=djavan oceano ao vivo maceio$/);
+  calls = [];
+  assert.equal(await findLyrics(video, acervo([letra(1, 'Oceano', 'Djavan', 250)], calls)), null);
+  assert.match(calls.at(-1), /q=oceano$/);
+});
+
+test('letra sem tempo só vale se não houver uma sincronizada mais adiante', async () => {
+  const plain = letra(1, 'Oceano', 'Djavan', 300, { syncedLyrics: null, plainLyrics: 'x' });
+  let n = 0;
+  const later = async () => ({ ok: true, status: 200, json: async () => (n++ ? [letra(2, 'Oceano', 'Djavan', 301)] : [plain]) });
+  assert.equal((await findLyrics({ title: 'Djavan - Oceano', duration: 300 }, later)).id, 2);
+  assert.equal((await findLyrics({ title: 'Djavan - Oceano', duration: 300 }, acervo([plain]))).id, 1);
+});
+
+test('aceita "Música - Artista" e recusa outra música, outro artista e instrumental', () => {
+  const song = parseSong({ title: 'Evidências - Chitãozinho e Xororó (Karaokê Version)', channel: 'Singer! Karaokê' });
+  assert.equal(pickBest([letra(7, 'Evidências', 'Chitãozinho & Xororó', 296)], song, 298).id, 7);
+  const tim = parseSong({ title: 'Tim Maia - Azul da Cor do Mar' });
+  assert.equal(pickBest([
+    letra(1, 'Gostava Tanto de Você', 'Tim Maia', 200), letra(2, 'Azul da Cor do Mar', 'Outra Pessoa', 200),
+    letra(3, 'Azul da Cor do Mar', 'Tim Maia', 200, { instrumental: true }),
+  ], tim, 200), null);
+});
+
+test('sem artista no título, só aceita se as letras candidatas concordarem', () => {
+  const song = parseSong({ title: 'Hello', channel: 'Canal do Fã' });
+  const adele = letra(1, 'Hello', 'Adele', 295); const lionel = letra(2, 'Hello', 'Lionel Richie', 296, { syncedLyrics: '[00:01.00]outra coisa' });
+  assert.equal(pickBest([adele], song, 295), null);
+  assert.equal(pickUnsure([adele], song, 295).id, 1);
+  assert.equal(pickUnsure([adele, lionel], song, 295), null);
+  const cover = { ...adele, id: 3, artistName: 'Banda Cover' };
+  assert.equal(pickUnsure([adele, cover], song, 295).id, 1);
+  assert.equal(pickUnsure([adele], parseSong({ title: 'Outra - Hello' }), 295), null);
+});
+
+test('falha em uma busca não vira "não encontrada", mas também não impede as outras', async () => {
+  const fail = { ok: false, status: 503 };
+  await assert.rejects(findLyrics({ title: 'Djavan - Oceano', duration: 300 }, async () => fail), /503/);
+  let n = 0;
+  const once = async () => (n++ ? { ok: true, status: 200, json: async () => [letra(1, 'Oceano', 'Djavan', 300)] } : fail);
+  assert.equal((await findLyrics({ title: 'Djavan - Oceano', duration: 300 }, once)).id, 1);
 });
 
 test('entre letras equivalentes, prefere a que tem tempo por palavra e busca o arquivo dela (spec 015)', async () => {

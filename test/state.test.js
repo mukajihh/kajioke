@@ -235,3 +235,41 @@ test('setVoiceTiming vale para todos os itens com o mesmo vídeo e a mesma letra
   s.setVoiceTiming('aaaaaaaaaaa', 7, { shift: 0, agree: 1, lines: [[[1, 2]]] });
   assert.deepEqual([a, b, c].map((i) => i.lyrics.timing), ['voice', 'voice', undefined]);
 });
+
+test('legenda do YouTube e letra escolhida (spec 018)', () => {
+  const s = new Store();
+  const a = s.add({ videoId: 'aaaaaaaaaaa', title: 'A' }, 'Ana');
+  s.setCaptions(a.id, [{ lang: 'pt', name: 'Português' }, { lang: 'en', name: 'Inglês' }]);
+  s.toggleLyrics();
+  s.useCaptions(a.id, { on: true, lang: 'en' });
+  assert.equal(a.lyricsSource, 'youtube');
+  assert.equal(a.captionLang, 'en');
+  assert.equal(s.state.player.showLyrics, true, 'ligar a legenda mostra a letra na TV');
+  s.useCaptions(a.id, { on: false });
+  assert.equal(a.lyricsSource, 'lyrics');
+  s.chooseLyrics(a.id, null);
+  assert.deepEqual([a.lyricsSource, a.lyricsStatus], ['none', 'none']);
+  s.setCaptions(a.id, []);
+  assert.throws(() => s.useCaptions(a.id, { on: true }), /não tem legenda/);
+  assert.throws(() => s.useCaptions('x', { on: true }), /não está mais/);
+});
+
+test('cantar de novo procura outra vez a letra que não foi encontrada, menos em "cantar sem letra" (spec 018)', () => {
+  const s = new Store();
+  const a = s.add({ videoId: 'aaaaaaaaaaa', title: 'A' }, 'Ana');
+  s.setLyrics(a.id, null);
+  s.next();
+  assert.equal(s.readd(s.state.history[0].id).lyricsStatus, 'pending');
+  s.chooseLyrics(s.state.player.current.id, null);
+  s.next();
+  assert.equal(s.readd(s.state.history[0].id).lyricsStatus, 'none');
+});
+
+test('duração de vídeo que entrou por link é preenchida uma vez (spec 018)', () => {
+  const s = new Store();
+  const a = s.add({ videoId: 'aaaaaaaaaaa', title: 'A' }, 'Ana');
+  assert.equal(s.setVideoDuration(a.id, 0), false);
+  assert.equal(s.setVideoDuration(a.id, 200.6), true);
+  assert.equal(a.video.duration, 201);
+  assert.equal(s.setVideoDuration(a.id, 300), false);
+});

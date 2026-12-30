@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseVideoId, toResult, resolveVideo, classifyVideo, rankResults } from '../src/youtube.js';
-import { videoNodes } from '../src/youtube.js';
+import { videoNodes, toDetails } from '../src/youtube.js';
 
 test('parseVideoId aceita os formatos comuns de link', () => {
   const id = 'dQw4w9WgXcQ';
@@ -74,4 +74,13 @@ test('videoNodes entende o formato novo LockupView e ignora playlists', () => {
   assert.equal(nodes.length, 2);
   const r = toResult(nodes[0]);
   assert.deepEqual([r.videoId, r.title, r.channel, r.duration], ['abcdefghijk', 'Evidências', 'Chitãozinho & Xororó', 281]);
+});
+
+test('toDetails lê duração e legendas (spec 018)', () => {
+  const track = (language_code, name, kind) => ({ language_code, name: { toString: () => name }, kind });
+  const info = { basic_info: { duration: 238 }, captions: { caption_tracks: [track('en', 'Inglês'), track('pt', 'Português (gerada automaticamente)', 'asr')] } };
+  const d = toDetails(info);
+  assert.equal(d.duration, 238);
+  assert.deepEqual(d.captions.map((t) => [t.lang, t.auto]), [['en', false], ['pt', true]]);
+  assert.deepEqual(toDetails({}), { duration: 0, captions: [] });
 });

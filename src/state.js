@@ -7,6 +7,7 @@ import { DEFAULT_STYLE, normalizeStyle, applyStyleChange } from './lyrics-style.
 import { DEFAULT_MIX, normalizeMix, applyMixChange } from './stems-plan.js';
 import { normalizeTone, applyToneChange } from './tone.js';
 import { applyVoice } from './word-timing.js';
+import { cleanTracks } from './captions.js';
 import { livePosition, seekTarget } from './playback.js';
 
 const HISTORY_MAX = 50;
@@ -119,8 +120,11 @@ export class Store {
       video: { ...old.video },
       singer: cleanSinger(singer || old.singer),
       addedAt: Date.now(),
-      lyricsStatus: old.lyrics ? old.lyricsStatus : 'pending',
+      lyricsStatus: old.lyrics || old.lyricsSource === 'none' ? old.lyricsStatus : 'pending',
       lyrics: old.lyrics || null,
+      ...(old.lyricsSource && { lyricsSource: old.lyricsSource }),
+      ...(old.captionLang && { captionLang: old.captionLang }),
+      ...(old.captions && { captions: old.captions }),
       separate: Boolean(separate ?? old.separate),
       tone: normalizeTone(old.tone),
     };
@@ -292,6 +296,43 @@ export class Store {
       changed = true;
     }
     if (changed) this._changed();
+  }
+
+  /** Legendas que o vídeo tem no YouTube (spec 018). Sem `captions`, ainda não se sabe. */
+  setCaptions(itemId, tracks) {
+    const item = this.findItem(itemId);
+    if (!item) return false;
+    item.captions = cleanTracks(tracks);
+    this._changed();
+    return true;
+  }
+
+  /** Liga ou desliga a legenda do YouTube no lugar da letra (spec 018). */
+  useCaptions(itemId, { on, lang } = {}) {
+    const item = this.findItem(itemId);
+    if (!item) throw new Error('Essa música não está mais na fila');
+    if (on && item.captions && !item.captions.length) throw new Error('Este vídeo não tem legenda no YouTube');
+    item.lyricsSource = on ? 'youtube' : 'lyrics';
+    if (on && item.captions?.some((t) => t.lang === lang)) item.captionLang = lang;
+    if (on && item === this.state.player.current) this.state.player.showLyrics = true;
+    this._changed();
+  }
+
+  /** Letra escolhida por alguém; null = cantar sem letra. A escolha vale mais que a busca automática. */
+  chooseLyrics(itemId, lyrics) {
+    const item = this.findItem(itemId);
+    if (!item) return false;
+    item.lyricsSource = lyrics ? 'lyrics' : 'none';
+    return this.setLyrics(itemId, lyrics);
+  }
+
+  /** Duração informada pelo YouTube ou pela TV, para vídeos que entraram por link (spec 018). */
+  setVideoDuration(itemId, seconds) {
+    const item = this.findItem(itemId);
+    if (!item || item.video.duration || !(seconds > 0)) return false;
+    item.video.duration = Math.round(seconds);
+    this._changed();
+    return true;
   }
 
   setLyrics(itemId, lyrics, status) {

@@ -2,6 +2,7 @@
 import { TRANSITION, etaList, minutesLabel } from '/queue-eta.js';
 import { shortTitle, songParts } from '/title.js';
 import { paintedUntil } from '/lyrics-paint.js';
+import { captionFor, captionLabel } from '/captions.js';
 
 const { $, esc, icon, setHtml } = K;
 const $$ = (sel) => document.querySelectorAll(sel);
@@ -79,15 +80,57 @@ const tag = document.createElement('script');
 tag.src = 'https://www.youtube.com/iframe_api';
 document.head.appendChild(tag);
 
-// Desliga legendas automáticas do YouTube: a letra do karaokê já aparece por cima.
-function hideCaptions() {
-  if (!player) return;
+// ---------- Legenda do YouTube (spec 018) ----------
+// Desligada por padrão, porque a letra do karaokê já aparece por cima. Entra quando não há letra ou quando alguém escolhe.
+const PROBE_MS = 6000;
+let probeUntil = 0; // até quando esperar o player dizer quais legendas o vídeo tem (o servidor não conseguiu consultar)
+
+function currentCaption() {
+  const cur = state?.player.current;
+  return started && playerReady && cur && loadedId === cur.id && state.player.showLyrics ? captionFor(cur) : null;
+}
+let captionsOn = null; // `${item}:${idioma}:${tamanho}` já pedido ao player
+function applyCaptions() {
+  if (!player || !playerReady) return;
+  const track = currentCaption();
+  document.body.classList.toggle('yt-captions', Boolean(track));
   try {
+    if (track) {
+      const st = state.player.lyricsStyle?.size ?? 1;
+      const size = st < 0.9 ? 1 : st > 1.2 ? 3 : 2; // de 1 a 3 no player: a TV é vista de longe
+      const key = `${loadedId}:${track.lang}:${size}`;
+      // Cada pedido faz o YouTube mostrar um exemplo da legenda por alguns segundos: não repete à toa.
+      if (captionsOn === key && player.getOption?.('captions', 'track')?.languageCode === track.lang) return;
+      if (captionsOn !== key) player.loadModule?.('captions');
+      captionsOn = key;
+      player.setOption?.('captions', 'track', { languageCode: track.lang });
+      player.setOption?.('captions', 'fontSize', size);
+      return;
+    }
+    captionsOn = null;
     player.setOption?.('captions', 'track', {});
     player.setOption?.('cc', 'track', {});
+    if (Date.now() < probeUntil) return player.loadModule?.('captions');
     player.unloadModule?.('captions');
     player.unloadModule?.('cc');
   } catch { /* nem todo vídeo tem o módulo de legendas */ }
+}
+function reportCaptions(last) {
+  const cur = state?.player.current;
+  if (!probeUntil || !cur || cur.id !== loadedId) return;
+  const tracks = (player.getOption?.('captions', 'tracklist') || []).map((t) => ({ lang: t.languageCode, name: t.displayName || t.languageName, auto: t.kind === 'asr' }));
+  if (!tracks.length && !last) return;
+  probeUntil = 0;
+  if (primary) socket.emit('tv:captions', { itemId: loadedId, tracks });
+  applyCaptions();
+}
+function probeCaptions() {
+  probeUntil = 0;
+  const cur = state?.player.current;
+  if (!cur || cur.captions) return;
+  probeUntil = Date.now() + PROBE_MS;
+  const id = loadedId;
+  setTimeout(() => { if (id === loadedId) reportCaptions(true); }, PROBE_MS);
 }
 
 window.onYouTubeIframeAPIReady = () => {
@@ -96,8 +139,9 @@ window.onYouTubeIframeAPIReady = () => {
     playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, iv_load_policy: 3, playsinline: 1, cc_load_policy: 0, cc_lang_pref: 'none', hl: 'pt-BR' },
     events: {
       onReady: () => { playerReady = true; sync(); },
+      onApiChange: () => { reportCaptions(false); applyCaptions(); },
       onStateChange: (e) => {
-        if (e.data === YT.PlayerState.PLAYING || e.data === YT.PlayerState.BUFFERING) hideCaptions();
+        if (e.data === YT.PlayerState.PLAYING || e.data === YT.PlayerState.BUFFERING) applyCaptions();
         if (e.data === YT.PlayerState.ENDED && primary && loadedId) socket.emit('tv:ended', { itemId: loadedId });
       },
       onError: (e) => {
@@ -184,7 +228,11 @@ function sync() {
     return;
   }
   if (cur.id !== loadedId && !transitionTimer) startTransition(cur);
+  const caption = currentCaption();
+  const key = caption && `${loadedId}:${caption.lang}:${state.player.lyricsStyle?.size}`;
+  if (key !== captionKey) { captionKey = key; applyCaptions(); }
 }
+let captionKey = null; // só mexe no player quando a legenda muda
 
 let songPaint = null;
 function startTransition(item) {
@@ -222,8 +270,10 @@ function startTransition(item) {
     pendingSeek = null;
     lastLine = null;
     player.loadVideoById({ videoId: now.video.videoId, startSeconds: 0 });
-    hideCaptions();
-    setTimeout(hideCaptions, 1500);
+    captionsOn = null;
+    probeCaptions();
+    applyCaptions();
+    setTimeout(applyCaptions, 1500);
     show('video');
     bumpSheet(AUTO_ON_START_MS);
   }, NEXT_SCREEN_MS);
@@ -288,6 +338,11 @@ function applyLyricsStyle() {
   setSwitch('#tc-shadow', st.shadow);
   setSwitch('#tc-position', st.position === 'center');
   setSwitch('#tc-by-word', st.byWord);
+  const cur = state?.player.current;
+  const caption = captionFor(cur);
+  setSwitch('#tc-captions', caption);
+  $('#tc-captions').disabled = !cur || cur.captions?.length === 0;
+  $('#tc-captions-info').textContent = caption ? captionLabel(caption) : cur?.captions?.length === 0 ? 'este vídeo não tem' : '';
   $$('[data-panel]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.panel === state?.player.queuePanel)));
 }
 const setSwitch = (sel, on) => $(sel).setAttribute('aria-checked', String(Boolean(on)));
@@ -297,6 +352,7 @@ const STYLE_ACTIONS = {
   shadow: () => socket.emit('lyrics:style', { shadow: 'toggle' }),
   position: () => socket.emit('lyrics:style', { position: 'toggle' }),
   'by-word': () => socket.emit('lyrics:style', { byWord: 'toggle' }),
+  captions: () => { const cur = state?.player.current; if (cur) socket.emit('lyrics:captions', { itemId: cur.id, on: !captionFor(cur) }); },
   panel: () => socket.emit('queuePanel:cycle'),
 };
 $$('#menu [data-style]').forEach((b) => b.addEventListener('click', (e) => {
@@ -729,7 +785,8 @@ setInterval(() => {
     const st = player.getPlayerState();
     const dur = player.getDuration?.() || 0;
     const left = dur - (player.getCurrentTime?.() || 0);
-    ending = st === YT.PlayerState.ENDED || (dur > 0 && left <= Math.min(END_COVER_S, dur / 4));
+    // A legenda do YouTube fica dentro do vídeo: cobrir antes do fim esconderia os últimos versos.
+    ending = st === YT.PlayerState.ENDED || (!currentCaption() && dur > 0 && left <= Math.min(END_COVER_S, dur / 4));
   }
   document.body.classList.toggle('video-ending', ending);
 }, 250);
@@ -841,7 +898,7 @@ function lyricsFrame() {
   const box = $('#lyrics');
   const plain = $('#lyrics-plain');
   const cur = state?.player.current;
-  const visible = started && playerReady && cur && loadedId === cur.id && state.player.showLyrics && cur.lyrics;
+  const visible = started && playerReady && cur && loadedId === cur.id && state.player.showLyrics && cur.lyrics && !captionFor(cur);
   if (!visible) { box.classList.add('hidden'); plain.classList.add('hidden'); document.body.classList.remove('ly-visible', 'ly-plain'); return; }
 
   const t = playerTime() - state.player.lyricsOffset + LYRICS_LEAD;

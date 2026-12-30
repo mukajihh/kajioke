@@ -15,6 +15,8 @@ button { cursor:pointer; }
 
 #player-wrap, #player-shield, .end-cover, .lyrics-dim { position:fixed; inset:0; }
 #player-wrap iframe, #player { width:100%; height:100%; border:0; }
+/* A legenda do YouTube faz parte do vídeo: com a fila aberta, ele encolhe para ela não ficar escondida (spec 018) */
+body.yt-captions.sheet-open #player-wrap { right:var(--sheet-w); }
 #player-shield { z-index:1; }
 .end-cover { z-index:1; background:var(--bg); opacity:0; transition:opacity 1.2s ease; pointer-events:none; }
 body.video-ending .end-cover { opacity:1; }
@@ -173,6 +175,8 @@ body.mouse-active button, body.mouse-active .seek { cursor:pointer; }
 .menu-pane { width:calc(var(--u) * 680); padding:calc(var(--u) * 24) calc(var(--u) * 32); border-radius:calc(var(--u) * 28); background:var(--bg); }
 .menu-pane .row { display:flex; align-items:center; gap:calc(var(--u) * 12); min-height:calc(var(--u) * 88); font-weight:600; }
 .menu-pane .row > span { flex:1; }
+#tc-captions-info { display:block; color:var(--soft); font-size:calc(var(--u) * 26); font-weight:500; }
+.menu .switch:disabled { opacity:.4; }
 .tone-name small { display:inline-block; white-space:nowrap; margin-left:calc(var(--u) * 10); color:var(--soft); font-size:calc(var(--u) * 26); font-weight:500; }
 .menu-pane .row > span kbd, .menu-pane .note kbd { margin-left:calc(var(--u) * 14); }
 .menu-pane .row button:not(.switch):not(#tc-tone) { display:grid; place-items:center; width:calc(var(--u) * 80); height:calc(var(--u) * 72); padding:0; border:0; border-radius:calc(var(--u) * 16); background:var(--raised); }
