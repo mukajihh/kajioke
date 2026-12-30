@@ -19,6 +19,7 @@ const CACHE = path.join(DIST, 'cache');
 const INST = path.join(ROOT, 'instaladores');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 const VERSION = pkg.version;
+const DMGBUILD = '2.0.0'; // só para o .dmg, no macOS
 const APP_FILES = ['package.json', 'package-lock.json', 'LICENSE', 'README.md', 'src', 'public', 'scripts', 'extensao'];
 
 function arg(name, def) {
@@ -169,11 +170,23 @@ async function packMac(appBundle, base, stage) {
   run('codesign', ['--force', '--deep', '--sign', '-', appBundle]);
   if (!flag('instalador')) return console.log(`\n✅ ${appBundle}`);
   step('Gerando o .dmg');
-  fs.symlinkSync('/Applications', path.join(stage, 'Applications'));
   const dmg = path.join(DIST, `Kajioke-${VERSION}-mac-${ARCH}.dmg`);
   fs.rmSync(dmg, { force: true });
-  run('hdiutil', ['create', '-volname', 'Kajiokê', '-srcfolder', stage, '-ov', '-format', 'UDZO', dmg]);
+  // O dmgbuild monta a janela (fundo, seta e posição dos ícones) sem precisar controlar o Finder.
+  const recursos = path.join(INST, 'macos', 'dmg');
+  run(dmgbuild(), ['-s', path.join(recursos, 'janela.py'), '-D', `stage=${stage}`, '-D', `recursos=${recursos}`, 'Kajiokê', dmg]);
   console.log(`\n✅ ${dmg}`);
+}
+
+/** Instala o dmgbuild num Python isolado em dist/cache e devolve o caminho do executável. */
+function dmgbuild() {
+  const venv = path.join(CACHE, `dmgbuild-${DMGBUILD}`);
+  const bin = path.join(venv, 'bin', 'dmgbuild');
+  if (!fs.existsSync(bin)) {
+    run('python3', ['-m', 'venv', venv]);
+    run(path.join(venv, 'bin', 'python'), ['-m', 'pip', 'install', '--quiet', '--disable-pip-version-check', `dmgbuild==${DMGBUILD}`]);
+  }
+  return bin;
 }
 
 // .icns com uma única imagem PNG 512x512 (tipo ic09): cabeçalho 'icns' + tamanho total, depois tipo + tamanho + dados.

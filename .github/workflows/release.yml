@@ -2,10 +2,10 @@ name: Instaladores
 # Gera os instaladores (spec 008). Numa tag v* publica tudo na página da versão;
 # em PRs que mexem no empacotamento, só gera os arquivos para conferir.
 #
-# macOS: o .zip com o "Kajioke.app" é montado num runner Linux, então a versão
-# não depende dos runners de macOS (que no repositório privado muitas vezes nem pegam o job).
-# O .dmg é opcional: rode este workflow manualmente com "dmg" marcado e a tag da versão
-# para gerá-lo num Mac e anexá-lo à versão já publicada.
+# macOS: o .zip com o "Kajioke.app" é montado num runner Linux e sai junto com a versão.
+# O .dmg (janela de arrastar para Aplicativos) só pode ser feito num Mac: é gerado depois de a versão
+# ser publicada e anexado a ela. Se o runner de macOS demorar ou falhar, a versão já saiu com o .zip.
+# Para tentar de novo, rode este workflow manualmente com "dmg" marcado e a tag da versão.
 on:
   push:
     tags: ['v*']
@@ -103,9 +103,15 @@ jobs:
           body_path: CHANGELOG.md
           generate_release_notes: false
 
-  # Opcional e só manual: se o runner de macOS não aparecer, nada mais é afetado.
+  # Não segura a versão: roda depois de "release" (numa tag), à mão ou num PR do empacotamento.
   dmg:
-    if: github.event_name == 'workflow_dispatch' && inputs.dmg
+    needs: [release]
+    if: >-
+      !cancelled() && (
+        needs.release.result == 'success' ||
+        github.event_name == 'pull_request' ||
+        (github.event_name == 'workflow_dispatch' && inputs.dmg)
+      )
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -121,13 +127,22 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm run empacotar -- --os mac --arch ${{ matrix.arch }} --instalador
+      - name: Confere o .dmg (janela, atalho e assinatura)
+        run: |
+          hdiutil verify dist/*.dmg
+          hdiutil attach -readonly -nobrowse -mountpoint "$RUNNER_TEMP/dmg" dist/*.dmg
+          test -f "$RUNNER_TEMP/dmg/.DS_Store" && test -f "$RUNNER_TEMP/dmg/.background.tiff"
+          test "$(readlink "$RUNNER_TEMP/dmg/Applications")" = /Applications
+          codesign --verify --deep "$RUNNER_TEMP/dmg/Kajioke.app"
+          hdiutil detach "$RUNNER_TEMP/dmg"
       - uses: actions/upload-artifact@v4
         with:
           name: karaoke-mac-${{ matrix.arch }}-dmg
           path: dist/*.dmg
           if-no-files-found: error
       - name: Anexa à versão
-        if: inputs.tag != ''
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ inputs.tag }}" dist/*.dmg --clobber --repo "${{ github.repository }}"
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: gh release upload "$TAG" dist/*.dmg --clobber --repo "${{ github.repository }}"

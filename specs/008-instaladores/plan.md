@@ -21,7 +21,7 @@ Karaoke Central/
 | `scripts/iniciar.js` | iniciador dos atalhos: pasta do usuário, servidor único, abre a TV |
 | `scripts/empacotar.js` | baixa o Node (cache em `dist/cache`), monta `dist/<os>-<arch>/`, gera `.zip`/`.tar.gz`; com `--instalador` chama o Inno Setup |
 | `instaladores/windows/karaoke.iss` | Inno Setup: instala por usuário, atalhos, desinstalador |
-| `instaladores/macos/` | `Info.plist` e o executável do `.app` (abre o Terminal com `iniciar.command`); o `.dmg` é feito com `hdiutil` no CI |
+| `instaladores/macos/` | `Info.plist` e o executável do `.app` (abre o Terminal com `iniciar.command`); o `.dmg`, com a janela descrita em `dmg/janela.py`, é feito com `dmgbuild` num Mac ou no CI |
 | `instaladores/linux/` | `karaoke-central` (iniciador), `instalar.sh`, `.desktop` |
 | `instaladores/icone.svg` → `.png/.ico` | ícone gerado no empacotamento |
 | `.github/workflows/release.yml` | tag `v*` → Windows x64, macOS arm64 e x64, Linux x64 → GitHub Release |
