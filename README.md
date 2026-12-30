@@ -77,6 +77,8 @@ O terminal mostra o endereço para os celulares e um QR code:
 | O som está estranho | Veja a etiqueta no alto da TV: **Banda separada** (verde), **Áudio original** (neutra) ou o original no lugar da banda, com o motivo (amarela) |
 | Quero a linha inteira amarela, sem pintar palavra por palavra | No celular, Controle > **Letra** > desligue **Pintar palavra por palavra**; na TV, mexa o mouse e abra **Letra** |
 | O vídeo já tem letra na imagem | Em vídeos de karaokê, a letra do Kajiokê já começa escondida. Em outros vídeos: no celular, Controle > **Letra** > desligue **Mostrar a letra na TV** |
+| "Letra não encontrada" | Só vale letra com a mesma duração do vídeo (até 1 s de diferença). Se o vídeo tiver legenda, ela entra no lugar; senão, use **Trocar** ou escolha outra versão |
+| Quero a legenda do YouTube, ou em outro idioma | Controle > **Letra** > **Legenda do YouTube**; para o idioma, **Trocar**. Na TV, mexa o mouse e abra **Letra** |
 | A letra é de outra música | Controle > **Letra** > **Trocar**, ou toque na música na fila > **Trocar a letra** |
 | "Pulamos...: o dono do vídeo não deixa tocar fora do YouTube" | Alguns vídeos bloqueiam incorporação. Escolha outra versão |
 | A busca falhou | Cole o link do vídeo do YouTube no campo de busca |
@@ -191,7 +193,9 @@ src/server.js    servidor HTTP + Socket.IO
 src/state.js     fila, player e persistência
 src/youtube.js   busca no YouTube (youtubei.js) e links colados
 src/title.js     título curto para mostrar na tela
-src/lyrics.js    letras LRCLIB: limpeza de título, LRC, pontuação
+src/song-info.js artista, música e versão a partir do título do vídeo
+src/lyrics.js    letras LRCLIB: busca por níveis, duração, LRC
+src/captions.js  legenda do YouTube quando não há letra
 src/word-timing.js, src/lyrics-paint.js  tempo de cada palavra e pintura da linha
 src/network.js   IPs locais e QR code
 src/address*.js  nome na rede (kajioke.local, mDNS)

@@ -9,7 +9,7 @@ import { Server } from 'socket.io';
 import { findArtist } from './song-artist.js';
 import { Store } from './state.js';
 import { shortTitle } from './title.js';
-import { searchVideos, resolveVideo } from './youtube.js';
+import { searchVideos, resolveVideo, videoDetails } from './youtube.js';
 import { findLyrics, searchLyrics, getLyricsById } from './lyrics.js';
 import { urlFor, urlsFor, isLoopback, qrDataUrl, qrTerminal, localAddresses } from './network.js';
 import { checkNetwork } from './netcheck.js';
@@ -89,14 +89,33 @@ const lyricsInFlight = new Set();
 async function fetchLyricsFor(item) {
   if (!item || lyricsInFlight.has(item.id)) return;
   lyricsInFlight.add(item.id);
+  // Se alguém escolheu a letra enquanto isso, vale a escolha da pessoa.
+  const save = (...args) => {
+    const now = store.findItem(item.id);
+    if (now && now.lyricsSource !== 'none' && !(now.lyricsSource === 'lyrics' && now.lyrics)) store.setLyrics(item.id, ...args);
+  };
   try {
-    const lyrics = await findLyrics({ title: item.video.title, channel: item.video.channel, duration: item.video.duration });
-    store.setLyrics(item.id, lyrics);
+    const details = fetchCaptionsFor(item);
+    if (!item.video.duration) await details; // vídeo que entrou por link
+    if (!item.video.duration) return; // a busca acontece quando a TV informar a duração (tv:progress)
+    save(await findLyrics({ title: item.video.title, channel: item.video.channel, duration: item.video.duration }));
   } catch (err) {
     console.warn(`Letra: falha ao buscar "${item.video.title}": ${err.message}`);
-    store.setLyrics(item.id, null, 'error');
+    save(null, 'error');
   } finally {
     lyricsInFlight.delete(item.id);
+  }
+}
+
+/** Legendas do vídeo no YouTube (spec 018). Se a consulta falhar, a TV descobre quando ele tocar. */
+async function fetchCaptionsFor(item) {
+  if (item.captions && item.video.duration) return;
+  try {
+    const { duration, captions } = await videoDetails(item.video.videoId);
+    store.setVideoDuration(item.id, duration);
+    store.setCaptions(item.id, captions);
+  } catch (err) {
+    console.warn(`Legenda: não consegui consultar "${item.video.title}": ${err.message}`);
   }
 }
 
@@ -117,6 +136,9 @@ app.use(express.static(path.join(ROOT, 'public'), { extensions: ['html'] }));
 app.get('/lyrics-style.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'lyrics-style.js')));
 app.get('/lyrics-paint.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'lyrics-paint.js')));
 app.get('/stems-sync.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'stems-sync.js')));
+app.get('/burned-lyrics.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'burned-lyrics.js')));
+app.get('/karaoke.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'karaoke.js')));
+app.get('/captions.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'captions.js')));
 app.get('/queue-eta.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'queue-eta.js')));
 app.get('/audio-source.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'audio-source.js')));
 app.get('/browser.js', (_req, res) => res.type('text/javascript').sendFile(path.join(ROOT, 'src', 'browser.js')));
@@ -234,7 +256,7 @@ io.on('connection', (socket) => {
     stems.retry(item.video.videoId);
     fetchArtistFor(item);
     if (item.lyricsStatus === 'pending') fetchLyricsFor(item);
-    else upgradeLyrics(item);
+    else { upgradeLyrics(item); fetchCaptionsFor(item); }
     return { item };
   }));
   socket.on('queue:remove', safe(({ id } = {}) => store.remove(id)));
@@ -272,17 +294,21 @@ io.on('connection', (socket) => {
       .then(() => done({ ok: true, url: friendlyUrl() }))
       .catch((err) => done({ ok: false, error: err.message }));
   });
+  socket.on('lyrics:captions', safe(({ itemId, on, lang } = {}) => store.useCaptions(itemId, { on: Boolean(on), lang })));
   socket.on('lyrics:toggle', safe(() => store.toggleLyrics()));
   socket.on('lyrics:set', (payload = {}, ack) => {
     const { itemId, lyricsId } = payload;
     const done = (r) => typeof ack === 'function' && ack(r);
-    if (lyricsId == null) { store.setLyrics(itemId, null, 'none'); return done({ ok: true }); }
+    if (lyricsId == null) { store.chooseLyrics(itemId, null); return done({ ok: true }); }
     getLyricsById(lyricsId)
-      .then((lyrics) => { const ok = store.setLyrics(itemId, lyrics); store.revealLyrics(itemId); done({ ok }); })
+      .then((lyrics) => { const ok = Boolean(lyrics) && store.chooseLyrics(itemId, lyrics); store.revealLyrics(itemId); done({ ok }); })
       .catch((err) => done({ ok: false, error: err.message }));
   });
 
   // Somente a TV principal informa o andamento do vídeo.
+  socket.on('tv:captions', ({ itemId, tracks } = {}) => {
+    if (isPrimaryTv(socket) && !store.findItem(itemId)?.captions) store.setCaptions(itemId, tracks);
+  });
   socket.on('tv:ended', ({ itemId } = {}) => { if (isPrimaryTv(socket)) store.finish(itemId); });
   socket.on('tv:error', ({ itemId, code } = {}) => {
     if (!isPrimaryTv(socket)) return;
@@ -302,6 +328,7 @@ io.on('connection', (socket) => {
     if (!store.progress(itemId, Number(position), { duration: Number(duration), moving: status === 'playing' })) return;
     sendPosition();
     if (status === 'playing' || status === 'paused') store.setStatus(status);
+    if (status === 'playing' && store.setVideoDuration(itemId, Number(duration))) fetchLyricsFor(store.findItem(itemId));
   });
 });
 

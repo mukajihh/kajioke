@@ -1,41 +1,12 @@
 // Letras sincronizadas via LRCLIB (https://lrclib.net), gratuito e sem chave.
-import { fileLines } from './word-timing.js';
+import { fileLines, sameLyrics } from './word-timing.js';
+import { parseSong, lyricsQueries, normalize, isRemix, sameArtist, sameTrack, versionOf } from './song-info.js';
 
 const LRCLIB = 'https://lrclib.net/api';
 const UA = 'kajioke (https://github.com/mukajihh/kajioke)';
 
-const NOISE = [
-  'karaok[eê]', 'vers[aã]o karaok[eê]', 'playback', 'instrumental', 'lyrics?', 'letra',
-  'com letra', 'legendado', 'official( music)?( video| audio)?', 'oficial', 'clipe( oficial)?',
-  'video( oficial| clipe)?', 'audio', 'hd', '4k', 'ao vivo', 'live', 'cover', 'sing ?king',
-  'cantar', 'm[uú]sica', 'original', 'remastered', 'remaster', 'tom( original)?',
-];
-const NOISE_RE = new RegExp(`(?<![\\p{L}\\p{N}])(${NOISE.join('|')})(?![\\p{L}\\p{N}])`, 'giu');
-
-/** Limpa um título de vídeo do YouTube e tenta separar artista e música. */
-export function parseVideoTitle(title, channel = '') {
-  let t = String(title || '')
-    .replace(/[\[(【][^\])】]*[\])】]/g, ' ') // remove (…) e […]
-    .replace(/\|.*$/, ' ')                   // remove tudo depois de |
-    .replace(/#\S+/g, ' ')
-    .replace(/\b(ft\.?|feat\.?)\s.*$/i, ' ')
-    .replace(NOISE_RE, ' ')
-    .replace(/[“”"]/g, '')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
-  let artist = '';
-  let track = t;
-  const parts = t.split(/\s+[-–—]\s+|\s*[-–—]\s+|\s+[-–—]\s*/).map((s) => s.trim()).filter(Boolean);
-  if (parts.length >= 2) {
-    artist = parts[0];
-    track = parts.slice(1).join(' ');
-  } else if (channel && !/karaok|kara ?fun|sing|cante|playback/i.test(channel)) {
-    artist = channel.replace(/\s*-\s*topic$/i, '').replace(/VEVO$/i, '').trim();
-  }
-  track = track.replace(/[-–—:]+\s*$/, '').trim();
-  artist = artist.replace(/[-–—:]+\s*$/, '').trim();
-  return { artist, track, query: [artist, track].filter(Boolean).join(' ').trim() || t };
-}
+/** Diferença máxima, em segundos, entre a duração do vídeo e a da letra (spec 018). */
+export const DURATION_TOLERANCE = 1;
 
 /** Converte LRC em [{ t: segundos, text }]. */
 export function parseLrc(lrc) {
@@ -53,65 +24,41 @@ export function parseLrc(lrc) {
   return lines.sort((a, b) => a.t - b.t);
 }
 
-function normalize(s) {
-  return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
-}
-
-/** Pontua um resultado do LRCLIB (maior é melhor). */
-export function scoreCandidate(c, { artist, track, duration }) {
-  if (c.instrumental) return -100;
-  let s = 0;
-  if (c.syncedLyrics) s += 50;
-  else if (c.plainLyrics) s += 10;
-  const ct = normalize(c.trackName); const nt = normalize(track);
-  const ca = normalize(c.artistName); const na = normalize(artist);
-  if (nt && ct === nt) s += 30; else if (nt && (ct.includes(nt) || nt.includes(ct))) s += 15;
-  if (na && ca === na) s += 20; else if (na && (ca.includes(na) || na.includes(ca))) s += 10;
-  if (duration && c.duration) {
-    const diff = Math.abs(c.duration - duration);
-    // vídeos de karaokê costumam ter intro/outro diferentes; tolerância maior.
-    // Acima de 30 s quase sempre é outra gravação (cover, versão editada etc.):
-    // a penalidade forte garante que nunca vença um candidato de duração próxima.
-    let d = diff <= 3 ? 15 : diff <= 10 ? 8 : diff <= 25 ? 2 : diff <= 30 ? -10 : -60;
-    // sem artista no título, a duração é a melhor pista de qual gravação é
-    if (!na && d > 0) d *= 2;
-    s += d;
-  }
-  return s;
-}
-
 async function getJson(url, fetchImpl) {
-  const res = await fetchImpl(url, { headers: { 'User-Agent': UA } });
+  let res = await fetchImpl(url, { headers: { 'User-Agent': UA } });
+  if (res.status === 429 || res.status === 503) { // sobrecarregado: espera o que ele pedir (até 5 s) e tenta mais uma vez
+    const wait = Number(res.headers?.get('retry-after') ?? 1);
+    await new Promise((r) => setTimeout(r, Math.min(5, wait >= 0 ? wait : 1) * 1000));
+    res = await fetchImpl(url, { headers: { 'User-Agent': UA } });
+  }
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`LRCLIB ${res.status}`);
   return res.json();
 }
 
 /**
- * Procura a melhor letra para um vídeo.
+ * Procura a letra de um vídeo, da busca mais específica para a mais genérica (spec 018).
+ * Só vale letra da mesma música com a duração do vídeo; sem duração, nada pode ser conferido.
  * @returns {Promise<null | {id, artist, track, synced: {t, text, words?}[], timing?: string, plain: string}>}
  */
-export async function findLyrics({ title, channel, duration, query }, fetchImpl = fetch) {
-  const parsed = parseVideoTitle(title, channel);
-  const info = { ...parsed, duration };
-  const searches = [];
-  if (query) searches.push(`${LRCLIB}/search?q=${encodeURIComponent(query)}`);
-  if (parsed.artist && parsed.track) {
-    searches.push(`${LRCLIB}/search?track_name=${encodeURIComponent(parsed.track)}&artist_name=${encodeURIComponent(parsed.artist)}`);
-  }
-  searches.push(`${LRCLIB}/search?q=${encodeURIComponent(parsed.query)}`);
-
+export async function findLyrics({ title, channel, duration }, fetchImpl = fetch) {
+  if (!(duration > 0)) return null;
+  const song = { ...parseSong({ title, channel }), remix: isRemix(title) };
   const seen = new Map();
-  for (const url of searches) {
-    const list = await getJson(url, fetchImpl);
-    for (const c of list || []) seen.set(c.id, c);
-    const best = pickBest([...seen.values()], info);
-    if (best && best.syncedLyrics && matchScore(best, info) >= 80) break;
+  let failure = null;
+  let best = null;
+  for (const { q, track, artist } of lyricsQueries(song)) {
+    const params = q ? `q=${encodeURIComponent(q)}` : `track_name=${encodeURIComponent(track)}&artist_name=${encodeURIComponent(artist)}`;
+    try {
+      for (const c of await getJson(`${LRCLIB}/search?${params}`, fetchImpl) || []) seen.set(c.id, c);
+    } catch (err) { failure = err; continue; }
+    best = pickBest([...seen.values()], song, duration);
+    if (best?.syncedLyrics) break; // sem tempo, ainda vale procurar uma sincronizada
   }
-  const best = pickBest([...seen.values()], info);
-  if (!best || (!best.syncedLyrics && !best.plainLyrics)) return null;
-  return toLyrics(await withFile(best, fetchImpl));
+  best ||= pickUnsure([...seen.values()], song, duration);
+  if (best) return toLyrics(await withFile(best, fetchImpl));
+  if (failure) throw failure; // não dá para dizer que a letra não existe
+  return null;
 }
 
 /** A busca pode vir sem o arquivo com o tempo por palavra: pede a letra inteira. Se falhar, segue só com as linhas. */
@@ -134,36 +81,47 @@ export async function getLyricsById(id, fetchImpl = fetch) {
   return c ? toLyrics(c) : null;
 }
 
-/** O nome da música do candidato precisa bater com o procurado (descarta outras músicas). */
-function titleMatches(c, track) {
-  const nt = normalize(track); const ct = normalize(c.trackName);
-  if (!nt) return true;
-  return Boolean(ct) && (ct.includes(nt) || nt.includes(ct));
+const fits = (c, song, duration) => !c.instrumental && isRemix(c.trackName) === Boolean(song.remix) && Boolean(c.syncedLyrics || c.plainLyrics)
+  && c.duration > 0 && Math.abs(Math.round(c.duration) - duration) <= DURATION_TOLERANCE;
+
+/** Melhor primeiro: com tempo, mesma gravação, mesma versão, duração mais próxima e tempo por palavra (spec 015). */
+function rank(list, { version }, duration) {
+  const key = (c) => {
+    const v = versionOf(c.trackName, c.albumName);
+    const sameKind = v.kind === version.kind;
+    const place = normalize(version.detail);
+    return [
+      c.syncedLyrics ? 0 : 1,
+      place && sameKind && ` ${normalize(`${c.trackName} ${c.albumName}`)} `.includes(` ${place} `) ? 0 : 1,
+      sameKind ? 0 : 1,
+      Math.round(Math.abs(c.duration - duration)),
+      c.syncedLyrics && c.hasWordSync ? 0 : 1,
+    ];
+  };
+  return list.map((c) => ({ c, k: key(c) }))
+    .sort((a, b) => a.k.reduce((d, v, i) => d || v - b.k[i], 0)).map(({ c }) => c);
+}
+
+/** Melhor letra da mesma música, do mesmo artista e com a duração do vídeo; null se nenhuma servir. */
+export function pickBest(list, song, duration) {
+  const { artist, track, artistFrom } = song;
+  if (!artist) return null;
+  const isSong = (c) => (sameTrack(c.trackName, track) && sameArtist(c.artistName, artist))
+    // Muitos vídeos usam "Música - Artista".
+    || (artistFrom === 'title' && sameTrack(c.trackName, artist) && sameArtist(c.artistName, track));
+  return rank(list.filter((c) => fits(c, song, duration) && isSong(c)), song, duration)[0] || null;
 }
 
 /**
- * Pontuação final de um candidato: só vale se o nome da música bater. Muitos vídeos
- * usam "Música - Artista", então também testamos artista e música trocados.
+ * O título não diz o artista (ele pode ser só o nome de um canal de fã): aceita a letra
+ * se todas as que têm o mesmo nome e a mesma duração forem do mesmo artista ou iguais (regravações).
  */
-function matchScore(c, info) {
-  const options = [info];
-  if (info.artist && info.track) options.push({ ...info, artist: info.track, track: info.artist });
-  let best = -Infinity;
-  for (const o of options) {
-    if (titleMatches(c, o.track)) best = Math.max(best, scoreCandidate(c, o));
-  }
-  return best;
-}
-
-export function pickBest(list, info) {
-  let best = null; let bestScore = -Infinity;
-  for (const c of list) {
-    // Tempo por palavra só desempata (spec 015).
-    const s = matchScore(c, info);
-    const words = Boolean(c.syncedLyrics && c.hasWordSync);
-    if (s > bestScore || (s === bestScore && words && !best.hasWordSync)) { best = c; bestScore = s; }
-  }
-  return bestScore > 20 ? best : null;
+export function pickUnsure(list, song, duration) {
+  if (song.artistFrom === 'title') return null;
+  const [best, ...others] = rank(list.filter((c) => fits(c, song, duration) && sameTrack(c.trackName, song.track)), song, duration);
+  if (!best) return null;
+  const agrees = (c) => sameArtist(c.artistName, best.artistName) || sameLyrics(toLyrics(best), toLyrics(c));
+  return others.every(agrees) ? best : null;
 }
 
 function toLyrics(c) {
