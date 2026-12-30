@@ -45,9 +45,9 @@ export function parseDevice(line) {
   return m ? { device: m[1], choir: Boolean(m[2]) } : null;
 }
 
-/** "Pronta em uns 30 s." ou "Pronta em cerca de 2 min."; vazio sem medida. */
+/** "Pronta em uns 30 s." ou "Pronta em cerca de 2 min."; vazio sem medida. O número não se separa da unidade na quebra de linha. */
 export function prepText(seconds) {
   if (!(seconds > 0)) return '';
-  if (seconds < 55) return `Pronta em uns ${Math.max(10, Math.round(seconds / 10) * 10)} s.`;
-  return `Pronta em cerca de ${Math.round(seconds / 60) || 1} min.`;
+  if (seconds < 55) return `Pronta em uns\u00a0${Math.max(10, Math.round(seconds / 10) * 10)}\u00a0s.`;
+  return `Pronta em cerca de\u00a0${Math.round(seconds / 60) || 1}\u00a0min.`;
 }

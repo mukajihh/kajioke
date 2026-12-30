@@ -38,9 +38,9 @@ test('tempo: média das últimas 5 do mesmo modelo, e nada sem medida', () => {
   assert.equal(averageSeconds([], 'fast'), null);
   assert.equal(averageSeconds([run('fast', 900, 0), ...[1, 2, 3, 4, 5].map((i) => run('fast', 30 + i, i)), run('choir', 60, 9)], 'fast'), 33);
   assert.equal(prepText(null), '');
-  assert.equal(prepText(33), 'Pronta em uns 30 s.');
-  assert.equal(prepText(64), 'Pronta em cerca de 1 min.');
-  assert.equal(prepText(117), 'Pronta em cerca de 2 min.');
+  assert.equal(prepText(33), 'Pronta em uns\u00a030\u00a0s.');
+  assert.equal(prepText(64), 'Pronta em cerca de\u00a01\u00a0min.');
+  assert.equal(prepText(117), 'Pronta em cerca de\u00a02\u00a0min.');
 });
 
 test('respostas de separar.py', () => {
