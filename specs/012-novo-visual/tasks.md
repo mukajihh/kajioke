@@ -29,3 +29,4 @@ Formato: `- [x] T001 (#N) [H1] Descrição`. `(#N)` = issue no GitHub (rótulo `
 - [x] T018 (#103) Celular: o contorno amarelo aparece com o modo escuro forçado do navegador (`public/phone.css`)
 - [x] T019 (#104) Celular: laterais com 16 px em todas as telas, no lugar dos 12 px da T017 (`public/phone.css`)
 - [x] T020 (#105) TV: menu, barra, cursor e fila automática somem 1 s depois que o mouse para (`public/tv.js`)
+- [x] T021 (#154) Celular: sem contorno de teclado ao tocar e título do Controle sem corte embaixo (`public/phone.*`)

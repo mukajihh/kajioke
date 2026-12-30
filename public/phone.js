@@ -89,6 +89,11 @@ function lockPage() {
   $('meta[name="theme-color"]').content = $('#control').open ? '#5B1FD1' : '#130A26';
 }
 
+/** O Safari contorna de amarelo o primeiro botão do painel mesmo quando ele abre com um toque. O contorno só ajuda quem usa teclado. */
+const byTouch = (on) => document.documentElement.classList.toggle('by-touch', on);
+document.addEventListener('pointerdown', () => byTouch(true), true);
+document.addEventListener('keydown', () => byTouch(false), true);
+
 /**
  * Pergunta curta. Devolve true/false (confirmação) ou o texto/null (com input).
  * @param {{title: string, text?: string, ok: string, cancel: string, danger?: boolean, input?: {value?: string, placeholder?: string}}} o

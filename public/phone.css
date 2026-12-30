@@ -12,6 +12,7 @@ small, .note { font-size:14px; line-height:18px; color:var(--soft); }
 p { margin:0; }
 hr { width:100%; margin:0; border:0; border-top:1px solid var(--raised); }
 :focus-visible { outline:3px solid var(--yellow); outline-offset:2px; }
+.by-touch button:focus-visible { outline:none; }
 button { cursor:pointer; }
 button:disabled { opacity:.45; cursor:default; }
 .num { font:700 26px/28px var(--font-title); }
@@ -181,10 +182,11 @@ dialog::backdrop { background:rgba(8,4,15,.72); }
 .ctl-top { padding:calc(8px + env(safe-area-inset-top)) var(--side) 16px; }
 .ctl-bar { display:flex; align-items:center; justify-content:center; position:relative; min-height:48px; font-weight:600; }
 .ctl-bar .icon-btn { position:absolute; left:-6px; place-items:center start; font-size:20px; }
-.ctl-title { display:-webkit-box; overflow:hidden; padding-top:6px; -webkit-box-orient:vertical; -webkit-line-clamp:2; font:800 52px/1 var(--font-title); overflow-wrap:anywhere; }
+/* Linha menor que 1.14 corta a perna de g, p e ç. */
+.ctl-title { display:-webkit-box; overflow:hidden; padding-top:6px; -webkit-box-orient:vertical; -webkit-line-clamp:2; font:800 52px/1.14 var(--font-title); overflow-wrap:anywhere; }
 .timeline .seek { --rest:#946DE1; }
 .sung { color:var(--yellow); }
-.ctl-title.long { font-size:36px; line-height:1.05; }
+.ctl-title.long { font-size:36px; }
 #ctl-singer { margin-top:4px; overflow-wrap:anywhere; }
 .timeline { display:flex; align-items:center; gap:10px; margin:6px 0; font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; }
 .track { position:relative; display:flex; flex:1; min-width:0; }
@@ -261,10 +263,14 @@ body.offline-now #queue, body.offline-now #results, body.offline-now #history, b
 }
 /* Texto escuro sobre esses fundos: um PNG escuro recortado nas letras. Por isso o texto fica dentro de um span. */
 :is(.btn.primary, .btn.danger, .turn.soon, .tabs button[aria-current] .badge, .ruler i.at, .chips button[aria-checked="true"], .segmented button[aria-selected="true"], .transport .main, .bubble, .toast) > :is(span, strong) { color:transparent; background:var(--ink-png); -webkit-background-clip:text; background-clip:text; }
-/* Ícones coloridos: a mesma sombra, com o desenho original escondido acima da área do ícone. */
+/* Ícones coloridos: a mesma sombra, com o desenho original escondido acima da área do ícone.
+   O Safari não aplica filtro dentro de SVG e o ícone sumiria. Ele é o único que entende -webkit-hyphens: lá o ícone só recebe a cor. */
 :where(.pill, .tabs button[aria-current], .warning, .choices label:has(:checked), .who-edit, .menu button, .in-use, .add, .choices label:has(:checked) .dot, .using, .offline, .segmented button[aria-selected="true"], .transport .main) > .icon { --tint:var(--yellow); overflow:hidden; }
 :is(.add, .dot, .segmented button, .transport .main) > .icon { --tint:var(--bg); }
 :is(.add.done, .using) > .icon { --tint:var(--green); }
 :is(.menu .danger, .offline) > .icon { --tint:var(--red); }
 .menu .row-text + .icon { --tint:var(--soft); }
-:is(.pill, .tabs button[aria-current], .warning, .choices label:has(:checked), .who-edit, .menu button, .in-use, .add, .choices label:has(:checked) .dot, .using, .offline, .segmented button[aria-selected="true"], .transport .main) > .icon > use { transform:translateY(-48px); filter:drop-shadow(0 48px 0 var(--tint)); }
+:is(.pill, .tabs button[aria-current], .warning, .choices label:has(:checked), .who-edit, .menu button, .in-use, .add, .choices label:has(:checked) .dot, .using, .offline, .segmented button[aria-selected="true"], .transport .main) > .icon { color:var(--tint); }
+@supports not (-webkit-hyphens:none) {
+  :is(.pill, .tabs button[aria-current], .warning, .choices label:has(:checked), .who-edit, .menu button, .in-use, .add, .choices label:has(:checked) .dot, .using, .offline, .segmented button[aria-selected="true"], .transport .main) > .icon > use { transform:translateY(-48px); filter:drop-shadow(0 48px 0 var(--tint)); }
+}
