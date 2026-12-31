@@ -37,6 +37,8 @@ jobs:
       - name: Monta a versão atual, uma nova e uma que não abre
         run: |
           mkdir -p ensaio
+          # No Windows, o tar do sistema abre .zip e caminhos com D:; o do Git Bash, não.
+          [ ${{ matrix.os }} = win ] && export PATH="/c/Windows/System32:$PATH"
           pack() { # nome
             if [ ${{ matrix.os }} = win ]; then npm run empacotar -- --os win --arch x64 --instalador; mv dist/Kajioke-Setup-*.exe "ensaio/$1.exe";
             else npm run empacotar -- --os ${{ matrix.os }} --arch ${{ matrix.arch }}; fi
