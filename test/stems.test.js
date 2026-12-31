@@ -129,3 +129,120 @@ test('tempo das palavras: reaproveita o que está guardado e não segura nada se
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+/** Serviço com as ferramentas trocadas por funções: `separate(args)` faz o papel de separar.py. */
+async function fakeService({ device = 'mps coro', models = [], separate = () => {}, options }, use) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'karaoke-stems-'));
+  const fake = path.join(root, 'fake');
+  fs.writeFileSync(fake, '');
+  const env = { KARAOKE_YTDLP: fake, KARAOKE_FFMPEG: fake, KARAOKE_PYTHON: fake };
+  const saved = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
+  Object.assign(process.env, env);
+  const modelsDir = path.join(root, '.separador', 'models');
+  fs.mkdirSync(modelsDir, { recursive: true });
+  for (const m of models) fs.writeFileSync(path.join(modelsDir, m), 'x');
+  const calls = [];
+  class Fake extends StemsService {
+    async _run(_cmd, args) {
+      await new Promise((r) => setImmediate(r));
+      if (args.includes('--dispositivo')) return `DISPOSITIVO ${device}`;
+      if (args.includes('--baixar')) { calls.push(['baixar', args.at(-1)]); fs.writeFileSync(path.join(modelsDir, args.at(-1)), 'x'); return ''; }
+      if (args.includes('--no-playlist')) { fs.writeFileSync(args[args.indexOf('-o') + 1].replace('%(ext)s', 'wav'), 'x'); return ''; }
+      if (!args[1].endsWith('separar.py')) return '{}';
+      calls.push(['separar', args[5], args[6] ?? null]);
+      separate(args[5]);
+      for (const s of ['vocals', 'instrumental']) fs.writeFileSync(path.join(args[3], `${s}.ogg`), 'x');
+      return 'OK mps 30.4';
+    }
+  }
+  const make = (model = options?.model) => new Fake({ model, root, dir: path.join(root, 'stems'), log: { log() {}, warn() {} } });
+  try {
+    await use({ svc: make(), make, calls });
+  } finally {
+    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+const until = async (ok) => { for (let i = 0; i < 400 && !ok(); i++) await new Promise((r) => setTimeout(r, 5)); assert.ok(ok(), 'demorou demais'); };
+const FAST = 'UVR-MDX-NET-Voc_FT.onnx';
+const DETAILED = 'vocals_mel_band_roformer.ckpt';
+const CHOIR = 'mel_band_roformer_karaoke_gabox.ckpt';
+const A = 'aaaaaaaaaaa';
+
+test('trocar para o modelo com coro prepara de novo o que foi feito sem ele, e o tempo fica guardado (spec 023)', () => fakeService({ models: [FAST, CHOIR] }, async ({ svc, make, calls }) => {
+  svc.sync([A]);
+  await until(() => svc.isReady(A) && !svc.running);
+  const again = make('choir'); // reabriu o Kajiokê com outro modelo
+  again.sync([A]);
+  await until(() => again.isReady(A) && !again.running);
+  assert.deepEqual(calls, [['separar', FAST, null], ['separar', CHOIR, '1']]);
+  assert.equal(again.publicState().seconds, 30);
+  const third = make('choir');
+  third.sync([A]);
+  await until(() => third.device);
+  assert.ok(third.isReady(A));
+}));
+
+test('se o preparo com coro falhar, a banda feita antes continua valendo (spec 023)', () => {
+  let broken = false;
+  return fakeService({ models: [FAST, CHOIR], separate: () => { if (broken) throw new Error('falhou'); } }, async ({ svc, make }) => {
+    svc.sync([A]);
+    await until(() => svc.isReady(A) && !svc.running);
+    broken = true;
+    const again = make('choir');
+    again.sync([A]);
+    await until(() => again.isReady(A));
+    assert.equal(fs.existsSync(again.filePath(A, 'instrumental')), true);
+  });
+});
+
+test('quem já tinha o modelo anterior continua com ele enquanto o Rápido baixa (spec 023)', () => fakeService({ models: [DETAILED] }, async ({ svc, calls }) => {
+  svc.sync([A]);
+  await until(() => svc.isReady(A) && !svc.running && !svc.downloads[FAST]);
+  assert.deepEqual([...calls].sort(), [['baixar', FAST], ['separar', DETAILED, null]]);
+  svc.sync(['bbbbbbbbbbb']);
+  await until(() => svc.isReady('bbbbbbbbbbb'));
+  assert.deepEqual(calls.at(-1), ['separar', FAST, null]);
+}));
+
+test('modelo escolhido falhou: tenta o padrão; se todos falham, toca a original (spec 023)', () => {
+  const broken = new Set([DETAILED]);
+  return fakeService({ models: [DETAILED, FAST], options: { model: 'detailed' }, separate: (m) => { if (broken.has(m)) throw new Error('falhou'); } }, async ({ svc, calls }) => {
+    svc.sync([A]);
+    await until(() => svc.isReady(A));
+    assert.deepEqual(calls.map((c) => c[1]), [DETAILED, FAST]);
+    broken.add(FAST);
+    svc.sync(['bbbbbbbbbbb']);
+    await until(() => svc.statuses.bbbbbbbbbbb?.status === 'error');
+  });
+});
+
+test('biblioteca que não serve para o coro: usa o padrão do computador (spec 023)', () => fakeService({ device: 'mps', options: { model: 'choir' } }, async ({ svc, calls }) => {
+  svc.sync([A]);
+  await until(() => svc.isReady(A));
+  assert.deepEqual(calls, [['separar', FAST, null]]);
+}));
+
+test('trocar o modelo com a festa andando: baixa, vale para as próximas e mostra no admin (spec 024)', () => fakeService({ models: [FAST] }, async ({ svc, calls }) => {
+  svc.sync([A]);
+  await until(() => svc.isReady(A) && !svc.running);
+  svc.setModel('choir');
+  assert.equal(svc.isReady(A), true); // a que já está na fila não perde a banda
+  assert.deepEqual(svc.adminState().models.map((m) => [m.id, m.here, m.download?.status]), [['fast', true, undefined], ['detailed', false, undefined], ['choir', false, 'loading']]);
+  assert.deepEqual([svc.adminState().chosen, svc.adminState().using], ['choir', 'fast']);
+  await until(() => !svc.downloads[CHOIR]);
+  svc.sync([]);
+  svc.sync([A]); // pedida de novo
+  await until(() => svc.isReady(A) && !svc.running);
+  assert.deepEqual(calls, [['separar', FAST, null], ['baixar', CHOIR], ['separar', CHOIR, '1']]);
+}));
+
+test('apagar as preparadas deixa as da fila (spec 024)', () => fakeService({ models: [FAST] }, async ({ svc }) => {
+  const B = 'bbbbbbbbbbb';
+  svc.sync([A, B]);
+  await until(() => svc.isReady(A) && svc.isReady(B) && !svc.running);
+  svc.sync([B]);
+  assert.ok(svc.usedBytes() > 0);
+  svc.clear();
+  assert.deepEqual([svc.isReady(A), svc.isReady(B)], [false, true]);
+}));

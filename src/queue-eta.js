@@ -2,8 +2,9 @@
 import { activeQueue, isAway, sameSinger } from './away.js';
 
 export const DEFAULT_DURATION = 240; // link colado sem duração conhecida
-export const TRANSITION = 5;         // tela "Próxima música" entre vídeos
+export const TRANSITION = 5;         // tela "Próxima música" entre vídeos; o admin pode mudar (spec 024)
 
+const gap = (state) => state?.settings?.countdown ?? TRANSITION;
 const dur = (item) => (item?.video?.duration > 0 ? item.video.duration : DEFAULT_DURATION);
 
 /**
@@ -13,18 +14,19 @@ const dur = (item) => (item?.video?.duration > 0 ? item.video.duration : DEFAULT
  */
 export function etaList(state, position = 0) {
   const cur = state?.player?.current;
-  let t = cur ? Math.max(0, dur(cur) - (Number(position) || 0)) + TRANSITION : 0;
+  let t = cur ? Math.max(0, dur(cur) - (Number(position) || 0)) + gap(state) : 0;
   return (state?.queue || []).map((item) => {
     if (isAway(state, item.singer)) return null;
     const start = t;
-    t += dur(item) + TRANSITION;
+    t += dur(item) + gap(state);
     return start;
   });
 }
 
-/** Segundos até começar uma música que entrasse agora no fim da fila (spec 012). */
-export function queueEnd(state, position = 0) {
-  return etaList({ ...state, queue: [...(state?.queue || []), {}] }, position).at(-1);
+/** Segundos até começar uma música que entrasse agora neste lugar da fila; sem lugar, no fim (spec 012). */
+export function queueEnd(state, position = 0, at = Infinity) {
+  const queue = (state?.queue || []).slice(0, at);
+  return etaList({ ...state, queue: [...queue, {}] }, position).at(-1);
 }
 
 /**

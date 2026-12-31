@@ -7,16 +7,16 @@ Uma página nova, `/admin`, em HTML, CSS e JavaScript puros, usa o mesmo Socket.
 
 ## Contexto técnico
 - **Configurações**: `data/config.json`, com validação e valores iniciais em `src/settings.js`. O estilo da letra continua em `state.json`, porque o Controle do celular já o usa.
-- **Acesso no computador**: `isLoopback` e, além disso, o cabeçalho `Origin` igual ao endereço do Kajiokê. Só o IP não basta, porque um site qualquer aberto no computador da festa também chega por `localhost`.
+- **Acesso no computador**: o IP é deste computador, e os cabeçalhos `Host` e `Origin` são um endereço do Kajiokê. Só o IP não basta, porque um site qualquer aberto no computador da festa também chega por `localhost`.
 - **PIN definido**: `scrypt` do Node com sal, em `data/admin.json`. O celular recebe um código aleatório ao acertar. Trocar o PIN apaga todos os códigos.
 - **PIN sorteado**: sem `admin.json`, `crypto.randomInt` escolhe 4 números ao iniciar. Eles aparecem no terminal, junto dos endereços, e nunca vão para o disco. Celulares precisam digitar de novo depois que o Kajiokê reabre.
 - **Tentativas**: contadas por IP, na memória.
-- **Permissões**: cada evento do Socket.IO ganha um tipo (`pular`, `ordem`, `ajustes`, `admin`). Uma função pura responde se aquele acesso pode.
+- **Permissões**: cada evento do Socket.IO ganha um tipo (`free`, `skip`, `order`, `adjust`, `admin`, `local`). Uma função pura responde se aquele acesso pode.
 - **Limite por pessoa**: `null` é sem limite. De 0 em diante, conta as músicas da pessoa que esperam na fila, ela ausente ou não. A que está tocando não conta.
 - **Revezamento**: ao entrar, a música vai para depois das que têm rodada igual ou menor. A rodada é quantas a pessoa já cantou mais quantas já espera. A fila visível já fica na ordem certa, e o tempo de espera continua correto.
 - **Menu**: a mesma lista de seções nos dois tamanhos. No computador fica fixa à esquerda. No celular vira um `<dialog>` lateral, que já fecha com Esc e prende o foco.
 - **Volumes**: o inicial fica em `config.json`. Os ajustes ficam em `data/volumes.json`, por vídeo, com limite de 500 vídeos (saem os mais antigos). `mixFor(videoId)` junta os dois, e `mix:set` do Controle grava na música atual. Na primeira abertura, o volume gravado hoje vira o inicial.
-- **Exemplo da TV**: reaproveita `lyrics-style.js`, sem abrir outra TV.
+- **Exemplo da TV**: um desenho em CSS com as opções de agora, sem abrir outra TV.
 
 ## Verificação da Constituição
 | Princípio | Atende? | Observação |

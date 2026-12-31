@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#130A26">
+  <title>Admin do Kajiokê</title>
+  <link rel="icon" href="/favicon.ico?v=2" sizes="32x32">
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="/phone.css">
+  <link rel="stylesheet" href="/admin.css">
+</head>
+<body class="admin">
+  <p id="offline" class="offline hidden" role="alert"><svg class="icon" aria-hidden="true"><use href="/icons.svg#wifi-off"/></svg><span><b>Sem conexão com o karaokê</b>Confira se o Kajiokê está aberto. Tentando de novo.</span></p>
+
+  <!-- Entrada com PIN: só em outros aparelhos -->
+  <div id="gate" class="gate hidden">
+    <img class="mascot" src="/logo-celular.png" alt="">
+    <h1 id="gate-title">Digite o PIN</h1>
+    <p id="gate-text">Se ele foi sorteado, está na janela do Kajiokê, no computador da festa.</p>
+    <div id="gate-form">
+      <div id="dots" class="dots" role="img" aria-label="0 de 4 números"><i></i><i></i><i></i><i></i></div>
+      <p id="gate-error" class="gate-error" role="alert"></p>
+      <div id="keys" class="keys"></div>
+    </div>
+    <a class="link" href="/">Voltar para as músicas</a>
+  </div>
+
+  <div id="app" class="app hidden">
+    <aside class="side">
+      <a class="side-logo" href="/admin#festa"><img class="brand" src="/logo-topo.png" alt="">Kajiokê</a>
+      <nav data-nav aria-label="Seções do admin"></nav>
+      <p class="side-foot note" data-foot></p>
+    </aside>
+
+    <main>
+      <header class="head">
+        <button id="btn-menu" class="icon-btn" aria-label="Abrir o menu"><svg class="icon" aria-hidden="true"><use href="/icons.svg#menu"/></svg></button>
+        <button id="btn-back" class="icon-btn hidden" aria-label="Voltar"><svg class="icon" aria-hidden="true"><use href="/icons.svg#arrow-left"/></svg></button>
+        <span class="row-text"><h1 id="title"></h1><small id="subtitle"></small></span>
+      </header>
+
+      <section data-page="festa" class="cols hidden">
+        <div class="col">
+          <div class="card now only-phone" data-now></div>
+          <button id="open-people" class="card go only-phone"><svg class="icon" aria-hidden="true"><use href="/icons.svg#users"/></svg><span class="row-text"><b>Quem está na fila</b><small id="people-count"></small></span><svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-right"/></svg></button>
+          <div class="card">
+            <h2>Regras da fila</h2>
+            <div class="row opt wrap"><span class="row-text"><b id="l-limit">Músicas por pessoa na fila</b><small id="d-limit">A que está tocando não conta. Com 0, ninguém coloca música nova.</small></span><span class="stepper" role="group" aria-labelledby="l-limit"><button data-step="limit" data-by="-1" aria-label="Diminuir"><svg class="icon" aria-hidden="true"><use href="/icons.svg#minus"/></svg></button><output id="v-limit" class="num"></output><button data-step="limit" data-by="1" aria-label="Aumentar"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"/></svg></button></span></div>
+            <div class="row opt"><span class="row-text"><b id="l-rotate">Revezar quem canta</b><small id="d-rotate">Quem ainda não cantou passa na frente de quem já cantou.</small></span><button data-switch="rotate" class="switch" role="switch" aria-checked="false" aria-labelledby="l-rotate" aria-describedby="d-rotate"></button></div>
+          </div>
+          <div class="card">
+            <h2>O que os convidados podem fazer</h2>
+            <div class="opt wrap"><span class="row-text"><b id="l-skip">Pular a música</b><small id="d-skip">Vale também para voltar ao início, avançar e retroceder.</small></span><div class="segmented" role="radiogroup" data-choice="skip" aria-labelledby="l-skip"><button role="radio" data-value="all" aria-checked="false"><span>Todos</span></button><button role="radio" data-value="admin" aria-checked="false"><span>Só o admin</span></button></div></div>
+            <div class="opt wrap"><span class="row-text"><b id="l-order">Mudar a ordem da fila</b><small id="d-order">Cada pessoa sempre pode tirar as próprias músicas.</small></span><div class="segmented" role="radiogroup" data-choice="order" aria-labelledby="l-order"><button role="radio" data-value="all" aria-checked="false"><span>Todos</span></button><button role="radio" data-value="admin" aria-checked="false"><span>Só o admin</span></button></div></div>
+            <div class="opt wrap"><span class="row-text"><b id="l-adjust">Mexer no som, na letra e na tela</b></span><div class="segmented" role="radiogroup" data-choice="adjust" aria-labelledby="l-adjust"><button role="radio" data-value="all" aria-checked="false"><span>Todos</span></button><button role="radio" data-value="admin" aria-checked="false"><span>Só o admin</span></button></div></div>
+          </div>
+          <div class="card">
+            <div class="row opt wrap"><span class="row-text"><b>Começar festa nova</b><small>Esvazia a fila e a lista do que já tocou. As configurações continuam.</small></span><button id="new-party" class="btn slim">Começar</button></div>
+          </div>
+        </div>
+        <div class="col aside only-wide">
+          <div class="card now" data-now></div>
+          <div class="card"><h2>Quem está na fila</h2><ul class="people" data-people></ul></div>
+        </div>
+      </section>
+
+      <section data-page="pessoas" class="hidden"><div class="card"><ul class="people" data-people></ul></div></section>
+
+      <section data-page="tv" class="cols hidden">
+        <div class="col">
+          <div class="card">
+            <b id="l-panel">Fila na TV</b>
+            <div class="minis" role="radiogroup" aria-labelledby="l-panel">
+              <button role="radio" data-panel="auto"><i class="screen panel short"></i>Quando mudar</button>
+              <button role="radio" data-panel="pinned"><i class="screen panel"></i>Sempre</button>
+              <button role="radio" data-panel="hidden"><i class="screen corner"></i>Nunca</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="row opt wrap"><span class="row-text"><b id="l-countdown">Contagem antes da música</b><small id="d-countdown">Tempo da tela que chama a próxima pessoa.</small></span><span class="stepper" role="group" aria-labelledby="l-countdown"><button data-step="countdown" data-by="-1" aria-label="Diminuir"><svg class="icon" aria-hidden="true"><use href="/icons.svg#minus"/></svg></button><output id="v-countdown" class="num"></output><button data-step="countdown" data-by="1" aria-label="Aumentar"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"/></svg></button></span></div>
+            <div class="row opt"><span class="row-text"><b id="l-openTv">Abrir a TV junto com o Kajiokê</b><small id="d-openTv">Vale para o aplicativo instalado, a partir da próxima vez que ele abrir.</small></span><button data-switch="openTv" class="switch" role="switch" aria-checked="false" aria-labelledby="l-openTv" aria-describedby="d-openTv"></button></div>
+          </div>
+          <div class="card">
+            <div class="row opt wrap"><span class="row-text"><b>Sugestões do YouTube no fim do vídeo</b><small id="extension-text"></small></span><a id="extension-link" class="btn slim" href="/extensao">Como esconder</a></div>
+          </div>
+        </div>
+        <figure class="preview card">
+          <div id="preview-tv" class="tvp" aria-hidden="true"></div>
+          <figcaption class="note">É assim que a TV fica com as opções escolhidas.</figcaption>
+        </figure>
+      </section>
+
+      <section data-page="letra" class="cols hidden">
+        <div class="col">
+          <div class="card">
+            <div class="row opt"><span class="row-text"><b id="l-showLyrics">Mostrar a letra na TV</b></span><button data-switch="showLyrics" class="switch" role="switch" aria-checked="false" aria-labelledby="l-showLyrics"></button></div>
+            <div class="row opt"><span class="row-text"><b id="l-byWord">Pintar palavra por palavra</b><small id="d-byWord">Desligado, a linha inteira fica amarela.</small></span><button data-switch="byWord" class="switch" role="switch" aria-checked="false" aria-labelledby="l-byWord" aria-describedby="d-byWord"></button></div>
+            <div class="row opt wrap"><span class="row-text"><b id="l-size">Tamanho da letra</b></span><span class="stepper" role="group" aria-labelledby="l-size"><button data-step="size" data-by="-1" aria-label="Diminuir"><svg class="icon" aria-hidden="true"><use href="/icons.svg#minus"/></svg></button><output id="v-size" class="num"></output><button data-step="size" data-by="1" aria-label="Aumentar"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"/></svg></button></span></div>
+            <div class="opt"><b id="l-position">Lugar da letra</b>
+              <div class="minis" role="radiogroup" aria-labelledby="l-position">
+                <button role="radio" data-position="bottom"><i class="screen low"></i>Embaixo</button>
+                <button role="radio" data-position="center"><i class="screen mid"></i>Centro</button>
+              </div>
+            </div>
+            <div class="row opt"><span class="row-text"><b id="l-shadow">Faixa escura atrás da letra</b></span><button data-switch="shadow" class="switch" role="switch" aria-checked="false" aria-labelledby="l-shadow"></button></div>
+          </div>
+          <div class="card">
+            <div class="row opt"><span class="row-text"><b id="l-autoCaptions">Usar a legenda do YouTube</b><small id="d-autoCaptions">Quando a letra não é encontrada e o vídeo tem legenda.</small></span><button data-switch="autoCaptions" class="switch" role="switch" aria-checked="false" aria-labelledby="l-autoCaptions" aria-describedby="d-autoCaptions"></button></div>
+            <div class="row opt"><span class="row-text"><b id="l-hideKaraoke">Esconder em vídeos de karaokê</b><small id="d-hideKaraoke">Eles já trazem a letra na imagem. Vale para as próximas músicas.</small></span><button data-switch="hideKaraoke" class="switch" role="switch" aria-checked="false" aria-labelledby="l-hideKaraoke" aria-describedby="d-hideKaraoke"></button></div>
+          </div>
+        </div>
+        <figure class="preview card">
+          <div id="preview-lyrics" class="tvp" aria-hidden="true"></div>
+          <figcaption class="note">É assim que a TV fica com as opções escolhidas.</figcaption>
+        </figure>
+      </section>
+
+      <section data-page="som" class="cols hidden">
+        <div class="col">
+          <div class="card">
+            <div class="opt wrap"><span class="row-text"><b id="l-sound">Como a música entra na fila</b><small id="d-sound">Cada pessoa ainda pode trocar ao escolher a música.</small></span><div class="segmented" role="radiogroup" data-choice="sound" aria-labelledby="l-sound"><button role="radio" data-value="band" aria-checked="false"><span>Só a banda</span></button><button role="radio" data-value="original" aria-checked="false"><span>Música original</span></button></div></div>
+          </div>
+          <div class="card">
+            <h2>Volumes iniciais</h2>
+            <p class="note">Valem para toda música que toca pela primeira vez. Se alguém mudar durante a música, ela guarda o valor novo.</p>
+            <div id="mix-stems"><div class="slider"><label for="mix-vocals"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mic-vocal"/></svg>Voz do artista</label><output id="mix-vocals-val" class="num"></output><input id="mix-vocals" class="seek" type="range" min="0" max="100" step="5" data-mix="vocals"></div><div class="slider"><label for="mix-band"><svg class="icon" aria-hidden="true"><use href="/icons.svg#guitar"/></svg>Banda</label><output id="mix-band-val" class="num"></output><input id="mix-band" class="seek" type="range" min="0" max="100" step="5" data-mix="band"></div></div>
+            <div class="slider"><label for="mix-original"><svg class="icon" aria-hidden="true"><use href="/icons.svg#volume-2"/></svg>Música original</label><output id="mix-original-val" class="num"></output><input id="mix-original" class="seek" type="range" min="0" max="100" step="5" data-mix="original"></div>
+          </div>
+        </div>
+        <div class="col aside">
+          <div id="no-stems" class="card hidden">
+            <h2>Separação não instalada</h2>
+            <p id="no-stems-text"></p>
+            <p>Para instalar, abra <b>Instalar separação de voz</b>, que veio com o Kajiokê, e abra o Kajiokê de novo. Quem usa pelo código roda <code>npm run instalar-separacao</code>. Até lá, só toca a música original.</p>
+          </div>
+          <div id="stems-card" class="card">
+            <h2>Separação da voz e da banda</h2>
+            <button id="open-models" class="row opt go"><span class="row-text"><b id="model-name"></b><small id="model-info"></small></span><span class="link">Trocar</span></button>
+          </div>
+          <div id="space-card" class="card">
+            <h2>Músicas preparadas</h2>
+            <div class="usage"><i id="usage-bar"></i></div>
+            <small id="usage-text"></small>
+            <div class="row opt wrap"><span class="row-text"><b id="l-maxGb">Limite de espaço</b><small id="d-maxGb">As mais antigas saem primeiro.</small></span><span class="stepper" role="group" aria-labelledby="l-maxGb"><button data-step="maxGb" data-by="-1" aria-label="Diminuir"><svg class="icon" aria-hidden="true"><use href="/icons.svg#minus"/></svg></button><output id="v-maxGb" class="num"></output><button data-step="maxGb" data-by="1" aria-label="Aumentar"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"/></svg></button></span></div>
+            <button id="clear-stems" class="btn">Apagar músicas preparadas</button>
+          </div>
+        </div>
+      </section>
+
+      <section data-page="modelos" class="cols hidden">
+        <div class="col">
+          <p id="cpu-warning" class="warning hidden"><svg class="icon" aria-hidden="true"><use href="/icons.svg#triangle-alert"/></svg><span>Este computador não tem placa de vídeo que ajude na separação. O preparo leva vários minutos por música.</span></p>
+          <fieldset class="choices"><legend class="sr">Modelo de separação</legend><div id="models" class="choices"></div></fieldset>
+          <p class="note">Vale para a festa toda. As músicas já prontas da fila continuam como estão, menos ao entrar ou sair do modelo com coro: aí elas são preparadas de novo.</p>
+        </div>
+        <div class="col aside"><div class="card"><h2>Este computador</h2><p id="computer"></p></div></div>
+      </section>
+
+      <section data-page="rede" class="cols hidden">
+        <div class="col">
+          <div class="card">
+            <div class="row opt wrap"><span class="row-text"><b>Endereço para os celulares</b><span id="address" class="address"></span><small id="address-ip"></small></span><button id="rename" class="btn slim">Trocar</button></div>
+            <p id="net-ok" class="ok"><svg class="icon" aria-hidden="true"><use href="/icons.svg#check"/></svg><span>Nenhum problema encontrado na rede.</span></p>
+            <p id="net-warning" class="warning hidden"><svg class="icon" aria-hidden="true"><use href="/icons.svg#triangle-alert"/></svg><span id="net-warning-text"></span></p>
+          </div>
+          <div class="card">
+            <h2>Acesso ao admin</h2>
+            <div class="row opt"><span class="row-text"><b id="l-phoneAdmin">Abrir também pelo celular</b><small id="d-phoneAdmin">Pede o PIN. Neste computador, o admin abre sem PIN.</small></span><button data-switch="phoneAdmin" class="switch" role="switch" aria-checked="false" aria-labelledby="l-phoneAdmin" aria-describedby="d-phoneAdmin"></button></div>
+            <div id="pin-row" class="row opt wrap"><span class="row-text"><b id="pin-title"></b><small id="pin-text"></small></span><button id="change-pin" class="btn slim">Trocar PIN</button></div>
+            <p id="local-only" class="note hidden">Trocar o endereço, o PIN e o acesso pelo celular só dá no computador do Kajiokê.</p>
+          </div>
+        </div>
+        <div class="col aside"><div class="card qr"><h2>Entrar na festa</h2><img id="qr" alt="QR code do endereço da festa"><small>Aponte a câmera do celular para colocar músicas.</small></div></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="menu" class="menu-panel" aria-label="Menu do admin">
+    <header class="sheet-head"><span class="side-logo"><img class="brand" src="/logo-topo.png" alt="">Kajiokê</span><button data-close class="icon-btn" aria-label="Fechar o menu"><svg class="icon" aria-hidden="true"><use href="/icons.svg#x"/></svg></button></header>
+    <nav data-nav aria-label="Seções do admin"></nav>
+    <p class="side-foot note" data-foot></p>
+  </dialog>
+
+  <dialog id="ask" class="sheet" aria-labelledby="ask-title">
+    <form method="dialog" id="ask-form">
+      <h2 id="ask-title"></h2>
+      <p id="ask-text"></p>
+      <input id="ask-input" class="text-input hidden" aria-labelledby="ask-title" autocomplete="off">
+      <p id="ask-error" class="gate-error" role="alert"></p>
+      <button type="submit" id="ask-ok" class="btn primary"></button>
+      <button type="button" id="ask-cancel" class="btn" data-close></button>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" popover="manual"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/shared.js"></script>
+  <script type="module" src="/admin.js"></script>
+</body>
+</html>

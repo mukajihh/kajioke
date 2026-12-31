@@ -1,13 +1,19 @@
 /* global io, K */
 import { etaList, minutesLabel, nextTurn, queueEnd } from '/queue-eta.js';
+import { limitReason, placeFor } from '/turns.js';
 import { activeQueue, isAway, nextIndex, sameSinger } from '/away.js';
 import { shortTitle, songParts } from '/title.js';
-import { captionFor, captionLabel, pickTrack } from '/captions.js';
+import { captionFor as captionOf, captionLabel, pickTrack } from '/captions.js';
+import { prepText } from '/stem-models.js';
 
 const { $, esc, icon, setHtml } = K;
 const $$ = (sel) => document.querySelectorAll(sel);
-const socket = io();
+const socket = io({ auth: { token: localStorage.getItem('adminToken') } }); // quem entrou no admin continua podendo tudo aqui
 let state = null;
+let amAdmin = false;
+/** O admin deixa todo mundo fazer isto? 'skip', 'order' ou 'adjust' (spec 024). O servidor também confere. */
+const can = (what) => amAdmin || state?.settings?.[what] !== 'admin';
+const captionFor = (item) => captionOf(item, { allowAuto: state?.settings?.autoCaptions !== false });
 
 // ---------- Conversa com o karaokê ----------
 /** Envia um pedido. Sem conexão, avisa em vez de guardar: um toque antigo não pode valer minutos depois. */
@@ -18,7 +24,9 @@ function send(event, payload, done) {
     done?.(res);
   });
 }
-socket.on('connect', () => { socket.emit('hello', { role: 'phone' }); setOffline(false); });
+const hello = () => socket.emit('hello', { role: 'phone' }, (res) => { amAdmin = Boolean(res?.admin); render(); });
+socket.on('connect', () => { hello(); setOffline(false); });
+socket.on('admin:out', hello);
 socket.on('disconnect', () => setOffline(true));
 socket.on('connect_error', () => setOffline(true));
 function setOffline(on) {
@@ -243,6 +251,12 @@ $('#results').addEventListener('click', (e) => {
 
 // ---------- Entrar na fila ----------
 let adding = null;
+/** A última escolha da pessoa vale até o admin mudar como a música entra na fila (spec 024). */
+function mySound() {
+  const party = state?.settings?.sound || 'band';
+  return (localStorage.getItem('soundParty') || 'band') === party ? localStorage.getItem('sound') || party : party;
+}
+function saveSound(sound) { localStorage.setItem('sound', sound); localStorage.setItem('soundParty', state?.settings?.sound || 'band'); }
 function openAdd(video) {
   adding = video;
   const stems = Boolean(state?.stems?.enabled);
@@ -251,9 +265,9 @@ function openAdd(video) {
   $('#add-title').textContent = shortTitle(video.title);
   $('#add-info').textContent = videoInfo(video);
   $('#add-sound').classList.toggle('hidden', !stems);
-  $('#add-band-hint').textContent = karaoke ? 'Esta versão já deve vir sem a voz do artista.' : 'Sem a voz do artista. A banda é preparada enquanto você espera.';
+  $('#add-band-hint').textContent = karaoke ? 'Esta versão já deve vir sem a voz do artista.' : `Sem a voz do artista. ${prepText(state?.stems?.seconds) || 'A banda é preparada enquanto você espera.'}`;
   // Versão karaokê já vem sem voz: não vale a pena separar.
-  const band = !karaoke && localStorage.getItem('sound') !== 'original';
+  const band = !karaoke && mySound() === 'band';
   $(`#add-sound input[value="${band ? 1 : 0}"]`).checked = true;
   $('#add-singer').value = myName();
   showNameField(!myName());
@@ -286,8 +300,11 @@ function renderAdd() {
   } else if (playing) $('#add-warning-text').textContent = 'Esta música está tocando agora.';
   setLabel($('#add-ok'), repeated ? 'Colocar mesmo assim' : 'Entrar na fila');
   $('#add-who-name').textContent = myName();
-  const wait = minutesLabel(queueEnd(state, player.position));
-  $('#add-when').textContent = isAway(state, $('#add-singer').value) ? 'Você está ausente: a fila passa direto por você até você voltar'
+  const singer = $('#add-singer').value.trim() || myName();
+  const wait = minutesLabel(queueEnd(state, player.position, placeFor(state, singer, state.settings.rotate)));
+  const full = limitReason(state, singer, state.settings.limit);
+  $('#add-ok').classList.toggle('hidden', Boolean(full));
+  $('#add-when').textContent = full ? `${full}.` : isAway(state, $('#add-singer').value) ? 'Você está ausente: a fila passa direto por você até você voltar'
     : !player.current && !queue.length ? 'Começa na TV em seguida' : wait === 'agora' ? 'Você canta logo em seguida' : `Você canta em cerca de ${wait}`;
 }
 $('#add-form').addEventListener('submit', (e) => {
@@ -295,7 +312,7 @@ $('#add-form').addEventListener('submit', (e) => {
   const singer = $('#add-singer').value.trim();
   if (!singer) { showNameField(true); return $('#add-singer').focus(); }
   const separate = Boolean(state?.stems?.enabled) && $('#add-sound input[value="1"]').checked;
-  if (state?.stems?.enabled && adding.kind !== 'karaoke') localStorage.setItem('sound', separate ? 'band' : 'original');
+  if (state?.stems?.enabled && adding.kind !== 'karaoke') saveSound(separate ? 'band' : 'original');
   const video = adding;
   $('#add-ok').disabled = true;
   setTimeout(() => { $('#add-ok').disabled = false; }, 1200); // evita entrar duas vezes com um toque duplo
@@ -411,6 +428,8 @@ function renderQueue() {
   setText('#queue-total-time', minutesLabel(queueEnd(state, player.position)));
   $('#queue-empty').classList.toggle('hidden', queue.length > 0);
   $('#queue-hint').classList.toggle('hidden', !queue.length);
+  setText('#queue-hint', can('order') ? 'Arraste pelos pontinhos para mudar a ordem. Toque na música para ver mais.' : 'Toque na música para ver mais.');
+  $('#queue').classList.toggle('fixed', !can('order'));
   if (drag) return; // redesenhar agora tiraria a música do dedo
   const etas = etaList(state, player.position);
   setHtml($('#queue'), queue.map((item, i) => {
@@ -524,11 +543,13 @@ function renderOptions() {
   $('#opt-thumb').src = item.video.thumbnail;
   setText('#opt-title', shortTitle(item.video.title));
   setText('#opt-info', away ? `${item.singer} está ausente` : wait === 'agora' ? `${item.singer} canta agora` : `${item.singer} canta em ${wait}`);
-  $('#opt-first').classList.toggle('hidden', away || i === nextIndex(state));
+  $('#opt-first').classList.toggle('hidden', away || i === nextIndex(state) || !can('order'));
+  $('#opt-remove').classList.toggle('hidden', !mine && !can('order'));
+  $('#opt-lyrics').classList.toggle('hidden', !mine && !can('adjust'));
   $('#opt-away').classList.toggle('hidden', !mine);
   awayLabels('#opt-away', away);
   setText('#opt-lyrics-info', lyricsText(item));
-  $('#opt-sound').classList.toggle('hidden', !state.stems?.enabled);
+  $('#opt-sound').classList.toggle('hidden', !state.stems?.enabled || (!mine && !can('adjust')));
   setText('#opt-sound-title', item.separate ? 'Som: só a banda' : 'Som: música original');
   setText('#opt-sound-info', item.separate ? 'Toque para ouvir a música original' : 'Toque para tirar a voz do artista');
 }
@@ -548,10 +569,10 @@ for (const b of $$('[data-back]')) b.addEventListener('click', () => setMyAway(f
 $('#opt-remove').addEventListener('click', () => {
   const item = optionsItem();
   $('#options').close();
-  if (item) send('queue:remove', { id: item.id }, () => toast(`${shortTitle(item.video.title)} saiu da fila`));
+  if (item) send('queue:remove', { id: item.id, singer: myName() }, () => toast(`${shortTitle(item.video.title)} saiu da fila`));
 });
 const lyricsText = (item) => captionFor(item) ? `Legenda do YouTube, ${captionLabel(captionFor(item))}` : [item.lyrics?.artist, K.lyricsLabel(item)].filter(Boolean).join(', ');
-const setAudio = (item, separate) => send('queue:audio', { id: item.id, separate });
+const setAudio = (item, separate) => send('queue:audio', { id: item.id, separate, singer: myName() });
 
 // ---------- Barra roxa e Controle ----------
 function openControl() {
@@ -612,7 +633,9 @@ function renderPlaying() {
   setText('#ctl-preparing-pct', `${stem.progress}%`);
   setHtml($('#btn-play'), paused ? `${icon('play')}<span>Tocar</span>` : `${icon('pause')}<span>Pausar</span>`);
   $$('[data-live]').forEach((b) => { b.disabled = !live; });
-  seekBar.update({ id: cur.id, position: live ? position : 0, duration: duration || cur.video.duration || 0, enabled: live });
+  for (const b of $$('#btn-restart, #btn-skip, [data-seek]')) b.classList.toggle('hidden', !can('skip'));
+  $('.ctl-body').classList.toggle('hidden', !can('adjust'));
+  seekBar.update({ id: cur.id, position: live ? position : 0, duration: duration || cur.video.duration || 0, enabled: live && can('skip') });
 }
 const togglePlay = () => send(state.player.status === 'paused' ? 'player:play' : 'player:pause');
 $('#mini-play').addEventListener('click', togglePlay);
@@ -799,14 +822,14 @@ async function searchLyrics() {
 }
 $('#lyrics-results').addEventListener('click', (e) => { const b = e.target.closest('.use'); if (!b) return;
   if (!b.dataset.caption) return setLyrics(Number(b.dataset.id));
-  send('lyrics:captions', { itemId: pickerItem.id, on: true, lang: b.dataset.caption }, () => {
+  send('lyrics:captions', { itemId: pickerItem.id, on: true, lang: b.dataset.caption, singer: myName() }, () => {
     toast('Legenda do YouTube ligada');
     $('#lyrics-dialog').close();
   });
 });
 $('#btn-lyrics-none').addEventListener('click', () => setLyrics(null));
 function setLyrics(lyricsId) {
-  send('lyrics:set', { itemId: pickerItem.id, lyricsId }, () => {
+  send('lyrics:set', { itemId: pickerItem.id, lyricsId, singer: myName() }, () => {
     toast(lyricsId == null ? 'A música fica sem letra' : 'Letra trocada');
     $('#lyrics-dialog').close();
   });

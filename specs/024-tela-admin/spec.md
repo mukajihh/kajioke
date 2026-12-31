@@ -1,6 +1,6 @@
 # Especificação: Tela de admin
 
-**Branch**: `claude/project-thread-ywtqvz` · **Status**: Rascunho · **Criada em**: 2026-12-30
+**Branch**: `claude/project-thread-ywtqvz` · **Status**: Em implementação · **Criada em**: 2026-12-30
 **Depende de**: [022](../022-ausente/spec.md), [023](../023-banda-com-coro/spec.md), [010](../010-endereco-personalizado/spec.md), [019](../019-tela-tv-discreta/spec.md) · **Constituição**: 2.0.0
 **Desenho**: [página Admin no Figma](https://www.figma.com/design/nll0dyTdtNJenptsi6Zlvq/?node-id=25-1792)
 
@@ -36,13 +36,13 @@ O Kajiokê sorteia um PIN e mostra no terminal ao abrir, igual no Windows, no Ma
 3. **Dado** o revezamento, que começa desligado, **quando** ligo e quem ainda não cantou coloca uma música, **então** ela entra na frente das de quem já cantou.
 4. **Dado** "Só o admin" em pular, ordem ou som, **então** esse controle some do celular dos convidados e o servidor recusa o pedido.
 5. **Dado** a lista de quem está na fila, **então** posso marcar qualquer pessoa como ausente ou de volta.
-6. **Quando** começo uma festa nova e confirmo, **então** a fila e a lista do que já tocou ficam vazias, e as configurações continuam.
+6. **Quando** começo uma festa nova e confirmo, **então** a música atual para, a fila e a lista do que já tocou ficam vazias, e as configurações continuam.
 
 ### História 4: Escolher o som e o modelo (Prioridade: P1)
 **Critérios de aceite**:
 1. **Dado** a tela Som, **então** escolho como a música entra na fila, os volumes iniciais, o limite de espaço e posso apagar as músicas preparadas.
-2. **Dado** o modelo de separação, **então** escolho entre Rápido e Detalhado, vejo o tempo de cada um neste computador e o andamento do download.
-3. **Dado** a banda com coro desligada, **então** essa opção some dos celulares.
+2. **Dado** o modelo de separação, **então** escolho entre Rápido, Detalhado e Com coro, vejo o tempo de cada um neste computador e o andamento do download.
+3. **Dado** qualquer modelo escolhido, **então** os celulares dos convidados não mostram essa escolha: ela vale para a festa toda.
 4. **Dado** um computador sem a separação instalada, **então** a tela diz isso e como instalar, e só a música original pode ser escolhida.
 5. **Dado** uma música que toca pela primeira vez, **então** ela começa com os volumes definidos no admin.
 6. **Dado** que alguém mudou um volume durante a música, **então** ela guarda o valor novo e o usa quando tocar de novo. A próxima música não é afetada.
@@ -67,6 +67,9 @@ O Kajiokê sorteia um PIN e mostra no terminal ao abrir, igual no Windows, no Ma
 - Arrastar uma música à mão vale mais que o revezamento.
 - Apagar músicas preparadas: as da fila e a que está tocando ficam.
 - Opção definida por variável de ambiente: aparece travada, com o motivo.
+- "Só o admin" em pular vale também para voltar ao início, avançar e retroceder: avançar até o fim é o mesmo que pular.
+- Com "Só o admin", cada pessoa ainda tira da fila e ajusta a própria música enquanto ela espera.
+- O Kajiokê reabriu: os celulares do admin digitam o PIN de novo, mesmo o definido.
 - Dois admins abertos: os dois veem a mesma coisa, e vale a última mudança.
 
 ## Requisitos

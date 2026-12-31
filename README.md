@@ -65,7 +65,18 @@ O terminal mostra o endereço para os celulares e um QR code:
 - **Cantar**: busca, quanto falta para a sua vez e o que já tocou hoje.
 - **Fila**: arraste pelos pontinhos para mudar a ordem; toque numa música para cantar em seguida, trocar a letra ou o som, ou tirar da fila. A sua aparece destacada (vale o nome salvo no celular).
 - **Ausente**: vai sair um pouco? Toque no seu nome, no alto de **Cantar**, ou numa música sua na fila, e em **Ficar ausente**. A fila passa direto por você, a TV esconde suas músicas e elas guardam o lugar até você tocar em **Voltar**.
-- **Barra roxa**: a música que está na TV. Toque nela para abrir o Controle, com o tempo e as abas **Som**, **Letra** e **Tela**.
+- **Barra roxa**: a música que está na TV. Toque nela para abrir o Controle, com o tempo e as abas **Som**, **Letra** e **Tela**. O dono da festa pode deixar parte dela só para o admin.
+
+### Admin
+
+Abra `/admin` no endereço do Kajiokê. No computador da festa ele abre direto. No celular pede um **PIN de 4 números**, sorteado a cada abertura e mostrado na janela do Kajiokê. Para o PIN não mudar, defina um em **Rede e acesso**, no computador; se esquecer, é só definir outro.
+
+- **Festa**: limite de músicas por pessoa, revezamento de quem canta, o que os convidados podem fazer, marcar alguém como ausente e começar uma festa nova.
+- **TV** e **Letra**: fila na TV, contagem antes da música e aparência da letra, com um exemplo ao lado.
+- **Som**: volumes iniciais, modelo que separa a banda, limite de espaço e apagar músicas preparadas. Um volume mudado durante a música fica guardado só nela.
+- **Rede e acesso**: endereço, QR code, PIN e fechar o admin para celulares.
+
+O PIN afasta convidados curiosos, mas passa pela rede sem criptografia: não use a senha do banco nem a do celular.
 
 ### Dicas
 
@@ -74,7 +85,7 @@ O terminal mostra o endereço para os celulares e um QR code:
 | A letra está adiantada/atrasada | No celular, Controle > **Letra** > **Mais cedo / Mais tarde** |
 | Quero voltar, avançar ou ir para um trecho | No celular, arraste a barra ou use **−10 s / +10 s** no Controle. Na TV, mexa o mouse para ver a barra embaixo. Atalhos na TV: `←` `→` (10 s), `Espaço` (pausar/continuar), `Home` (recomeçar) |
 | Letra pequena, ilegível ou no lugar errado | No celular, Controle > **Tela**; na TV, mexa o mouse e abra **Letra**: tamanho, faixa escura e lugar. Atalhos na TV: `+` `−` `S` `P` |
-| Quero ver a fila na TV | Ela começa sempre oculta. Aperte `F` na TV, ou no celular: Controle > **Tela** > **Fila na TV** |
+| Quero ver a fila na TV | Ela começa oculta, e a sua escolha fica guardada. Aperte `F` na TV, ou no celular: Controle > **Tela** > **Fila na TV** |
 | O som está estranho | Veja a etiqueta no alto da TV: **Banda separada** (verde), **Áudio original** (neutra) ou o original no lugar da banda, com o motivo (amarela) |
 | Quero a linha inteira amarela, sem pintar palavra por palavra | No celular, Controle > **Letra** > desligue **Pintar palavra por palavra**; na TV, mexa o mouse e abra **Letra** |
 | O vídeo já tem letra na imagem | Em vídeos de karaokê, a letra do Kajiokê já começa escondida. Em outros vídeos: no celular, Controle > **Letra** > desligue **Mostrar a letra na TV** |
@@ -135,15 +146,16 @@ npm run instalar-separacao   # uma vez; depois reinicie com npm start
 O instalador usa [yt-dlp](https://github.com/yt-dlp/yt-dlp), [ffmpeg](https://ffmpeg.org) e
 [uv](https://docs.astral.sh/uv/) (no Windows instala com `winget`, no macOS baixa sozinho, sem Homebrew) e cria
 um Python isolado em `.separador/` com [audio-separator](https://github.com/nomadkaraoke/python-audio-separator)
-(modelo BS-Roformer; nos Macs com Apple Silicon, MelBand Roformer). Com placa NVIDIA, a separação usa a GPU: uma música de 4 minutos fica pronta
-em menos de 1 minuto (em um Mac M4, uns 2 minutos; só com CPU, vários). Ocupa de 1 a 5 GB.
+em versão fixa. Com placa NVIDIA, a separação usa a GPU: uma música de 4 minutos fica pronta
+em menos de 1 minuto (em um Mac M4, uns 45 segundos; só com CPU, vários minutos). Ocupa de 1 a 5 GB.
 
+- **Modelo**: vale para a festa toda, e o celular mostra só o tempo de preparo depois da primeira música. O padrão é o Rápido (UVR-MDX-NET Voc FT, 67 MB) nos Macs com Apple Silicon e o Detalhado (BS-Roformer, 639 MB) nos outros. Para trocar, abra o admin > **Som**. Lá também há o **Com coro**: sai a voz principal e ficam os vocais de apoio (913 MB, um pouco mais de 1 minuto por música em um Mac M4; sem placa de vídeo, vários minutos).
 - A separação começa assim que a música entra na fila, uma por vez, na ordem de tocar. O andamento aparece na fila do celular ("preparando, 40%", "banda pronta").
 - Se a vez chegar antes de terminar, a TV espera. **Tocar a original agora** começa sem esperar.
 - **Tom**: com a música separada, os botões **− Tom +** (aba Som do celular e menu Som da TV) sobem ou descem voz e banda juntas, de meio em meio tom (cada toque muda 0,5; até 3 tons). O tom vale só para aquela música e volta junto no "Cantar de novo". Em vídeo original do YouTube o controle não aparece. A TV precisa estar aberta em `localhost` (o normal).
 - **Nome do tom**: ao lado de "Tom" aparece o tom da gravação (ex.: "Lá menor"), identificado no próprio computador poucos segundos depois da separação. Ao mudar o tom, o nome acompanha ("Lá menor" vira "Si♭ menor" em +0,5). É uma estimativa: quando não há segurança, nada aparece.
 - **Letra pela voz**: quando a letra só tem tempo por linha, o tempo de cada palavra é achado na voz separada e o amarelo passa a acompanhar o canto. Na primeira vez baixa um modelo de 1,2 GB ([MMS](https://github.com/facebookresearch/fairseq/tree/main/examples/mms), licença CC-BY-NC 4.0, uso não comercial). Se a voz não bater com a letra, a linha fica inteira em amarelo.
-- As faixas ficam em `data/stems/` (até 5 GB, `KARAOKE_STEMS_MAX_GB` muda o limite). Uso local da festa, nada é redistribuído.
+- As faixas ficam em `data/stems/` (até 5 GB; o limite muda no admin > **Som** ou em `KARAOKE_STEMS_MAX_GB`). Uso local da festa, nada é redistribuído.
 - Sem o instalador, nada muda: o karaokê funciona como sempre.
 
 ### Modo quiosque (sem clique para iniciar)
@@ -167,6 +179,7 @@ npm test      # testes (node:test)
 ```
 
 A fila fica salva em `data/state.json` e volta depois de reiniciar (`KARAOKE_HOME` muda a pasta).
+Na mesma pasta ficam `config.json` (configurações do admin), `volumes.json` (volume de cada música) e `admin.json` (resumo do PIN definido).
 
 ### Gerar os instaladores
 
@@ -200,6 +213,10 @@ Nova funcionalidade? Crie `specs/NNN-nome/` a partir de `.specify/templates/`, a
 src/server.js    servidor HTTP + Socket.IO
 src/state.js     fila, player e persistência
 src/away.js      quem está ausente e qual é a próxima música
+src/turns.js     limite de músicas por pessoa e revezamento
+src/settings.js  configurações da festa
+src/volumes.js   volume guardado de cada música
+src/admin-access.js  PIN do admin e permissão de cada pedido
 src/youtube.js   busca no YouTube (youtubei.js) e links colados
 src/title.js     título curto para mostrar na tela
 src/song-info.js artista, música e versão a partir do título do vídeo
@@ -211,6 +228,7 @@ src/word-timing.js, src/lyrics-paint.js  tempo de cada palavra e pintura da linh
 src/network.js   IPs locais e QR code
 src/address*.js  nome na rede (kajioke.local, mDNS)
 src/stems*.js    separação opcional de voz e banda (fila de tarefas, cache)
+src/stem-models.js  modelos de separação e qual usar em cada computador
 src/tone.js      tom da música (limites, passos e nome do tom original)
 src/playback.js  ponto da música (avançar, voltar e barra)
 scripts/         liberar a rede, instalar e rodar a separação

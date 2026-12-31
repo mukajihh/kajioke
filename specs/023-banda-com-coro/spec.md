@@ -1,21 +1,21 @@
 # Especificação: Banda com coro e modelos de separação
 
-**Branch**: `claude/project-thread-ywtqvz` · **Status**: Rascunho · **Criada em**: 2026-12-30
+**Branch**: `claude/project-thread-ywtqvz` · **Status**: Em implementação · **Criada em**: 2026-12-30
 **Depende de**: [007](../007-separar-voz/spec.md), [013](../013-tom-original/spec.md), [015](../015-letra-pintada/spec.md) · **Constituição**: 2.0.0
-**Desenho**: [entrar na fila](https://www.figma.com/design/nll0dyTdtNJenptsi6Zlvq/?node-id=1-346), [trocar o som na fila](https://www.figma.com/design/nll0dyTdtNJenptsi6Zlvq/?node-id=36-2672), [regras](https://www.figma.com/design/nll0dyTdtNJenptsi6Zlvq/?node-id=33-3490)
+**Desenho**: [modelo no admin](https://www.figma.com/design/nll0dyTdtNJenptsi6Zlvq/?node-id=25-1792)
 
 ## Cenários de uso e testes
 
 ### História 1: Cantar com os vocais de apoio (Prioridade: P1)
-Ao colocar a música, a pessoa escolhe entre só a banda, banda com coro e música original. Com coro, a voz principal sai e os vocais de apoio ficam.
+Quem cuida da festa escolhe o modelo com coro. A voz principal sai e os vocais de apoio ficam. Para quem usa o celular, nada muda: continua escolhendo entre só a banda e música original.
 
 **Por que essa prioridade**: foi o que o Murillo mais gostou ao comparar os modelos.
-**Teste independente**: colocar a mesma música nas três opções e ouvir cada uma.
+**Teste independente**: escolher o modelo com coro, colocar uma música e ouvir a banda.
 **Critérios de aceite**:
-1. **Dado** o painel de entrar na fila, **então** aparecem as três opções, com o tempo de preparo de cada uma quando ele já foi medido.
-2. **Dado** uma música na fila, **quando** toco em "Som", **então** posso trocar entre as três.
-3. **Dado** a mesma música pedida só com a banda e com coro, **então** cada pedido toca do seu jeito.
-4. **Dado** uma música com coro, **então** volume da voz, voz guia, tom e letra pintada funcionam como em só a banda.
+1. **Dado** o modelo com coro escolhido, **quando** alguém pede "Só a banda", **então** a música toca com os vocais de apoio.
+2. **Dado** qualquer modelo, **então** o celular e a TV mostram as mesmas opções e os mesmos textos, sem falar em coro.
+3. **Dado** o modelo com coro, **então** volume da voz, voz guia, tom e letra pintada funcionam como nos outros.
+4. **Dado** uma música preparada sem coro, **quando** o modelo passa a ser o com coro, **então** ela é preparada de novo na próxima vez que for pedida, e vice-versa.
 
 ### História 2: Banda pronta mais cedo (Prioridade: P1)
 Só a banda passa a usar o modelo Rápido, o mais leve de baixar e o que termina antes.
@@ -31,21 +31,20 @@ Só a banda passa a usar o modelo Rápido, o mais leve de baixar e o que termina
 2. **Dado** um modelo nunca usado, **então** nenhum tempo é inventado.
 
 ### Casos de borda
-- Fila gravada pela versão anterior: o que era "separado" vira só a banda.
-- Músicas já preparadas continuam valendo como só a banda e não são refeitas.
-- O modelo escolhido falhou ou não baixou: tenta o padrão do computador. Se ele também falhar, toca a original, como hoje.
-- Computador sem placa de vídeo compatível: a opção com coro começa desligada, porque pode demorar vários minutos.
+- Músicas já preparadas continuam valendo e só são refeitas ao trocar para o modelo com coro ou sair dele.
+- O modelo escolhido falhou ou não baixou: tenta o padrão do computador e, depois, outro que já esteja baixado. Se todos falharem, toca a original, como hoje.
+- Computador sem placa de vídeo compatível: o modelo com coro nunca é o padrão, porque pode demorar vários minutos.
+- Preparar de novo com outro modelo falhou (sem internet, por exemplo): vale a banda feita antes.
 - Vídeo de karaokê: continua entrando com o som original por padrão.
-- Coro desligado com músicas com coro na fila: elas terminam como foram pedidas.
 
 ## Requisitos
 
 ### Funcionais
-- **RF-001**: Cada música DEVE guardar o som pedido: `band`, `choir` ou `original`.
-- **RF-002**: O cache DEVE separar as faixas de só a banda das faixas com coro do mesmo vídeo.
+- **RF-001**: O modelo DEVE valer para a festa toda. Ninguém escolhe o modelo pelo celular de convidado.
+- **RF-002**: O sistema DEVE guardar com qual modelo cada música foi preparada.
 - **RF-003**: O sistema DEVE ter estes modelos:
 
-| Opção | Mac com Apple Silicon | Outros | Download |
+| Modelo | Mac com Apple Silicon | Outros | Download |
 |---|---|---|---|
 | Rápido | `UVR-MDX-NET-Voc_FT.onnx` | o mesmo | 67 MB |
 | Detalhado | `vocals_mel_band_roformer.ckpt` | `model_bs_roformer_ep_317_sdr_12.9755.ckpt` | 913 MB ou 639 MB |
@@ -58,15 +57,14 @@ Só a banda passa a usar o modelo Rápido, o mais leve de baixar e o que termina
 - **RF-008**: A versão do `audio-separator` DEVE ser fixa.
 
 ### Entidades-chave
-- **Som pedido**: só a banda, banda com coro ou música original.
-- **Modelo**: opção, arquivo, tamanho e tempo médio neste computador.
+- **Modelo**: nome, arquivo, tamanho e tempo médio neste computador.
 
 ## Critérios de sucesso
 - **CS-001**: Num M4, uma música de 4 minutos fica pronta em até 45 s com o Rápido e em até 1 min 30 s com coro, sem contar downloads.
 - **CS-002**: No teste de emendas em `Choram as Rosas` e `Lose Control`, a faixa da banda com coro não tem salto forte.
 
 ## Fora de escopo
-- A tela para escolher o modelo e desligar o coro: [spec 024](../024-tela-admin/spec.md).
+- A tela para escolher o modelo: [spec 024](../024-tela-admin/spec.md).
 - Aceleração em placas AMD e Intel no Windows.
 - Voz de 0,5 a 2,3 dB mais alta que na gravação depois de separada. Foi medido no teste e parece já acontecer hoje.
 

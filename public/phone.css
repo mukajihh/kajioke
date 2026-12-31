@@ -114,6 +114,8 @@ button:disabled { opacity:.45; cursor:default; }
 #queue li.dragging:not(.mine) { background:var(--raised); }
 #queue.sorting li:not(.dragging) { transition:transform .18s ease; }
 #queue.sorting { user-select:none; -webkit-user-select:none; }
+#queue.fixed .grip { visibility:hidden; width:8px; margin:0; }
+#queue.fixed li { padding-left:0; }
 #queue-hint { margin-top:12px; }
 
 /* ---------- Barra roxa e abas ---------- */
