@@ -1,6 +1,6 @@
 # Especificação: Tela de admin
 
-**Branch**: `claude/project-thread-ywtqvz` · **Status**: Em implementação · **Criada em**: 2026-12-30
+**Branch**: `claude/project-thread-ywtqvz` · **Status**: Implementada · **Criada em**: 2026-12-30
 **Depende de**: [022](../022-ausente/spec.md), [023](../023-banda-com-coro/spec.md), [010](../010-endereco-personalizado/spec.md), [019](../019-tela-tv-discreta/spec.md) · **Constituição**: 2.0.0
 **Desenho**: [página Admin no Figma](https://www.figma.com/design/nll0dyTdtNJenptsi6Zlvq/?node-id=25-1792)
 

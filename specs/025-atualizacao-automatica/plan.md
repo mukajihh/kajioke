@@ -24,7 +24,7 @@
 ## Verificação da Constituição
 | Princípio | Atende? | Observação |
 |---|---|---|
-| I. Local primeiro | Precisa de emenda | O princípio diz que a internet só serve ao YouTube e às letras. A proposta inclui a consulta de versão, opcional e sem dados da festa. Sem internet, tudo continua |
+| I. Local primeiro | ✔ | Emenda 2.1.0: consulta de versão que dá para desligar e sem dados da festa. Sem internet, tudo continua |
 | II. Multiplataforma | ✔ | Só Node.js e ferramentas do sistema (`tar`, `ditto`, o próprio instalador) |
 | III. Zero atrito | ✔ | Nenhum clique |
 | IV. TV vista de longe | ✔ | Nada novo na TV |
