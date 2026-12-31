@@ -20,7 +20,7 @@ Baixe o instalador do seu sistema na [página de versões](https://github.com/mu
 | Extensão (opcional) | `Kajioke-extensao-<versão>.zip` | Já vem no app. Baixe só se a TV fica aberta em outro computador: descompacte e carregue a pasta `extensao` na página de extensões do navegador, com o modo do desenvolvedor ligado. |
 
 O app se chamava **Karaokê Central** até a versão 1.1.0, e os arquivos dela ainda começam com `KaraokeCentral-`.
-**Atualização**: ao abrir, o Kajiokê procura a última versão publicada aqui, instala e abre já atualizado. Sem internet, ou se algo falhar, ele abre na versão que já tem, e se a nova não abrir a anterior volta sozinha. Dá para ver a versão, atualizar no meio da festa e desligar isso no admin > **Rede e acesso** (ou com `KARAOKE_ATUALIZAR=0`). Nada da festa é enviado. Vale a partir da versão seguinte à 1.3.0: até ela, instale à mão.
+**Atualização**: ao abrir, o Kajiokê procura a última versão publicada aqui, instala e abre já atualizado. Sem internet, ou se algo falhar, ele abre na versão que já tem, e se a nova não abrir a anterior volta sozinha. Dá para ver a versão, atualizar no meio da festa e desligar isso no admin > **Rede e acesso** (ou com `KARAOKE_ATUALIZAR=0`). Nada da festa é enviado. Vale a partir da 1.4.0: antes dela, instale à mão.
 
 Atualizar mantém a fila, o histórico, as configurações e as faixas. No macOS, apague o **Karaoke Central** antigo de Aplicativos depois de instalar o novo.
 
