@@ -1,6 +1,6 @@
 # Constituição do Karaokê Central
 
-Versão 2.0.0 · Ratificada em 2026-12-07 · Emendada em 2026-12-08 (II e V: recursos opcionais e separação de voz)
+Versão 2.1.0 · Ratificada em 2026-12-07 · Emendada em 2026-12-08 (II e V: recursos opcionais e separação de voz) e em 2026-12-30 (I: atualização do app)
 
 Princípios que toda especificação, plano e alteração de código deste projeto deve respeitar.
 Quando um plano violar um princípio, a violação precisa estar justificada na seção
@@ -12,6 +12,10 @@ O sistema roda inteiramente no computador da festa. Não há servidor na nuvem, 
 login nem banco de dados externo. A única dependência de internet é o próprio YouTube
 (vídeos e busca) e o provedor de letras. Se a internet cair, a fila e a interface
 continuam funcionando.
+
+O app instalado também pode procurar, ao abrir, uma versão nova no repositório público do
+projeto e se atualizar, desde que: (a) não envie nada da festa nem de quem usa; (b) dê para
+desligar; (c) sem internet ou com qualquer falha, o Kajiokê abra na versão que já tem.
 
 ## II. Multiplataforma
 

@@ -23,4 +23,4 @@ Formato: `- [ ] T001 (#N) [H1] Descrição`. `(#N)` = issue no GitHub (rótulo `
 
 ## Fase 5: Rede e acabamento
 - [x] T011 (#191) [H1] Seção Rede e acesso: endereço, rede, QR code e trocar PIN (`public/admin.*`)
-- [ ] T012 (#193) [H6] Conferir no computador e em celulares reais, com e sem PIN, e atualizar o README
+- [x] T012 (#193) [H6] Conferir no computador e em celulares reais, com e sem PIN, e atualizar o README
