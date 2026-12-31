@@ -26,6 +26,7 @@ import { wantedVideoIds, isVideoId, STEM_NAMES } from './stems-plan.js';
 import { LOCAL_ONLY, Settings } from './settings.js';
 import { Volumes } from './volumes.js';
 import { AdminAccess, denied, isLocalRequest } from './admin-access.js';
+import { handoff, sharedUpdater } from './updater.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORTS = portsToTry(); // 80 e, se não der, 3000 (spec 010)
@@ -43,7 +44,11 @@ const dataFile = (name) => path.join(path.dirname(DATA_FILE), name);
 // Configurações, volumes de cada música e PIN do admin (spec 024).
 const settings = new Settings({ file: dataFile('config.json'), env: process.env });
 const volumes = new Volumes({ file: dataFile('volumes.json') });
-const pins = new AdminAccess({ file: dataFile('admin.json') });
+const pins = new AdminAccess({ file: dataFile('admin.json'), access: handoff()?.access });
+// Atualização (spec 025): quem instala ao abrir é scripts/iniciar.js; aqui, o que o admin vê e pede.
+const updater = sharedUpdater({ root: ROOT, home: HOME });
+updater.onChange = () => pushAdmin();
+const UPDATE_AGAIN_MS = 60 * 60 * 1000;
 const store = new Store({ file: DATA_FILE, settings, volumes, onChange: () => broadcast() });
 // Separação de voz e banda (spec 007): opcional, desligada se faltar alguma ferramenta.
 const stems = new StemsService({ root: ROOT, home: HOME, dir: dataFile('stems'), model: settings.all.model, maxGb: settings.all.maxGb, onChange: () => broadcast(),
@@ -59,7 +64,7 @@ function fullState({ words = false } = {}) {
     queue: queue.map(withoutWords), away, history: history.map(withoutWords),
     player: words ? player : { ...player, current: withoutWords(player.current) },
     stems: stems.publicState(),
-    settings: settings.all,
+    settings: settings.all, version: VERSION,
   };
 }
 
@@ -77,7 +82,7 @@ function adminState({ data: { local } }) {
     version: VERSION, tvs: tvs.length, phones: roles.filter((r) => r === 'phone').length, tvExtension,
     settings: settings.all, locked: Object.fromEntries(Object.entries(settings.locked).map(([k, l]) => [k, l.by])),
     stems: { ...stems.adminState(), usedBytes: stems.usedBytes() },
-    platform: process.platform, local,
+    platform: process.platform, local, update: updater.publicState(),
     ...(local && { drawnPin: pins.drawn }), // o definido por alguém não dá para ler
   };
 }
@@ -202,7 +207,7 @@ app.get('/api/info', async (req, res) => {
   const urls = urlsFor(PORT);
   // O QR leva o IP: funciona também nos celulares que não entendem nomes .local (spec 010, RF-005).
   res.json({
-    urls, qr: await qrDataUrl(urls[0]), warnings: networkWarnings,
+    version: VERSION, urls, qr: await qrDataUrl(urls[0]), warnings: networkWarnings,
     friendlyUrl: friendlyUrl(), name: address.name, nameError: address.error, canRename: isLocal(req.socket.remoteAddress, req.headers),
   });
 });
@@ -369,6 +374,7 @@ io.on('connection', (socket) => {
     socket.join(['phones', 'admins']);
     socket.emit('state', fullState());
     socket.emit('admin:state', adminState(socket));
+    if (Date.now() - updater.checkedAt > UPDATE_AGAIN_MS) updater.check(10000);
     return { admin, local };
   });
   on('admin:enter', ({ pin }) => {
@@ -387,6 +393,8 @@ io.on('connection', (socket) => {
   on('admin:lyrics', ({ show }) => store.showLyrics(show));
   on('admin:newParty', () => { store.newParty(); });
   on('admin:clearStems', () => { stems.clear(); });
+  on('admin:checkUpdate', () => { updater.check(10000); });
+  on('admin:update', () => updateNow());
   on('admin:pin', ({ pin }) => { pins.setPin(pin); io.emit('admin:out'); pushAdmin(); });
 
   // Somente a TV principal informa o andamento do vídeo.
@@ -448,15 +456,42 @@ async function announce() {
   else console.log(`   Admin no celular:      ${urls[0]}/admin, ${pins.drawn ? `com o PIN ${pins.drawn} (sorteado, muda a cada abertura)` : 'com o PIN que você definiu'}`);
   console.log('');
   try { console.log(await qrTerminal(urlsFor(PORT)[0])); } catch { /* terminal sem suporte */ }
+  // Pelo código, só avisa: os arquivos do projeto não são tocados.
+  if (!updater.layout && settings.all.autoUpdate) updater.check().then((u) => { if (u) console.log(`Há uma versão nova do Kajiokê, a ${u.version}: ${u.notes}`); });
   networkWarnings = await checkNetwork({ iface: localAddresses()[0]?.name, port: PORT });
   for (const w of networkWarnings) console.warn(`\n⚠️  ${w}\n`);
 }
 
-async function shutdown() {
+async function stopAll() {
   stems.stop();
   try { store.saveNow(); volumes.saveNow(); } catch { /* ignora */ }
   try { await address.stop(); } catch { /* ignora */ }
+}
+async function shutdown() {
+  await stopAll();
   process.exit(0);
+}
+
+/** Pedido no admin (spec 025): baixa com a festa andando e só então fecha, troca e abre de novo. */
+async function updateNow() {
+  if (!updater.latest) throw new Error('Este Kajiokê já está na última versão');
+  const blocked = updater.blocked();
+  if (blocked) throw new Error(blocked);
+  if (updater.status !== 'idle' || !updater.lock()) throw new Error('A atualização já começou');
+  updater.download().then(async (file) => {
+    io.emit('updating', { version: updater.latest.version });
+    await new Promise((r) => setTimeout(r, 300)); // o aviso chega às telas antes de a conexão cair
+    await stopAll();
+    io.close();
+    http.closeAllConnections();
+    await new Promise((r) => { if (http.listening) http.once('close', r); else r(); });
+    await updater.install(file, { byAdmin: true, access: pins.access() });
+  }).catch((err) => {
+    updater.unlock();
+    if (http.listening) return console.warn(err.message); // o admin já mostra o motivo
+    console.error(`\n❌ Não deu para atualizar: ${err.message}. Abra o Kajiokê de novo.\n`);
+    setTimeout(() => process.exit(1), 60000);
+  });
 }
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);

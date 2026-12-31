@@ -77,7 +77,12 @@ function hello() {
 socket.on('connect', () => { $('#offline').classList.add('hidden'); hello(); });
 for (const ev of ['disconnect', 'connect_error']) socket.on(ev, () => $('#offline').classList.remove('hidden'));
 socket.on('admin:out', hello);
-socket.on('state', (s) => { state = s; render(); });
+socket.on('state', (s) => {
+  if (state && s.version !== state.version) return location.reload(); // o Kajiokê se atualizou
+  state = s;
+  render();
+});
+socket.on('updating', ({ version }) => toast(`Abrindo o Kajiokê ${version}. Leva até um minuto.`));
 socket.on('admin:state', (a) => { admin = a; render(); });
 socket.on('toast', ({ message, kind }) => toast(message, kind));
 
@@ -245,6 +250,15 @@ $('#rename').addEventListener('click', () => ask({
   ok: 'Salvar', cancel: 'Cancelar', input: { value: String(info?.name || '').replace(/\.local$/, '') },
   run: (name) => request('address:rename', { name }, 8000).then(loadInfo),
 }));
+$('#check-update').addEventListener('click', () => send('admin:checkUpdate'));
+$('#do-update').addEventListener('click', () => {
+  const { version } = admin.update.latest;
+  ask({
+    title: `Atualizar para a ${version}?`, ok: 'Atualizar', cancel: 'Agora não',
+    text: `O download é feito com a festa andando. Depois o Kajiokê fecha e abre de novo em até um minuto.${state.player.current ? ' A música que estiver tocando começa de novo.' : ''}`,
+    run: () => request('admin:update'),
+  });
+});
 $('#models').addEventListener('change', (e) => set({ model: e.target.value }));
 
 async function loadInfo() {
@@ -259,7 +273,7 @@ function setRadio(sel, attr, value) { $$(sel).forEach((b) => { b.setAttribute('a
 function render() {
   if (!state || !admin) return;
   const { settings, locked } = admin;
-  for (const key of ['rotate', 'openTv', 'autoCaptions', 'hideKaraoke', 'phoneAdmin']) setSwitch(key, settings[key]);
+  for (const key of ['rotate', 'openTv', 'autoCaptions', 'hideKaraoke', 'phoneAdmin', 'autoUpdate']) setSwitch(key, settings[key]);
   for (const [key, s] of Object.entries(STEPS)) {
     const v = settings[key];
     setText(`#v-${key}`, s.text(v));
@@ -280,6 +294,7 @@ function render() {
   renderScreen();
   renderSound();
   renderAccess();
+  renderVersion();
   const foot = `${admin.tvs ? 'TV aberta' : 'TV fechada'}\n${plural(admin.phones, 'celular conectado', 'celulares conectados')}\nVersão ${admin.version}`;
   $$('[data-foot]').forEach((el) => { if (el.textContent !== foot) el.textContent = foot; });
 }
@@ -361,12 +376,31 @@ function renderSound() {
   setText('#model-name', chosen ? MODELS[chosen.id][0] : 'Conferindo este computador…');
   setText('#model-info', chosen ? modelInfo(chosen, stems) : '');
   $('#open-models').disabled = !chosen;
+  $('#old-stems').classList.toggle('hidden', !chosen || stems.models.some((m) => m.id === 'choir'));
   $('#cpu-warning').classList.toggle('hidden', stems.device !== 'cpu');
   setHtml($('#models'), stems.models.map((m) => `
     <label><input type="radio" name="model" value="${m.id}"><span class="row-text"><b>${MODELS[m.id][0]}${m.id === stems.default ? ' (padrão)' : ''}</b><small>${MODELS[m.id][1]}</small><small>${esc(modelInfo(m, stems))}</small></span><i class="dot">${icon('check')}</i></label>`).join(''));
   for (const input of $$('#models input')) input.checked = input.value === stems.chosen;
   const system = { darwin: 'Mac', win32: 'Windows', linux: 'Linux' }[admin.platform] || admin.platform;
   setText('#computer', `${system}, ${{ mps: 'separando com a placa de vídeo da Apple', cuda: 'separando com a placa NVIDIA', cpu: 'separando só com o processador' }[stems.device] || 'conferindo a placa de vídeo'}.${local ? '' : ' É o computador da festa, e não este celular.'}`);
+}
+
+function renderVersion() {
+  const { update: u, local, settings, locked } = admin;
+  const busy = u.status !== 'idle';
+  setText('#version', `Kajiokê ${admin.version}`);
+  setText('#update-text', { checking: 'Procurando…', downloading: `Baixando a ${u.latest?.version}: ${u.progress}%`, installing: 'Trocando a versão…' }[u.status]
+    || u.error || (u.latest ? `A versão ${u.latest.version} está disponível.${u.blocked ? ` ${u.blocked}` : ''}` : u.checked ? 'Você está na última versão.' : 'Ainda não procurei uma versão nova.'));
+  $('#check-update').classList.toggle('hidden', !local || Boolean(u.latest));
+  $('#check-update').disabled = busy;
+  $('#update-notes').classList.toggle('hidden', !u.latest);
+  if (u.latest) $('#update-notes').href = u.latest.notes;
+  label($('#do-update'), u.error && u.latest ? 'Tentar de novo' : 'Atualizar');
+  $('#do-update').classList.toggle('hidden', !u.latest || Boolean(u.blocked) || busy);
+  $('#update-bar').classList.toggle('hidden', u.status !== 'downloading');
+  $('#update-bar i').style.width = `${u.progress}%`;
+  $('[data-switch="autoUpdate"]').disabled = !local || Boolean(locked.autoUpdate);
+  $('[data-switch="autoUpdate"]').setAttribute('aria-checked', String(settings.autoUpdate));
 }
 
 function renderAccess() {

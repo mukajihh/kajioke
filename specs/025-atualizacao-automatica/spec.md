@@ -1,6 +1,6 @@
 # Especificação: Atualização automática
 
-**Branch**: `claude/project-thread-ywtqvz` · **Status**: Rascunho · **Criada em**: 2026-12-30
+**Branch**: `claude/project-thread-ywtqvz` · **Status**: Em implementação · **Criada em**: 2026-12-30
 **Depende de**: [008](../008-instaladores/spec.md) · **Constituição**: 2.1.0
 **Desenho**: [Rede e acesso](https://www.figma.com/design/nll0dyTdtNJenptsi6Zlvq/?node-id=25-2927), [celular](https://www.figma.com/design/nll0dyTdtNJenptsi6Zlvq/?node-id=44-1057)
 

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Iniciador do Kajiokê no Linux (spec 008).
-DIR="$(cd "$(dirname "$0")" && pwd)"
+DIR="$(dirname "$(readlink -f "$0")")" # ~/.local/bin/karaoke-central é um atalho
 cd "$DIR/app" || exit 1
 export KARAOKE_PACKAGED=1
 if [ "$1" = "--separacao" ]; then

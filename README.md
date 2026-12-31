@@ -20,7 +20,9 @@ Baixe o instalador do seu sistema na [página de versões](https://github.com/mu
 | Extensão (opcional) | `Kajioke-extensao-<versão>.zip` | Já vem no app. Baixe só se a TV fica aberta em outro computador: descompacte e carregue a pasta `extensao` na página de extensões do navegador, com o modo do desenvolvedor ligado. |
 
 O app se chamava **Karaokê Central** até a versão 1.1.0, e os arquivos dela ainda começam com `KaraokeCentral-`.
-Atualizar mantém a fila, o histórico e as faixas. No macOS, apague o **Karaoke Central** antigo de Aplicativos depois de instalar o novo.
+**Atualização**: ao abrir, o Kajiokê procura a última versão publicada aqui, instala e abre já atualizado. Sem internet, ou se algo falhar, ele abre na versão que já tem, e se a nova não abrir a anterior volta sozinha. Dá para ver a versão, atualizar no meio da festa e desligar isso no admin > **Rede e acesso** (ou com `KARAOKE_ATUALIZAR=0`). Nada da festa é enviado. Vale a partir da versão seguinte à 1.3.0: até ela, instale à mão.
+
+Atualizar mantém a fila, o histórico, as configurações e as faixas. No macOS, apague o **Karaoke Central** antigo de Aplicativos depois de instalar o novo.
 
 Abra **Kajiokê**: uma janela de terminal mostra o endereço e o QR code, e a TV abre no navegador.
 Para encerrar, feche essa janela. Abrir de novo com o karaokê já aberto só abre a TV.
@@ -217,6 +219,7 @@ src/turns.js     limite de músicas por pessoa e revezamento
 src/settings.js  configurações da festa
 src/volumes.js   volume guardado de cada música
 src/admin-access.js  PIN do admin e permissão de cada pedido
+src/update.js, src/updater.js  atualização: qual versão serve aqui, download, troca e volta
 src/youtube.js   busca no YouTube (youtubei.js) e links colados
 src/title.js     título curto para mostrar na tela
 src/song-info.js artista, música e versão a partir do título do vídeo

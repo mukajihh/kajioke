@@ -210,6 +210,7 @@ function showToast(message) {
   $('#toast-text').textContent = message; el.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 6000);
 }
+socket.on('updating', () => showToast('O Kajiokê está se atualizando e volta em instantes'));
 socket.on('toast', ({ message }) => showToast(message));
 
 // ---------- Ponto da música (spec 011) ----------

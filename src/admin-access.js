@@ -25,6 +25,7 @@ export const EVENTS = {
   'tv:captions': 'free', 'tv:ended': 'free', 'tv:error': 'free', 'tv:tone-error': 'free', 'tv:extension': 'free', 'tv:progress': 'free',
   'admin:hello': 'free', 'admin:enter': 'free',
   'admin:set': 'admin', 'admin:lyrics': 'admin', 'admin:newParty': 'admin', 'admin:clearStems': 'admin',
+  'admin:checkUpdate': 'local', 'admin:update': 'admin',
   'admin:pin': 'local', 'address:rename': 'local',
 };
 const DENIED = {
@@ -73,16 +74,22 @@ const digest = (s) => createHash('sha256').update(s).digest();
 const isPin = (pin) => /^\d{4}$/.test(pin);
 
 export class AdminAccess {
-  /** @param {{file?: string, now?: () => number, draw?: () => number}} [o] file: data/admin.json, só com o PIN definido por alguém */
-  constructor({ file, now = Date.now, draw = () => randomInt(10000) } = {}) {
+  /**
+   * @param {{file?: string, now?: () => number, draw?: () => number, access?: {pin: string|null, tokens: string[]}|null}} [o]
+   *   file: data/admin.json, só com o PIN definido por alguém · access: o que valia antes de uma atualização pelo admin (spec 025)
+   */
+  constructor({ file, now = Date.now, draw = () => randomInt(10000), access } = {}) {
     this.file = file;
     this.now = now;
-    this.tokens = new Set();
+    this.tokens = new Set(access?.tokens);
     this.tries = new Map(); // IP -> { n, until }
     const saved = file ? readJson(file) : null;
     this.pin = typeof saved?.salt === 'string' && typeof saved?.hash === 'string' ? saved : null;
-    this.drawn = this.pin ? null : String(draw()).padStart(4, '0'); // sorteado a cada abertura, só na memória
+    this.drawn = this.pin ? null : isPin(access?.pin) ? access.pin : String(draw()).padStart(4, '0'); // sorteado a cada abertura, só na memória
   }
+
+  /** Para o PIN e os celulares do admin continuarem valendo na versão nova. */
+  access() { return { pin: this.drawn, tokens: [...this.tokens] }; }
 
   has(token) { return typeof token === 'string' && this.tokens.has(token); }
 
