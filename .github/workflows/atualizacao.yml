@@ -1,0 +1,66 @@
+name: Ensaio da atualização
+# Atualiza o app empacotado de verdade nos três sistemas (spec 025): versão boa, versão que não abre,
+# download corrompido e pelo admin. O pacote vem do próprio computador, sem publicar nada.
+on:
+  pull_request:
+    paths: ['src/update*.js', 'scripts/iniciar.js', 'scripts/atualizar.js', 'scripts/ensaiar-atualizacao.js', 'scripts/empacotar.js', 'instaladores/**', '.github/workflows/atualizacao.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ensaio:
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: windows-latest, os: win, arch: x64 }
+          - { runner: macos-latest, os: mac, arch: arm64 }
+          - { runner: ubuntu-latest, os: linux, arch: x64 }
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      MSYS_NO_PATHCONV: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Inno Setup
+        if: matrix.os == 'win'
+        run: choco install innosetup --no-progress -y
+      - name: Monta a versão atual, uma nova e uma que não abre
+        run: |
+          mkdir -p ensaio
+          pack() { # nome
+            if [ ${{ matrix.os }} = win ]; then npm run empacotar -- --os win --arch x64 --instalador; mv dist/Kajioke-Setup-*.exe "ensaio/$1.exe";
+            else npm run empacotar -- --os ${{ matrix.os }} --arch ${{ matrix.arch }}; fi
+            if [ ${{ matrix.os }} = mac ]; then ditto -c -k dist/mac-arm64 "ensaio/$1.zip"; fi
+            if [ ${{ matrix.os }} = linux ]; then mv dist/Kajioke-*.tar.gz "ensaio/$1.tar.gz"; fi
+          }
+          pack atual
+          npm version 99.0.0 --no-git-tag-version > /dev/null
+          pack nova
+          cp src/server.js server.bak
+          echo 'throw new Error("defeito de ensaio");' > src/server.js
+          pack defeito
+          mv server.bak src/server.js
+      - name: Ensaia
+        run: |
+          case ${{ matrix.os }} in win) EXT=exe;; mac) EXT=zip;; linux) EXT=tar.gz;; esac
+          for KIND in bom defeito corrompido admin; do
+            echo "::group::$KIND"
+            NEW="ensaio/nova.$EXT"; [ $KIND = defeito ] && NEW="ensaio/defeito.$EXT"
+            case ${{ matrix.os }} in
+              win) APP="$(cygpath -w "$RUNNER_TEMP")\\Instalação $KIND\\Kajioke"; "./ensaio/atual.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- "/DIR=$APP";;
+              mac) APP="/Applications/Kajioke.app"; rm -rf "$APP"; ditto -x -k ensaio/atual.zip "$RUNNER_TEMP/$KIND"; mv "$RUNNER_TEMP/$KIND/Kajioke.app" /Applications/;;
+              linux) export HOME="$RUNNER_TEMP/$KIND"; mkdir -p "$HOME"; tar -xzf ensaio/atual.tar.gz -C "$HOME"; "$HOME/Kajioke/instalar.sh" < /dev/null; APP="$HOME/.local/share/karaoke-central-app";;
+            esac
+            KARAOKE_ENSAIO=$KIND node scripts/ensaiar-atualizacao.js "$APP" "$NEW" 99.0.0
+            echo "::endgroup::"
+          done

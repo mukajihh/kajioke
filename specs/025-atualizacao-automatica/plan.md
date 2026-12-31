@@ -18,7 +18,8 @@
 | Linux | `Kajioke-<v>-linux-<arch>.tar.gz` | A mesma troca de pastas em `~/.local/share/karaoke-central-app`, mantendo os atalhos |
 
 - **Voltar atrás**: o processo de troca espera `/api/info` responder com a versão nova por até 60 s. Se não responder, restaura a anterior e anota a versão recusada em `data/atualizacao.json`. No Windows, guarda uma cópia da pasta antes de rodar o instalador.
-- **Pelo admin**: o servidor grava a fila, passa o PIN sorteado ao processo de troca por um canal que não aparece na lista de processos e encerra. O resto é igual à atualização ao abrir.
+- **Janela**: no Mac e no Linux, o próprio processo troca as pastas, abre a versão nova na mesma janela do terminal e espera ela fechar. No Windows, abre uma segunda janela, porque o `node.exe` em uso não pode ser trocado, e a primeira fecha.
+- **Pelo admin**: o download acontece com a festa andando. Depois o servidor grava a fila, para e faz a mesma troca. O PIN sorteado e os acessos dos celulares passam para a versão nova pelo ambiente do processo, que não aparece na lista de processos, e nunca vão para o disco.
 - **Tempo**: consulta com limite de 3 s. Download com limite de 2 min antes de abrir a TV, e depois ele continua por trás.
 
 ## Verificação da Constituição
@@ -36,9 +37,10 @@
 |---|---|
 | `.specify/memory/constitution.md` | Emenda ao princípio I, em PR próprio (2.1.0) |
 | `src/update.js` (novo) | Comparar versões, escolher o pacote, decidir se atualiza |
-| `scripts/atualizar.js` (novo) | Baixar, conferir, trocar, reabrir e voltar atrás |
+| `src/updater.js` (novo) | Baixar, conferir, trocar, reabrir e voltar atrás |
+| `scripts/atualizar.js` (novo) | A troca no Windows, numa cópia do Node fora do app |
+| `scripts/ensaiar-atualizacao.js`, `.github/workflows/atualizacao.yml` (novos) | Ensaio com o pacote de verdade nos três sistemas |
 | `scripts/iniciar.js` | Consulta antes de subir o servidor |
-| `instaladores/windows/karaoke.iss` | Modo silencioso que mantém as escolhas da instalação |
 | `public/admin.*`, `src/settings.js` | Versão instalada, procurar, atualizar com confirmação e opção de desligar |
 
 ## Fases

@@ -139,6 +139,7 @@
           </div>
           <div id="stems-card" class="card">
             <h2>Separação da voz e da banda</h2>
+            <p id="old-stems" class="warning hidden"><svg class="icon" aria-hidden="true"><use href="/icons.svg#triangle-alert"/></svg><span>A separação instalada é de uma versão anterior. Abra <b>Instalar separação de voz</b> de novo para usar o modelo com coro.</span></p>
             <button id="open-models" class="row opt go"><span class="row-text"><b id="model-name"></b><small id="model-info"></small></span><span class="link">Trocar</span></button>
           </div>
           <div id="space-card" class="card">
@@ -174,7 +175,13 @@
             <p id="local-only" class="note hidden">Trocar o endereço, o PIN e o acesso pelo celular só dá no computador do Kajiokê.</p>
           </div>
         </div>
-        <div class="col aside"><div class="card qr"><h2>Entrar na festa</h2><img id="qr" alt="QR code do endereço da festa"><small>Aponte a câmera do celular para colocar músicas.</small></div></div>
+        <div class="col aside"><div class="card">
+          <h2>Versão</h2>
+          <div class="row opt wrap"><span class="row-text"><b id="version"></b><small id="update-text" role="status"></small><a id="update-notes" class="link hidden" target="_blank" rel="noopener">O que mudou</a></span><button id="check-update" class="btn slim">Procurar</button></div>
+          <div id="update-bar" class="usage hidden"><i></i></div>
+          <button id="do-update" class="btn primary hidden"></button>
+          <div class="row opt"><span class="row-text"><b id="l-autoUpdate">Atualizar sozinho ao abrir</b><small id="d-autoUpdate">Vale para o aplicativo instalado.</small></span><button data-switch="autoUpdate" class="switch" role="switch" aria-checked="false" aria-labelledby="l-autoUpdate" aria-describedby="d-autoUpdate"></button></div>
+        </div><div class="card qr"><h2>Entrar na festa</h2><img id="qr" alt="QR code do endereço da festa"><small>Aponte a câmera do celular para colocar músicas.</small></div></div>
       </section>
     </main>
   </div>

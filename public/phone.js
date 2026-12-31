@@ -33,7 +33,13 @@ function setOffline(on) {
   document.body.classList.toggle('offline-now', on);
   $('#offline').classList.toggle('hidden', !on);
 }
-socket.on('state', (s) => { state = s; render(); });
+socket.on('state', (s) => {
+  // O Kajiokê se atualizou (spec 025): abre a página nova, menos se a pessoa estiver no meio de alguma coisa.
+  if (state && s.version !== state.version && !$('dialog[open]')) return location.reload();
+  state = { ...s, version: state?.version ?? s.version };
+  render();
+});
+socket.on('updating', () => toast('O Kajiokê está se atualizando e volta em instantes'));
 socket.on('player:position', ({ itemId, position, duration }) => {
   if (state?.player.current?.id !== itemId) return;
   Object.assign(state.player, { position, duration });

@@ -30,9 +30,10 @@ const RULES = {
   autoCaptions: [true, bool],       // legenda do YouTube quando a letra não é encontrada
   hideKaraoke: [true, bool],        // vídeo de karaokê começa com a letra escondida
   phoneAdmin: [true, bool],         // o admin abre também pelo celular, com PIN
+  autoUpdate: [true, bool],         // o app instalado se atualiza ao abrir (spec 025)
 };
 /** Só no computador do Kajiokê: pelo celular, a pessoa poderia se trancar para fora. */
-export const LOCAL_ONLY = ['phoneAdmin'];
+export const LOCAL_ONLY = ['phoneAdmin', 'autoUpdate'];
 
 export const defaultSettings = () => Object.fromEntries(Object.entries(RULES).map(([k, [v]]) => [k, v]));
 
@@ -63,6 +64,7 @@ export function lockedSettings(env = process.env) {
   const out = {};
   const gb = Number(env.KARAOKE_STEMS_MAX_GB);
   if (gb > 0) out.maxGb = { value: gb, by: 'KARAOKE_STEMS_MAX_GB' };
+  if (env.KARAOKE_ATUALIZAR === '0') out.autoUpdate = { value: false, by: 'KARAOKE_ATUALIZAR' };
   if (env.KARAOKE_ABRIR_TV === '0') out.openTv = { value: false, by: 'KARAOKE_ABRIR_TV' };
   return out;
 }
